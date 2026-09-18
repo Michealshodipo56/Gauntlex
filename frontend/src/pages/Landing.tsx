@@ -7,7 +7,7 @@ import { Playground } from "../components/landing/Playground";
 
 export function Landing() {
   return (
-    <main className="overflow-x-hidden bg-surface">
+    <main className="overflow-x-hidden bg-[#f8f9fa]">
       <Header />
       <Hero />
       <HowItWorks />

@@ -1,9 +1,14 @@
 import { motion } from "framer-motion";
-import { Check, ChevronDown, Clock, CodeXml, Play, RotateCcw, Share2, SlidersHorizontal, Sun } from "lucide-react";
+import { Check, ChevronDown, Clock, CodeXml, Play, RefreshCw, Share2, SlidersHorizontal, Sun } from "lucide-react";
 import { useState } from "react";
 import { SiPython } from "react-icons/si";
 
-const CHECKLIST = ["Multiple languages", "Save & share", "No setup required", "Dark & light mode"];
+const CHECKLIST = [
+  "Multiple languages",
+  "Save & share",
+  "No setup required",
+  "Dark & light mode",
+];
 
 const PLAYGROUND_CODE = [
   { n: 1, content: <span className="text-gray-500"># Gauntlex Playground</span> },
@@ -13,7 +18,7 @@ const PLAYGROUND_CODE = [
     n: 4,
     content: (
       <>
-        <span className="text-gray-200">name</span> <span className="text-gray-400">=</span>{" "}
+        <span className="text-[#e06c75] font-semibold">name</span> <span className="text-gray-400">=</span>{" "}
         <span className="text-[#e5c07b]">"Gauntlex"</span>
       </>
     ),
@@ -23,8 +28,8 @@ const PLAYGROUND_CODE = [
     n: 6,
     content: (
       <>
-        <span className="text-[#c678dd]">for</span> <span className="text-gray-200">i</span>{" "}
-        <span className="text-[#c678dd]">in</span> <span className="text-[#61afef]">range</span>
+        <span className="text-[#c678dd] font-semibold">for</span> <span className="text-gray-200 font-semibold">i</span>{" "}
+        <span className="text-[#c678dd] font-semibold">in</span> <span className="text-[#61afef] font-semibold">range</span>
         <span className="text-gray-400">(3):</span>
       </>
     ),
@@ -33,11 +38,11 @@ const PLAYGROUND_CODE = [
     n: 7,
     content: (
       <>
-        <span className="pl-4 text-[#61afef]">print</span>
+        <span className="pl-4 text-[#61afef] font-semibold">print</span>
         <span className="text-gray-400">(</span>
         <span className="text-[#e5c07b]">f"Hello, </span>
         <span className="text-[#e06c75]">{"{name}"}</span>
-        <span className="text-[#e5c07b]">! 👋"</span>
+        <span className="text-[#e5c07b]">! 🤖"</span>
         <span className="text-gray-400">)</span>
       </>
     ),
@@ -50,46 +55,41 @@ function PlaygroundEditor() {
   const [running, setRunning] = useState(false);
 
   return (
-    <div className="relative">
-      {/* Background purple blob with refresh badge */}
-      <div className="pointer-events-none absolute -top-8 -left-10 z-0">
-        <svg width="220" height="260" viewBox="0 0 220 260" fill="none">
+    <div className="relative w-full">
+      {/* Background organic purple fluid shape on left edge */}
+      <div className="pointer-events-none absolute -top-12 -left-12 z-0 opacity-90">
+        <svg width="280" height="300" viewBox="0 0 280 300" fill="none">
           <path
-            d="M80 20C140 20 200 60 190 140C180 220 120 250 50 240C-20 230 -10 140 10 80C30 20 50 20 80 20Z"
+            d="M100 20C170 20 240 60 230 160C220 260 140 290 50 270C-40 250 -20 150 10 80C40 20 70 20 100 20Z"
             fill="#6001ff"
           />
         </svg>
       </div>
-      {/* Circular white icon badge on the blob */}
-      <div className="absolute -top-4 -left-4 z-20 flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#6001ff] shadow-xl">
-        <RotateCcw size={20} strokeWidth={2.5} />
+
+      {/* Floating white circular badge on left edge with refresh icon */}
+      <div className="absolute top-16 -left-5 z-30 flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#6001ff] shadow-xl border border-gray-100">
+        <RefreshCw size={20} strokeWidth={2.5} />
       </div>
 
-      <motion.div
-        initial={{ opacity: 0, y: 24 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.3 }}
-        transition={{ duration: 0.6 }}
-        className="relative z-10 overflow-hidden rounded-2xl border border-white/10 bg-[#0c1017] shadow-2xl"
-      >
-        {/* Top toolbar */}
+      <div className="relative z-10 overflow-hidden rounded-2xl border border-white/10 bg-[#0c1017] shadow-2xl">
+        {/* Top Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-2.5">
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setTab("code")}
-              className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
-                tab === "code" ? "text-white" : "text-gray-500 hover:text-gray-400"
+              className={`rounded-md px-2.5 py-1 text-xs font-bold transition-colors ${
+                tab === "code" ? "text-white bg-white/10" : "text-gray-400 hover:text-white"
               }`}
             >
               Code
             </button>
-            <span className="text-gray-600 text-xs">·</span>
+            <span className="text-gray-600 text-xs">•</span>
             <button
               type="button"
               onClick={() => setTab("output")}
-              className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
-                tab === "output" ? "text-white" : "text-gray-500 hover:text-gray-400"
+              className={`rounded-md px-2.5 py-1 text-xs font-bold transition-colors ${
+                tab === "output" ? "text-white bg-white/10" : "text-gray-400 hover:text-white"
               }`}
             >
               Output
@@ -102,7 +102,7 @@ function PlaygroundEditor() {
             </button>
             <button
               type="button"
-              className="flex items-center gap-1 text-xs font-semibold text-gray-300 hover:text-white transition-colors"
+              className="flex items-center gap-1.5 text-xs font-semibold text-gray-300 hover:text-white transition-colors"
             >
               <Share2 size={13} /> Share
             </button>
@@ -119,41 +119,41 @@ function PlaygroundEditor() {
           </div>
         </div>
 
-        {/* Secondary language & actions bar */}
+        {/* Language selector & tools bar */}
         <div className="flex items-center justify-between border-b border-white/10 bg-white/[0.02] px-4 py-2">
-          <div className="flex items-center gap-2 rounded-md bg-white/[0.05] px-2.5 py-1 text-xs font-semibold text-gray-200 cursor-pointer">
+          <div className="flex items-center gap-2 rounded-md bg-white/[0.06] px-2.5 py-1 text-xs font-semibold text-gray-200 cursor-pointer">
             <SiPython size={14} color="#3776AB" />
             <span>Python</span>
             <ChevronDown size={12} className="text-gray-400" />
           </div>
-          <div className="flex items-center gap-2 text-gray-500">
-            <button type="button" className="hover:text-gray-300" title="Format code">
+          <div className="flex items-center gap-2.5 text-gray-400">
+            <button type="button" className="hover:text-gray-200" title="Format code">
               <CodeXml size={14} />
             </button>
-            <button type="button" className="hover:text-gray-300" title="Settings">
+            <button type="button" className="hover:text-gray-200" title="Settings">
               <SlidersHorizontal size={14} />
             </button>
           </div>
         </div>
 
-        {/* Code editor content */}
+        {/* Code Editor Body */}
         <div className="min-h-[220px] px-5 py-4 font-mono text-[13px] leading-relaxed">
           {tab === "code" ? (
             <div className="space-y-1">
               {PLAYGROUND_CODE.map((line, idx) => (
-                <div key={idx} className="flex gap-4">
+                <div key={idx} className="flex gap-4 min-h-[1.25rem]">
                   <span className="w-3 shrink-0 select-none text-gray-600 text-right">{line.n}</span>
                   <span>{line.content}</span>
                 </div>
               ))}
             </div>
           ) : (
-            <div className="space-y-1.5 text-sm text-gray-200">
+            <div className="space-y-1.5 text-xs text-gray-200">
               {running ? (
                 <>
-                  <p>Hello, Gauntlex! 👋</p>
-                  <p>Hello, Gauntlex! 👋</p>
-                  <p>Hello, Gauntlex! 👋</p>
+                  <p>Hello, Gauntlex! 🤖</p>
+                  <p>Hello, Gauntlex! 🤖</p>
+                  <p>Hello, Gauntlex! 🤖</p>
                 </>
               ) : (
                 <p className="text-gray-500">Run code to see output here.</p>
@@ -162,35 +162,35 @@ function PlaygroundEditor() {
           )}
         </div>
 
-        {/* Footer info */}
-        <div className="flex items-center justify-between border-t border-white/10 px-4 py-2 text-[11px] text-gray-500">
-          <span className="flex items-center gap-1.5 text-gray-400">
+        {/* Bottom Status bar */}
+        <div className="flex items-center justify-between border-t border-white/10 bg-[#070a0f] px-4 py-2.5 text-[11px] text-gray-400">
+          <span className="flex items-center gap-1.5 font-medium text-gray-300">
             <span className="h-2 w-2 rounded-full bg-[#c6ff00]" />
             Ready
           </span>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4 font-mono text-[11px]">
             <span>Python 3.12</span>
             <span className="flex items-center gap-1">
               <Clock size={11} /> 245ms
             </span>
           </div>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }
 
 export function Playground() {
   return (
-    <section className="relative mx-auto max-w-7xl px-5 py-24 lg:px-8 bg-white">
+    <section className="relative mx-auto max-w-7xl px-5 py-20 lg:px-8">
       <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-2">
         <PlaygroundEditor />
 
         <div className="relative">
           {/* Top right floating hand-drawn box with arrow */}
-          <div className="absolute -top-16 right-4 hidden md:block select-none">
-            <div className="relative rounded-2xl border-2 border-[#6001ff] bg-white px-4 py-3 shadow-xs rotate-2">
-              <div className="font-hand text-base font-bold leading-tight text-[#6001ff]">
+          <div className="absolute -top-16 right-4 hidden md:block select-none rotate-2">
+            <div className="rounded-2xl border-2 border-[#6001ff] bg-white px-3.5 py-2.5 shadow-sm">
+              <div className="font-hand text-sm font-bold leading-tight text-[#6001ff]">
                 <div>Code →</div>
                 <div>Experiment</div>
                 <div>Learn</div>
@@ -211,22 +211,22 @@ export function Playground() {
             </div>
           </div>
 
-          <p className="mb-2 text-xs font-bold tracking-[0.18em] text-gray-500 uppercase">Built for developers</p>
+          <p className="mb-2 text-xs font-bold tracking-[0.18em] text-gray-500 uppercase">BUILT FOR DEVELOPERS</p>
           <h2 className="text-4xl font-extrabold tracking-tight text-gray-950 sm:text-5xl leading-[1.15]">
             A powerful
             <br />
             online{" "}
-            <span className="rounded-lg bg-[#c6ff00] px-2.5 py-0.5 text-gray-950">playground.</span>
+            <span className="rounded-xl bg-[#c6ff00] px-3 py-0.5 text-gray-950">playground.</span>
           </h2>
           <p className="mt-4 max-w-lg text-base text-gray-600 leading-relaxed">
             Write, run, and share code in your browser. Support for multiple languages, perfect for practice,
             experimentation, and learning.
           </p>
 
-          <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-3">
+          <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-3.5">
             {CHECKLIST.map((c) => (
-              <div key={c} className="flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-gray-800">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#6001ff] text-white">
+              <div key={c} className="flex items-center gap-2.5 text-xs sm:text-sm font-bold text-gray-800">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#6001ff] text-white shadow-xs">
                   <Check size={12} strokeWidth={3} />
                 </span>
                 {c}
@@ -238,7 +238,7 @@ export function Playground() {
             href="#"
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
-            className="mt-8 inline-flex items-center gap-2 rounded-xl bg-[#6001ff] px-6 py-3.5 text-sm font-bold text-white shadow-lg hover:bg-[#5200db] transition-all"
+            className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#6001ff] px-6 py-3.5 text-sm font-bold text-white shadow-lg hover:bg-[#5200db] transition-all"
           >
             Open Playground <span aria-hidden>→</span>
           </motion.a>
@@ -247,4 +247,3 @@ export function Playground() {
     </section>
   );
 }
-

@@ -11,16 +11,17 @@ const fadeUp = {
 
 export function Hero() {
   return (
-    <section id="top" className="relative overflow-hidden pt-14 pb-20 lg:pt-20">
-      <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-16 px-5 lg:grid-cols-2 lg:gap-10 lg:px-8">
+    <section id="top" className="relative overflow-hidden pt-12 pb-16 lg:pt-16">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-5 lg:grid-cols-2 lg:gap-8 lg:px-8">
         <motion.div
           initial="hidden"
           animate="show"
           transition={{ staggerChildren: 0.12, delayChildren: 0.1 }}
           className="max-w-xl"
         >
+          {/* Top Badge */}
           <motion.div variants={fadeUp} transition={{ duration: 0.6 }} className="relative mb-6 inline-block">
-            <span className="relative z-10 inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white/90 px-4 py-1 text-xs font-bold tracking-wider text-gray-800 uppercase shadow-xs">
+            <span className="relative z-10 inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white/90 px-4 py-1 text-xs font-bold tracking-wider text-gray-800 uppercase shadow-2xs">
               <span className="text-gray-400">·</span>
               PROJECT-BASED LEARNING
               <span className="text-gray-400">·</span>
@@ -34,19 +35,28 @@ export function Hero() {
             </span>
           </motion.div>
 
+          {/* Main Headline */}
           <motion.h1
             variants={fadeUp}
             transition={{ duration: 0.6 }}
-            className="text-5xl font-extrabold tracking-tight text-gray-950 sm:text-6xl leading-[1.1]"
+            className="text-5xl font-black tracking-tight text-gray-950 sm:text-6xl leading-[1.1]"
           >
             Learn new skills.
             <br />
-            <span className="inline-block rounded-xl bg-[#6001ff] px-3.5 py-0.5 text-white mr-2.5 shadow-sm">
+            <span className="relative inline-block rounded-xl bg-[#6001ff] px-3.5 py-0.5 text-white mr-2.5 shadow-sm">
               Shape
+              {/* Hand drawn double underline stroke under Shape */}
+              <span className="absolute -bottom-2 left-0 w-full pointer-events-none">
+                <svg viewBox="0 0 100 12" fill="none" className="w-full h-2.5">
+                  <path d="M2 4C22 1 50 7 78 3C88 2 96 5 98 4" stroke="#6001ff" strokeWidth="2.5" strokeLinecap="round" />
+                  <path d="M6 8C26 5 54 11 82 7C90 6 94 9 96 8" stroke="#6001ff" strokeWidth="2" strokeLinecap="round" />
+                </svg>
+              </span>
             </span>
             your{" "}
-            <span className="relative inline-block rounded-lg bg-[#c6ff00] px-3 py-0.5 text-black">
+            <span className="relative inline-block rounded-xl bg-[#c6ff00] px-3.5 py-0.5 text-black">
               future.
+              {/* Hand drawn double curved line under future */}
               <span className="absolute -bottom-3 left-0 w-full pointer-events-none">
                 <svg viewBox="0 0 130 18" fill="none" className="w-full h-3">
                   <path d="M4 4C24 0 48 8 72 4C96 0 114 7 126 4" stroke="#6001ff" strokeWidth="2.8" strokeLinecap="round" />
@@ -57,16 +67,18 @@ export function Hero() {
             </span>
           </motion.h1>
 
+          {/* Description */}
           <motion.p variants={fadeUp} transition={{ duration: 0.6 }} className="mt-6 text-base sm:text-lg text-gray-600 leading-relaxed max-w-lg">
             Gauntlex is an AI-guided learning platform built on the 01-edu curriculum. Solve real tasks, get
             unstuck with an AI Guide, pass the tests, then prove your understanding with an AI Auditor.
           </motion.p>
 
+          {/* Action Buttons */}
           <motion.div variants={fadeUp} transition={{ duration: 0.6 }} className="mt-8 flex flex-wrap items-center gap-5">
             <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
               <Link
                 to="/sign-up"
-                className="flex items-center gap-2.5 rounded-full bg-[#c6ff00] px-7 py-3.5 font-bold text-black shadow-[0_8px_20px_-6px_rgba(198,255,0,0.8)] transition-all hover:bg-[#bbf000]"
+                className="flex items-center gap-2.5 rounded-full bg-[#c6ff00] px-7 py-3.5 font-extrabold text-black shadow-[0_8px_20px_-6px_rgba(198,255,0,0.8)] transition-all hover:bg-[#bbf000]"
               >
                 Get Started Free
                 <ArrowRight size={18} strokeWidth={2.5} />
@@ -84,14 +96,15 @@ export function Hero() {
             </motion.a>
           </motion.div>
 
-          <motion.div variants={fadeUp} transition={{ duration: 0.6 }} className="mt-12 flex flex-wrap items-center gap-8">
+          {/* Stats Bar */}
+          <motion.div variants={fadeUp} transition={{ duration: 0.6 }} className="mt-10 flex flex-wrap items-center gap-8">
             <div className="flex items-center gap-3">
               <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#f4effe] text-[#6001ff]">
                 <Box size={20} strokeWidth={2.2} />
               </span>
               <div className="leading-tight">
-                <p className="font-bold text-gray-900 text-sm">01-edu</p>
-                <p className="text-xs text-gray-500">Curriculum</p>
+                <p className="font-extrabold text-gray-950 text-sm">01-edu</p>
+                <p className="text-xs text-gray-500 font-medium">Curriculum</p>
               </div>
             </div>
             <div className="flex items-center gap-3">
@@ -99,8 +112,8 @@ export function Hero() {
                 <Users size={20} strokeWidth={2.2} />
               </span>
               <div className="leading-tight">
-                <p className="font-bold text-gray-900 text-sm">50K+</p>
-                <p className="text-xs text-gray-500">Learners</p>
+                <p className="font-extrabold text-gray-950 text-sm">50K+</p>
+                <p className="text-xs text-gray-500 font-medium">Learners</p>
               </div>
             </div>
             <div className="flex items-center gap-3">
@@ -108,8 +121,8 @@ export function Hero() {
                 <Star size={20} fill="#eab308" className="text-[#eab308]" />
               </span>
               <div className="leading-tight">
-                <p className="font-bold text-gray-900 text-sm">4.9</p>
-                <p className="text-xs text-gray-500">(2.3K reviews)</p>
+                <p className="font-extrabold text-gray-950 text-sm">4.9</p>
+                <p className="text-xs text-gray-500 font-medium">(2.3K reviews)</p>
               </div>
             </div>
           </motion.div>
@@ -118,7 +131,7 @@ export function Hero() {
         <HeroArt />
       </div>
 
-      <div className="mt-20">
+      <div className="mt-16">
         <CategoryPills />
       </div>
     </section>
