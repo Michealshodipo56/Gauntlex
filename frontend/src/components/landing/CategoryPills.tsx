@@ -1,11 +1,17 @@
 import { motion } from "framer-motion";
-import { Binary, Globe, Layers } from "lucide-react";
-import { LANGUAGES } from "./languages";
+import { Globe, Network, Server } from "lucide-react";
+import { SiCplusplus, SiGo, SiJavascript, SiPython, SiRust } from "react-icons/si";
+import type { IconType } from "react-icons";
 
-const EXTRA = [
-  { name: "Web", icon: Globe },
-  { name: "Algorithms", icon: Binary },
-  { name: "Systems", icon: Layers },
+const ITEMS: { name: string; icon: IconType; color: string }[] = [
+  { name: "JavaScript", icon: SiJavascript, color: "#F7DF1E" },
+  { name: "Go", icon: SiGo, color: "#00ADD8" },
+  { name: "Rust", icon: SiRust, color: "#000000" },
+  { name: "C / C++", icon: SiCplusplus, color: "#00599C" },
+  { name: "Python", icon: SiPython, color: "#3776AB" },
+  { name: "Web", icon: Globe, color: "#6001ff" },
+  { name: "Algorithms", icon: Network, color: "#16a34a" },
+  { name: "Systems", icon: Server, color: "#6001ff" },
 ];
 
 export function CategoryPills() {
@@ -14,35 +20,31 @@ export function CategoryPills() {
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6 }}
-      className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-2.5 px-4"
+      className="mx-auto max-w-7xl px-4"
     >
-      <span className="flex items-center gap-2 rounded-full bg-[#c6ff00] px-4 py-1.5 text-xs sm:text-sm font-bold text-black shadow-xs border border-[#b8f000]">
-        <span className="rounded-full bg-black px-2 py-0.5 text-[11px] font-extrabold text-[#c6ff00]">01</span>
-        01 Curriculum
-      </span>
-
-      {LANGUAGES.map((lang) => {
-        const Icon = lang.icon;
-        return (
-          <span
-            key={lang.name}
-            className="flex items-center gap-2 rounded-full border border-gray-200/90 bg-white px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-gray-800 shadow-2xs hover:border-gray-300 transition-colors"
-          >
-            <Icon size={16} color={lang.color} />
-            {lang.name}
+      <div className="overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="mx-auto flex w-max min-h-[58px] items-center gap-7 rounded-full border border-gray-200/80 bg-white px-3 py-2.5 shadow-[0_8px_30px_-12px_rgba(15,23,42,0.18)] sm:gap-8 sm:px-3.5">
+          <span className="flex shrink-0 items-center gap-2.5 rounded-full bg-[#c6ff00] py-2 pr-5 pl-2 text-[15px] font-bold text-black">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-black text-xs font-extrabold tracking-tight text-white">
+              01
+            </span>
+            01 Curriculum
           </span>
-        );
-      })}
 
-      {EXTRA.map((cat) => (
-        <span
-          key={cat.name}
-          className="flex items-center gap-2 rounded-full border border-gray-200/90 bg-white px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-gray-800 shadow-2xs hover:border-gray-300 transition-colors"
-        >
-          <cat.icon size={16} className="text-[#6001ff]" />
-          {cat.name}
-        </span>
-      ))}
+          {ITEMS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <span
+                key={item.name}
+                className="flex shrink-0 items-center gap-2 text-[15px] font-medium text-gray-900"
+              >
+                <Icon size={15} color={item.color} className="shrink-0" />
+                {item.name}
+              </span>
+            );
+          })}
+        </div>
+      </div>
     </motion.div>
   );
 }

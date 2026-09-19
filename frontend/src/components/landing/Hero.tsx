@@ -43,25 +43,48 @@ export function Hero() {
           >
             Learn new skills.
             <br />
-            <span className="relative inline-block rounded-xl bg-[#6001ff] px-3.5 py-0.5 text-white mr-2.5 shadow-sm">
-              Shape
-              {/* Hand drawn double underline stroke under Shape */}
-              <span className="absolute -bottom-2 left-0 w-full pointer-events-none">
-                <svg viewBox="0 0 100 12" fill="none" className="w-full h-2.5">
-                  <path d="M2 4C22 1 50 7 78 3C88 2 96 5 98 4" stroke="#6001ff" strokeWidth="2.5" strokeLinecap="round" />
-                  <path d="M6 8C26 5 54 11 82 7C90 6 94 9 96 8" stroke="#6001ff" strokeWidth="2" strokeLinecap="round" />
-                </svg>
-              </span>
+            <span className="relative mr-2.5 inline-block px-3.5 py-0.5">
+              <span
+                aria-hidden
+                className="absolute inset-0 -rotate-[3.5deg] rounded-xl bg-[#6001ff] shadow-sm"
+              />
+              <span className="relative z-10 text-white">Shape</span>
             </span>
             your{" "}
-            <span className="relative inline-block rounded-xl bg-[#c6ff00] px-3.5 py-0.5 text-black">
-              future.
-              {/* Hand drawn double curved line under future */}
-              <span className="absolute -bottom-3 left-0 w-full pointer-events-none">
-                <svg viewBox="0 0 130 18" fill="none" className="w-full h-3">
-                  <path d="M4 4C24 0 48 8 72 4C96 0 114 7 126 4" stroke="#6001ff" strokeWidth="2.8" strokeLinecap="round" />
-                  <path d="M10 8C30 5 54 13 78 9C98 5 116 11 124 8" stroke="#6001ff" strokeWidth="2.2" strokeLinecap="round" />
-                  <path d="M16 13C36 10 60 17 84 14C102 11 114 15 120 12" stroke="#6001ff" strokeWidth="1.8" strokeLinecap="round" />
+            <span className="relative inline-block px-3.5 py-0.5">
+              <span
+                aria-hidden
+                className="absolute inset-0 -rotate-[3.5deg] rounded-xl bg-[#c6ff00]"
+              />
+              <span className="relative z-10 text-black">future.</span>
+              {/* Hand-drawn marker underline under future (matches reference) */}
+              <span
+                aria-hidden
+                className="pointer-events-none absolute -bottom-3 left-0 w-full -rotate-[3.5deg]"
+              >
+                <svg
+                  viewBox="0 0 148 14"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="h-3.5 w-full"
+                  preserveAspectRatio="none"
+                >
+                  {/* Top stroke of the double marker underline */}
+                  <path
+                    d="M2 4.5C16 1.8 31 6.8 46 3.6C61 0.6 76 6.2 91 3.2C106 0.4 121 5.4 135 2.8C139.5 2 143.5 3.2 146 3.8"
+                    stroke="#6001ff"
+                    strokeWidth="2.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  {/* Bottom overlapping stroke — slightly offset for marker texture */}
+                  <path
+                    d="M4 8.8C19 5.6 34 11.2 49 7.6C64 4.2 79 10.4 94 7C109 3.8 124 9.6 138 6.8C141.5 6.1 144.5 7.2 146.5 7.8"
+                    stroke="#6001ff"
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
                 </svg>
               </span>
             </span>
