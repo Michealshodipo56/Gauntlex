@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, Box, Play, Star, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { CategoryPills } from "./CategoryPills";
+import { FutureUnderline } from "./FutureUnderline";
 import { HeroArt } from "./HeroArt";
 
 const fadeUp = {
@@ -11,7 +12,7 @@ const fadeUp = {
 
 export function Hero() {
   return (
-    <section id="top" className="relative overflow-hidden pt-12 pb-16 lg:pt-16">
+    <section id="top" className="relative overflow-hidden pt-6 pb-16 lg:pt-8">
       <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-5 lg:grid-cols-2 lg:gap-8 lg:px-8">
         <motion.div
           initial="hidden"
@@ -20,13 +21,42 @@ export function Hero() {
           className="max-w-xl"
         >
           {/* Top Hand-Drawn Badge */}
-          <motion.div variants={fadeUp} transition={{ duration: 0.6 }} className="mb-5 inline-block select-none">
-            <img
-              src="/project-based-learning.png"
-              alt="PROJECT-BASED LEARNING"
-              className="h-7 sm:h-8 w-auto object-contain"
-              draggable={false}
-            />
+          <motion.div variants={fadeUp} transition={{ duration: 0.6 }} className="mb-4 inline-block select-none">
+            <div className="relative inline-flex items-center pl-3.5 pr-4 pb-2.5 pt-0.5">
+              <span
+                className="text-[13px] sm:text-[14px] font-bold tracking-[0.06em] text-gray-950 uppercase select-text"
+                style={{ fontFamily: "'Comic Sans MS', 'Comic Neue', 'Chalkboard SE', cursive, sans-serif" }}
+              >
+                PROJECT-BASED LEARNING
+              </span>
+
+              {/* Hand-drawn purple marker underline with curled hook and right accent */}
+              <svg
+                viewBox="0 0 248 30"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+                preserveAspectRatio="none"
+              >
+                {/* Purple hook leading into continuous underline */}
+                <path
+                  d="M 3 14 C 6.5 13.2, 7.5 13.8, 6.5 15.5 C 5 18.5, 3.2 21.5, 4.2 24 C 5.5 26.2, 8.5 26.2, 14 26.2 L 235 26.2"
+                  stroke="#7025fb"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  vectorEffect="non-scaling-stroke"
+                />
+                {/* Right soft lavender accent curve */}
+                <path
+                  d="M 239 8.5 C 243.5 13, 243.5 18, 239.5 23"
+                  stroke="#d8b4fe"
+                  strokeWidth="3.2"
+                  strokeLinecap="round"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </svg>
+            </div>
           </motion.div>
 
           {/* Main Headline */}
@@ -50,36 +80,12 @@ export function Hero() {
                 aria-hidden
                 className="absolute inset-0 -rotate-[3.5deg] rounded-xl bg-[#c6ff00]"
               />
-              <span className="relative z-10 text-black">future.</span>
-              {/* Hand-drawn marker underline under future (matches reference) */}
-              <span
-                aria-hidden
-                className="pointer-events-none absolute -bottom-3 left-0 w-full -rotate-[3.5deg]"
-              >
-                <svg
-                  viewBox="0 0 148 14"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="h-3.5 w-full"
-                  preserveAspectRatio="none"
-                >
-                  {/* Top stroke of the double marker underline */}
-                  <path
-                    d="M2 4.5C16 1.8 31 6.8 46 3.6C61 0.6 76 6.2 91 3.2C106 0.4 121 5.4 135 2.8C139.5 2 143.5 3.2 146 3.8"
-                    stroke="#6001ff"
-                    strokeWidth="2.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  {/* Bottom overlapping stroke — slightly offset for marker texture */}
-                  <path
-                    d="M4 8.8C19 5.6 34 11.2 49 7.6C64 4.2 79 10.4 94 7C109 3.8 124 9.6 138 6.8C141.5 6.1 144.5 7.2 146.5 7.8"
-                    stroke="#6001ff"
-                    strokeWidth="2.6"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
+              <span className="relative z-10 inline-block text-black">
+                future.
+                {/* Exact traced underline — horizontal under the letters, overlapping box edge */}
+                <span className="pointer-events-none absolute top-[0.68em] left-[0.02em] right-[-0.05em] h-[0.58em]">
+                  <FutureUnderline className="h-full w-full block [fill:#7551cc]" />
+                </span>
               </span>
             </span>
           </motion.h1>
