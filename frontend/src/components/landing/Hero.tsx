@@ -19,20 +19,14 @@ export function Hero() {
           transition={{ staggerChildren: 0.12, delayChildren: 0.1 }}
           className="max-w-xl"
         >
-          {/* Top Badge */}
-          <motion.div variants={fadeUp} transition={{ duration: 0.6 }} className="relative mb-6 inline-block">
-            <span className="relative z-10 inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white/90 px-4 py-1 text-xs font-bold tracking-wider text-gray-800 uppercase shadow-2xs">
-              <span className="text-gray-400">·</span>
-              PROJECT-BASED LEARNING
-              <span className="text-gray-400">·</span>
-            </span>
-            <span className="pointer-events-none absolute -inset-x-2 -inset-y-1">
-              <svg viewBox="0 0 240 36" fill="none" className="h-full w-full">
-                <path d="M4 14C10 6 18 10 22 16" stroke="#6001ff" strokeWidth="2" strokeLinecap="round" />
-                <path d="M218 8C224 4 230 8 234 14" stroke="#6001ff" strokeWidth="2" strokeLinecap="round" />
-                <path d="M222 22C226 26 232 24 236 20" stroke="#6001ff" strokeWidth="1.8" strokeLinecap="round" />
-              </svg>
-            </span>
+          {/* Top Hand-Drawn Badge */}
+          <motion.div variants={fadeUp} transition={{ duration: 0.6 }} className="mb-5 inline-block select-none">
+            <img
+              src="/project-based-learning.png"
+              alt="PROJECT-BASED LEARNING"
+              className="h-7 sm:h-8 w-auto object-contain"
+              draggable={false}
+            />
           </motion.div>
 
           {/* Main Headline */}

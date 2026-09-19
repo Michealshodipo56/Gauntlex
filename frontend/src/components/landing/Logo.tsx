@@ -91,12 +91,12 @@ export function Logo({
           </span>
           {showTagline && (
             <span
-              className={`font-bold tracking-[0.26em] uppercase mt-1 ${
+              className={`font-semibold mt-0.5 tracking-tight ${
                 dark ? "text-gray-400" : "text-gray-500"
               }`}
-              style={{ fontSize: size * 0.22 }}
+              style={{ fontSize: Math.max(9, Math.round(size * 0.27)) }}
             >
-              BUILD. LEARN. PROVE.
+              Build. Learn. Prove.
             </span>
           )}
         </div>
