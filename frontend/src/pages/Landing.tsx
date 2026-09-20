@@ -1,4 +1,5 @@
 import { CTA } from "../components/landing/CTA";
+import { CategoryPills } from "../components/landing/CategoryPills";
 import { CurriculumPreview } from "../components/landing/CurriculumPreview";
 import { Header } from "../components/landing/Header";
 import { Hero } from "../components/landing/Hero";
@@ -7,9 +8,12 @@ import { Playground } from "../components/landing/Playground";
 
 export function Landing() {
   return (
-    <main className="overflow-x-hidden bg-[#f8f9fa]">
+    <main className="overflow-x-hidden bg-bg">
       <Header />
       <Hero />
+      <div className="relative z-10 -mt-4 mb-10 px-4 sm:px-6 lg:px-8">
+        <CategoryPills />
+      </div>
       <HowItWorks />
       <Playground />
       <CurriculumPreview />

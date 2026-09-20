@@ -10,7 +10,7 @@ export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-gray-100 bg-white/95 backdrop-blur-md">
+    <header className="sticky top-0 z-50 border-b border-border-soft bg-surface/95 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         {/* Left Side: Logo + Nav Links */}
         <div className="flex items-center gap-6 lg:gap-8">
@@ -36,7 +36,7 @@ export function Header() {
         <div className="flex items-center gap-2.5 sm:gap-3">
           {/* Search Bar */}
           <div className="hidden sm:flex items-center w-52 md:w-60 lg:w-72">
-            <label className="flex w-full items-center gap-2 rounded-xl bg-[#f1f3f7] px-3.5 py-1.5 text-xs text-gray-500 transition-colors focus-within:bg-white focus-within:ring-1 focus-within:ring-slate-200">
+            <label className="flex w-full items-center gap-2 rounded-xl bg-bg px-3.5 py-1.5 text-xs text-muted transition-colors focus-within:bg-surface focus-within:ring-1 focus-within:ring-border">
               <Search size={14} className="shrink-0 text-slate-400" />
               <input
                 type="text"
@@ -51,13 +51,13 @@ export function Header() {
             <SignedOut>
               <Link
                 to="/sign-in"
-                className="rounded-xl border border-gray-200/90 bg-white px-4 py-1.5 text-xs font-semibold text-gray-800 shadow-2xs transition-colors hover:bg-gray-50"
+                className="rounded-xl border border-border bg-surface px-4 py-1.5 text-xs font-semibold text-ink shadow-2xs transition-colors hover:bg-bg"
               >
                 Log in
               </Link>
               <Link
                 to="/sign-up"
-                className="rounded-xl bg-[#5c16ec] px-4.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#500fe0]"
+                className="rounded-xl bg-violet-bright px-4.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-violet-strong"
               >
                 Sign Up
               </Link>
@@ -104,7 +104,7 @@ export function Header() {
               </Link>
               <Link
                 to="/sign-up"
-                className="flex-1 rounded-xl bg-[#5c16ec] px-4 py-2 text-center text-xs font-semibold text-white shadow-xs"
+                className="flex-1 rounded-xl bg-[#6A30FF] px-4 py-2 text-center text-xs font-semibold text-white shadow-xs"
               >
                 Sign Up
               </Link>

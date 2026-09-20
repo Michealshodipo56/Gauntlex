@@ -4,14 +4,14 @@ import { SiCplusplus, SiGo, SiJavascript, SiPython, SiRust } from "react-icons/s
 import type { IconType } from "react-icons";
 
 const ITEMS: { name: string; icon: IconType; color: string }[] = [
-  { name: "JavaScript", icon: SiJavascript, color: "#F7DF1E" },
   { name: "Go", icon: SiGo, color: "#00ADD8" },
+  { name: "JavaScript", icon: SiJavascript, color: "#F7DF1E" },
   { name: "Rust", icon: SiRust, color: "#000000" },
   { name: "C / C++", icon: SiCplusplus, color: "#00599C" },
   { name: "Python", icon: SiPython, color: "#3776AB" },
-  { name: "Web", icon: Globe, color: "#6001ff" },
+  { name: "Web", icon: Globe, color: "#6A30FF" },
   { name: "Algorithms", icon: Network, color: "#16a34a" },
-  { name: "Systems", icon: Server, color: "#6001ff" },
+  { name: "Systems", icon: Server, color: "#7551CC" },
 ];
 
 export function CategoryPills() {
@@ -20,15 +20,25 @@ export function CategoryPills() {
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6 }}
-      className="mx-auto max-w-7xl px-4"
+      className="mx-auto max-w-7xl"
     >
-      <div className="overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <div className="mx-auto flex w-max min-h-[58px] items-center gap-7 rounded-full border border-gray-200/80 bg-white px-3 py-2.5 shadow-[0_8px_30px_-12px_rgba(15,23,42,0.18)] sm:gap-8 sm:px-3.5">
-          <span className="flex shrink-0 items-center gap-2.5 rounded-full bg-[#c6ff00] py-2 pr-5 pl-2 text-[15px] font-bold text-black">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-black text-xs font-extrabold tracking-tight text-white">
+      {/* Outer pill shell */}
+      <div
+        className="border border-[#E5E5EA] bg-white shadow-[0_10px_28px_-14px_rgba(17,18,27,0.22)]"
+        style={{ borderRadius: "9999px", overflow: "hidden" }}
+      >
+        <div className="flex h-[58px] w-full min-w-[900px] items-center gap-5 overflow-x-auto px-2 pr-5 [-ms-overflow-style:none] [scrollbar-width:none] sm:justify-between sm:gap-3 lg:min-w-0 lg:gap-4 [&::-webkit-scrollbar]:hidden">
+          <span
+            className="flex h-[42px] shrink-0 items-center gap-2.5 bg-[#BDFB47] pr-5 pl-1.5 text-[15px] font-bold leading-none text-[#11121B]"
+            style={{ borderRadius: "9999px" }}
+          >
+            <span
+              className="flex h-8 w-8 shrink-0 items-center justify-center bg-[#11121B] text-[11px] font-extrabold tracking-tight text-white"
+              style={{ borderRadius: "10px" }}
+            >
               01
             </span>
-            01 Curriculum
+            <span className="leading-none">01 Curriculum</span>
           </span>
 
           {ITEMS.map((item) => {
@@ -36,10 +46,10 @@ export function CategoryPills() {
             return (
               <span
                 key={item.name}
-                className="flex shrink-0 items-center gap-2 text-[15px] font-medium text-gray-900"
+                className="flex h-full shrink-0 items-center gap-2 text-[15px] font-medium leading-none text-[#11121B]"
               >
-                <Icon size={15} color={item.color} className="shrink-0" />
-                {item.name}
+                <Icon size={20} color={item.color} className="shrink-0" />
+                <span className="leading-none whitespace-nowrap">{item.name}</span>
               </span>
             );
           })}

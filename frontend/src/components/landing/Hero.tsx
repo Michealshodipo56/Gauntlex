@@ -1,8 +1,7 @@
 import { motion } from "framer-motion";
-import { ArrowRight, Box, Play, Star, Users } from "lucide-react";
+import { ArrowRight, Box, Star, Users } from "lucide-react";
 import { Link } from "react-router-dom";
-import { CategoryPills } from "./CategoryPills";
-import { FutureUnderline } from "./FutureUnderline";
+import futureDash from "../../assets/future-dash.png";
 import { HeroArt } from "./HeroArt";
 
 const fadeUp = {
@@ -70,7 +69,7 @@ export function Hero() {
             <span className="relative mr-2.5 inline-block px-3.5 py-0.5">
               <span
                 aria-hidden
-                className="absolute inset-0 -rotate-[3.5deg] rounded-xl bg-[#6001ff] shadow-sm"
+                className="absolute inset-0 -rotate-[3.5deg] rounded-xl bg-violet-bright shadow-sm"
               />
               <span className="relative z-10 text-white">Shape</span>
             </span>
@@ -78,20 +77,23 @@ export function Hero() {
             <span className="relative inline-block px-3.5 py-0.5">
               <span
                 aria-hidden
-                className="absolute inset-0 -rotate-[3.5deg] rounded-xl bg-[#c6ff00]"
+                className="absolute inset-0 -rotate-[3.5deg] rounded-xl bg-lime"
               />
-              <span className="relative z-10 inline-block text-black">
+              <span className="relative z-10 inline-block text-ink">
                 future.
-                {/* Exact traced underline — horizontal under the letters, overlapping box edge */}
-                <span className="pointer-events-none absolute top-[0.68em] left-[0.02em] right-[-0.05em] h-[0.58em]">
-                  <FutureUnderline className="h-full w-full block [fill:#7551cc]" />
-                </span>
+                {/* Brush-stroke dash under future */}
+                <img
+                  src={futureDash}
+                  alt=""
+                  aria-hidden
+                  className="pointer-events-none absolute top-[0.95em] left-0 w-[105%] max-w-none select-none"
+                />
               </span>
             </span>
           </motion.h1>
 
           {/* Description */}
-          <motion.p variants={fadeUp} transition={{ duration: 0.6 }} className="mt-6 text-base sm:text-lg text-gray-600 leading-relaxed max-w-lg">
+          <motion.p variants={fadeUp} transition={{ duration: 0.6 }} className="mt-6 text-base sm:text-lg text-muted leading-relaxed max-w-lg">
             Gauntlex is an AI-guided learning platform built on the 01-edu curriculum. Solve real tasks, get
             unstuck with an AI Guide, pass the tests, then prove your understanding with an AI Auditor.
           </motion.p>
@@ -101,7 +103,7 @@ export function Hero() {
             <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
               <Link
                 to="/sign-up"
-                className="flex items-center gap-2.5 rounded-full bg-[#c6ff00] px-7 py-3.5 font-extrabold text-black shadow-[0_8px_20px_-6px_rgba(198,255,0,0.8)] transition-all hover:bg-[#bbf000]"
+                className="flex items-center gap-2.5 rounded-xl bg-lime px-7 py-3.5 font-extrabold text-ink shadow-[0_8px_20px_-6px_rgba(189,251,71,0.75)] transition-all hover:bg-lime-bright"
               >
                 Get Started Free
                 <ArrowRight size={18} strokeWidth={2.5} />
@@ -110,10 +112,17 @@ export function Hero() {
             <motion.a
               href="#"
               whileHover={{ scale: 1.03 }}
-              className="flex items-center gap-3 font-bold text-gray-900"
+              className="flex items-center gap-3 font-bold text-ink"
             >
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#6001ff] text-white shadow-md">
-                <Play size={14} fill="currentColor" className="ml-0.5" />
+              <span className="relative flex h-9 w-9 shrink-0 items-center justify-center" aria-hidden>
+                <svg viewBox="0 0 40 40" className="h-full w-full" fill="none">
+                  {/* Thick purple outer ring */}
+                  <circle cx="20" cy="20" r="20" fill="#6A30FF" />
+                  {/* White inner disc */}
+                  <circle cx="20" cy="20" r="13.5" fill="#FFFFFF" />
+                  {/* Purple play triangle */}
+                  <path d="M16.2 13.2v13.6L28.2 20 16.2 13.2Z" fill="#6A30FF" />
+                </svg>
               </span>
               Watch intro
             </motion.a>
@@ -122,40 +131,36 @@ export function Hero() {
           {/* Stats Bar */}
           <motion.div variants={fadeUp} transition={{ duration: 0.6 }} className="mt-10 flex flex-wrap items-center gap-8">
             <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#f4effe] text-[#6001ff]">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-violet-soft text-violet-bright">
                 <Box size={20} strokeWidth={2.2} />
               </span>
               <div className="leading-tight">
-                <p className="font-extrabold text-gray-950 text-sm">01-edu</p>
-                <p className="text-xs text-gray-500 font-medium">Curriculum</p>
+                <p className="font-extrabold text-ink text-sm">01-edu</p>
+                <p className="text-xs text-muted-light font-medium">Curriculum</p>
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#f4fee7] text-[#65a30d]">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-lime-soft text-ink">
                 <Users size={20} strokeWidth={2.2} />
               </span>
               <div className="leading-tight">
-                <p className="font-extrabold text-gray-950 text-sm">50K+</p>
-                <p className="text-xs text-gray-500 font-medium">Learners</p>
+                <p className="font-extrabold text-ink text-sm">50K+</p>
+                <p className="text-xs text-muted-light font-medium">Learners</p>
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#fefce8] text-[#eab308]">
-                <Star size={20} fill="#eab308" className="text-[#eab308]" />
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#fff8d6] text-yellow">
+                <Star size={20} fill="#FFD928" className="text-yellow" />
               </span>
               <div className="leading-tight">
-                <p className="font-extrabold text-gray-950 text-sm">4.9</p>
-                <p className="text-xs text-gray-500 font-medium">(2.3K reviews)</p>
+                <p className="font-extrabold text-ink text-sm">4.9</p>
+                <p className="text-xs text-muted-light font-medium">(2.3K reviews)</p>
               </div>
             </div>
           </motion.div>
         </motion.div>
 
         <HeroArt />
-      </div>
-
-      <div className="mt-16">
-        <CategoryPills />
       </div>
     </section>
   );

@@ -7,7 +7,7 @@ function LaptopMockup() {
   return (
     <div className="relative w-full max-w-[340px]">
       {/* Laptop Screen */}
-      <div className="relative mx-auto rounded-t-2xl border-[8px] border-[#222834] bg-[#0c1017] p-2 shadow-2xl">
+      <div className="relative mx-auto rounded-t-2xl border-[8px] border-[#222834] bg-[#11121B] p-2 shadow-2xl">
         <div className="flex aspect-[16/10] items-center justify-center rounded-xl bg-gradient-to-b from-[#141926] to-[#0a0d14] relative overflow-hidden">
           {/* Subtle reflection line */}
           <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/[0.04] to-white/[0.08] pointer-events-none" />
@@ -30,10 +30,10 @@ function LaptopMockup() {
 export function CTA() {
   return (
     <section className="mx-4 sm:mx-8 lg:mx-auto lg:max-w-7xl mb-16">
-      <div className="relative overflow-hidden rounded-3xl bg-[#0c1017] px-6 py-12 sm:px-12 sm:py-16 text-white shadow-2xl border border-white/10">
+      <div className="relative overflow-hidden rounded-3xl bg-editor px-6 py-12 sm:px-12 sm:py-16 text-white shadow-2xl border border-editor-border">
         {/* Background ambient lighting */}
-        <div className="pointer-events-none absolute -top-20 -left-20 h-80 w-80 rounded-full bg-[#6001ff]/30 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-20 right-1/4 h-80 w-80 rounded-full bg-[#c6ff00]/20 blur-3xl" />
+        <div className="pointer-events-none absolute -top-20 -left-20 h-80 w-80 rounded-full bg-violet-bright/30 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-20 right-1/4 h-80 w-80 rounded-full bg-lime/20 blur-3xl" />
 
         <div className="relative grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
           {/* Left Column (Heading, Text, CTA buttons) */}
@@ -52,7 +52,7 @@ export function CTA() {
               <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
                 <Link
                   to="/sign-up"
-                  className="flex items-center gap-2.5 rounded-full bg-[#c6ff00] px-7 py-3.5 text-sm font-bold text-black shadow-[0_8px_20px_-6px_rgba(198,255,0,0.8)] hover:bg-[#bbf000] transition-all"
+                  className="flex items-center gap-2.5 rounded-xl bg-lime px-7 py-3.5 text-sm font-bold text-ink shadow-[0_8px_20px_-6px_rgba(189,251,71,0.75)] hover:bg-lime-bright transition-all"
                 >
                   Get Started Free <ArrowRight size={17} strokeWidth={2.5} />
                 </Link>
@@ -61,7 +61,7 @@ export function CTA() {
                 href="#"
                 whileHover={{ scale: 1.03 }}
                 whileTap={{ scale: 0.97 }}
-                className="flex items-center gap-2.5 rounded-full border border-gray-700 bg-white/[0.04] px-6 py-3.5 text-sm font-bold text-white transition-all hover:bg-white/[0.08]"
+                className="flex items-center gap-2.5 rounded-xl border border-gray-700 bg-white/[0.04] px-6 py-3.5 text-sm font-bold text-white transition-all hover:bg-white/[0.08]"
               >
                 <span className="flex h-4 w-4 items-center justify-center rounded-full border border-white/60">
                   <span className="h-1.5 w-1.5 rounded-full bg-white" />
@@ -78,14 +78,14 @@ export function CTA() {
               <svg width="340" height="340" viewBox="0 0 340 340" fill="none">
                 <path
                   d="M260 80C320 140 330 240 270 290C210 340 120 320 60 270C0 220 20 120 90 60C160 0 200 20 260 80Z"
-                  fill="#6001ff"
+                  fill="#6A30FF"
                 />
               </svg>
             </div>
 
             {/* Handwritten Note + Crown on Left of laptop */}
             <div className="absolute top-2 left-0 sm:left-4 z-20 flex flex-col items-center select-none -rotate-6">
-              <Crown size={22} className="mb-0.5 text-[#c6ff00]" />
+              <Crown size={22} className="mb-0.5 text-lime" />
               <div className="font-hand text-base sm:text-lg font-bold leading-tight text-white text-center">
                 <div>Same</div>
                 <div>Curriculum.</div>
@@ -97,7 +97,7 @@ export function CTA() {
                 <svg width="26" height="22" viewBox="0 0 28 24" fill="none">
                   <path
                     d="M4 4C12 8 20 14 26 18M26 18L18 16M26 18L22 10"
-                    stroke="#c6ff00"
+                    stroke="#BDFB47"
                     strokeWidth="2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -113,16 +113,16 @@ export function CTA() {
 
             {/* Stacked Tags on Right */}
             <div className="absolute right-2 top-1/2 -translate-y-1/2 z-20 flex flex-col gap-2 select-none">
-              <span className="rounded-lg bg-[#c6ff00] px-3.5 py-1 text-center font-mono text-xs font-extrabold text-black shadow-md">
+              <span className="rounded-lg bg-lime px-3.5 py-1 text-center font-mono text-xs font-extrabold text-ink shadow-md">
                 Build
               </span>
-              <span className="rounded-lg bg-[#6001ff] px-3.5 py-1 text-center font-mono text-xs font-extrabold text-white shadow-md">
+              <span className="rounded-lg bg-violet-bright px-3.5 py-1 text-center font-mono text-xs font-extrabold text-white shadow-md">
                 Think
               </span>
-              <span className="rounded-lg bg-[#c6ff00] px-3.5 py-1 text-center font-mono text-xs font-extrabold text-black shadow-md">
+              <span className="rounded-lg bg-lime px-3.5 py-1 text-center font-mono text-xs font-extrabold text-ink shadow-md">
                 Prove
               </span>
-              <span className="rounded-lg bg-[#6001ff] px-3.5 py-1 text-center font-mono text-xs font-extrabold text-white shadow-md">
+              <span className="rounded-lg bg-violet-bright px-3.5 py-1 text-center font-mono text-xs font-extrabold text-white shadow-md">
                 Repeat
               </span>
             </div>

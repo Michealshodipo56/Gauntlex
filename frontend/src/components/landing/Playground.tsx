@@ -61,17 +61,17 @@ function PlaygroundEditor() {
         <svg width="280" height="300" viewBox="0 0 280 300" fill="none">
           <path
             d="M100 20C170 20 240 60 230 160C220 260 140 290 50 270C-40 250 -20 150 10 80C40 20 70 20 100 20Z"
-            fill="#6001ff"
+            fill="#6A30FF"
           />
         </svg>
       </div>
 
       {/* Floating white circular badge on left edge with refresh icon */}
-      <div className="absolute top-16 -left-5 z-30 flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#6001ff] shadow-xl border border-gray-100">
+      <div className="absolute top-16 -left-5 z-30 flex h-12 w-12 items-center justify-center rounded-xl bg-white text-[#6A30FF] shadow-xl border border-gray-100">
         <RefreshCw size={20} strokeWidth={2.5} />
       </div>
 
-      <div className="relative z-10 overflow-hidden rounded-2xl border border-white/10 bg-[#0c1017] shadow-2xl">
+      <div className="relative z-10 overflow-hidden rounded-2xl border border-white/10 bg-[#11121B] shadow-2xl">
         {/* Top Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-2.5">
           <div className="flex items-center gap-2">
@@ -111,7 +111,7 @@ function PlaygroundEditor() {
               whileHover={{ scale: 1.04 }}
               whileTap={{ scale: 0.96 }}
               onClick={() => setRunning(true)}
-              className="flex items-center gap-1.5 rounded-lg bg-[#6001ff] px-4 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-[#5200db] transition-colors"
+              className="flex items-center gap-1.5 rounded-xl bg-[#6A30FF] px-4 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-[#6332F6] transition-colors"
             >
               <Play size={11} fill="currentColor" />
               Run
@@ -163,9 +163,9 @@ function PlaygroundEditor() {
         </div>
 
         {/* Bottom Status bar */}
-        <div className="flex items-center justify-between border-t border-white/10 bg-[#070a0f] px-4 py-2.5 text-[11px] text-gray-400">
+        <div className="flex items-center justify-between border-t border-white/10 bg-[#0C0B18] px-4 py-2.5 text-[11px] text-gray-400">
           <span className="flex items-center gap-1.5 font-medium text-gray-300">
-            <span className="h-2 w-2 rounded-full bg-[#c6ff00]" />
+            <span className="h-2 w-2 rounded-full bg-[#BDFB47]" />
             Ready
           </span>
           <div className="flex items-center gap-4 font-mono text-[11px]">
@@ -189,8 +189,8 @@ export function Playground() {
         <div className="relative">
           {/* Top right floating hand-drawn box with arrow */}
           <div className="absolute -top-16 right-4 hidden md:block select-none rotate-2">
-            <div className="rounded-2xl border-2 border-[#6001ff] bg-white px-3.5 py-2.5 shadow-sm">
-              <div className="font-hand text-sm font-bold leading-tight text-[#6001ff]">
+            <div className="rounded-2xl border-2 border-[#6A30FF] bg-white px-3.5 py-2.5 shadow-sm">
+              <div className="font-hand text-sm font-bold leading-tight text-[#6A30FF]">
                 <div>Code →</div>
                 <div>Experiment</div>
                 <div>Learn</div>
@@ -202,7 +202,7 @@ export function Playground() {
               <svg width="24" height="34" viewBox="0 0 28 38" fill="none">
                 <path
                   d="M18 2C24 12 26 22 14 32M14 32L6 26M14 32L22 30"
-                  stroke="#6001ff"
+                  stroke="#6A30FF"
                   strokeWidth="2.2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -216,7 +216,7 @@ export function Playground() {
             A powerful
             <br />
             online{" "}
-            <span className="rounded-xl bg-[#c6ff00] px-3 py-0.5 text-gray-950">playground.</span>
+            <span className="rounded-xl bg-[#BDFB47] px-3 py-0.5 text-gray-950">playground.</span>
           </h2>
           <p className="mt-4 max-w-lg text-base text-gray-600 leading-relaxed">
             Write, run, and share code in your browser. Support for multiple languages, perfect for practice,
@@ -226,7 +226,7 @@ export function Playground() {
           <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-3.5">
             {CHECKLIST.map((c) => (
               <div key={c} className="flex items-center gap-2.5 text-xs sm:text-sm font-bold text-gray-800">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#6001ff] text-white shadow-xs">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-xl bg-[#6A30FF] text-white shadow-xs">
                   <Check size={12} strokeWidth={3} />
                 </span>
                 {c}
@@ -238,7 +238,7 @@ export function Playground() {
             href="#"
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
-            className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#6001ff] px-6 py-3.5 text-sm font-bold text-white shadow-lg hover:bg-[#5200db] transition-all"
+            className="mt-8 inline-flex items-center gap-2 rounded-xl bg-violet-bright px-6 py-3.5 text-sm font-bold text-white shadow-lg hover:bg-violet-strong transition-all"
           >
             Open Playground <span aria-hidden>→</span>
           </motion.a>

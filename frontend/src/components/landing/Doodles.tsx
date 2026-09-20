@@ -76,7 +76,7 @@ export function CurvedArrowHorizontal({
   );
 }
 
-export function TripleSquiggle({ className = "", color = "#6001ff" }: { className?: string; color?: string }) {
+export function TripleSquiggle({ className = "", color = "#6A30FF" }: { className?: string; color?: string }) {
   return (
     <svg
       viewBox="0 0 120 18"
@@ -124,7 +124,7 @@ export function SproutDoodle({ className = "" }: { className?: string }) {
           strokeWidth="2.5"
           strokeLinecap="round"
           strokeLinejoin="round"
-          fill="#c6ff00"
+          fill="#BDFB47"
           fillOpacity="0.4"
         />
       </svg>
@@ -132,7 +132,7 @@ export function SproutDoodle({ className = "" }: { className?: string }) {
   );
 }
 
-export function BadgeSparkles({ className = "", color = "#6001ff" }: { className?: string; color?: string }) {
+export function BadgeSparkles({ className = "", color = "#6A30FF" }: { className?: string; color?: string }) {
   return (
     <svg
       viewBox="0 0 200 32"

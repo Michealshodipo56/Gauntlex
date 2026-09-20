@@ -21,38 +21,38 @@ const TASKS: { n: string; name: string; status: RowStatus }[] = [
 ];
 
 function StatusIcon({ status }: { status: RowStatus }) {
-  if (status === "done-dark") return <Check size={15} className="text-gray-900" strokeWidth={2.5} />;
+  if (status === "done-dark") return <Check size={15} className="text-ink" strokeWidth={2.5} />;
   if (status === "done-green") return <Check size={15} className="text-[#84cc16]" strokeWidth={2.5} />;
   if (status === "active")
     return (
-      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#6001ff] text-white shadow-xs">
+      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-violet-bright text-white shadow-xs">
         <Play size={10} fill="currentColor" className="ml-0.5" />
       </span>
     );
-  return <Lock size={13} className="text-gray-400" />;
+  return <Lock size={13} className="text-muted-light" />;
 }
 
 function CurriculumListCard() {
   return (
-    <div className="relative z-10 w-full max-w-sm rounded-2xl border border-gray-200/90 bg-white p-4 shadow-xl">
-      <div className="flex items-center justify-between pb-3">
-        <h3 className="text-sm font-bold text-gray-950">Curriculum Preview</h3>
-        <a href="#" className="flex items-center gap-1 text-xs font-semibold text-[#6001ff] hover:underline">
+    <div className="relative z-10 w-full rounded-2xl border border-border bg-surface p-5 shadow-[0_18px_40px_-18px_rgba(17,18,27,0.28)]">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h3 className="text-sm font-bold text-ink">Curriculum Preview</h3>
+        <a href="#" className="flex shrink-0 items-center gap-0.5 text-xs font-semibold text-violet-bright hover:underline">
           View full curriculum <ChevronRight size={13} />
         </a>
       </div>
-      <div className="space-y-1">
+      <div className="space-y-0.5">
         {TASKS.map((task) => (
           <div
             key={task.n}
-            className={`flex items-center gap-3.5 rounded-xl px-3 py-2 transition-colors ${
-              task.status === "active" ? "bg-[#f4f2ff]" : "hover:bg-gray-50"
+            className={`flex items-center gap-3.5 rounded-xl px-3 py-2.5 transition-colors ${
+              task.status === "active" ? "bg-violet-soft" : "hover:bg-bg"
             }`}
           >
-            <span className="w-4 font-mono text-xs text-gray-400">{task.n}</span>
+            <span className="w-5 font-mono text-xs text-muted-light">{task.n}</span>
             <span
               className={`flex-1 font-mono text-xs font-bold ${
-                task.status === "locked" ? "text-gray-400" : "text-gray-900"
+                task.status === "locked" ? "text-muted-light" : "text-ink"
               }`}
             >
               {task.name}
@@ -66,20 +66,20 @@ function CurriculumListCard() {
 }
 
 function ProgressRing({ value, total }: { value: number; total: number }) {
-  const radius = 36;
+  const radius = 52;
   const circumference = 2 * Math.PI * radius;
   const pct = value / total;
 
   return (
-    <svg width={94} height={94} viewBox="0 0 100 100" className="shrink-0 -rotate-90">
-      <circle cx={50} cy={50} r={radius} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth={7} />
+    <svg width={140} height={140} viewBox="0 0 140 140" className="shrink-0 -rotate-90">
+      <circle cx={70} cy={70} r={radius} fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth={10} />
       <circle
-        cx={50}
-        cy={50}
+        cx={70}
+        cy={70}
         r={radius}
         fill="none"
-        stroke="#c6ff00"
-        strokeWidth={7}
+        stroke="#BDFB47"
+        strokeWidth={10}
         strokeLinecap="round"
         strokeDasharray={circumference}
         strokeDashoffset={circumference * (1 - pct)}
@@ -90,24 +90,24 @@ function ProgressRing({ value, total }: { value: number; total: number }) {
 
 function CurrentProgressCard() {
   return (
-    <div className="w-56 rounded-2xl bg-[#0c1017] p-4 text-white shadow-2xl border border-white/10">
-      <p className="mb-2 text-xs font-semibold text-gray-400">Current Progress</p>
-      <div className="flex items-center justify-center my-2">
+    <div className="relative z-10 w-full max-w-[240px] rounded-2xl bg-editor p-5 text-white shadow-2xl border border-editor-border">
+      <p className="mb-4 text-sm font-semibold text-muted-light">Current Progress</p>
+      <div className="flex items-center justify-center py-2">
         <div className="relative flex items-center justify-center">
           <ProgressRing value={3} total={42} />
-          <div className="absolute inset-0 flex flex-col items-center justify-center leading-none text-center">
-            <span className="text-base font-extrabold text-white">3 / 42</span>
-            <span className="mt-1 text-[10px] text-gray-400">completed</span>
+          <div className="absolute inset-0 flex flex-col items-center justify-center text-center leading-none">
+            <span className="text-xl font-extrabold text-white">3 / 42</span>
+            <span className="mt-1.5 text-xs text-muted-light">completed</span>
           </div>
         </div>
       </div>
-      <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-2.5">
-        <div>
-          <p className="text-[10px] text-gray-400">Next unlock</p>
-          <p className="text-xs font-semibold text-white">Pass audit on so_long</p>
+      <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-editor-panel px-3.5 py-3">
+        <div className="min-w-0">
+          <p className="text-[11px] text-muted-light">Next unlock</p>
+          <p className="truncate text-sm font-semibold text-white">Pass audit on so_long</p>
         </div>
-        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#6001ff] text-white shadow-xs cursor-pointer hover:bg-[#5200db] transition-colors">
-          <ChevronRight size={14} strokeWidth={2.5} />
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-violet-bright text-white shadow-xs cursor-pointer hover:bg-violet-strong transition-colors">
+          <ChevronRight size={15} strokeWidth={2.5} />
         </span>
       </div>
     </div>
@@ -116,24 +116,27 @@ function CurrentProgressCard() {
 
 export function CurriculumPreview() {
   return (
-    <section className="relative mx-auto max-w-7xl px-5 py-20 lg:px-8">
-      <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-2 lg:gap-12">
+    <section className="relative mx-auto max-w-7xl overflow-hidden px-5 py-20 lg:px-8">
+      <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.05fr_0.95fr_0.75fr] lg:gap-8">
+        {/* Left copy */}
         <div className="relative max-w-lg">
-          <p className="mb-2 text-xs font-bold tracking-[0.18em] text-gray-500 uppercase">THE 01-EDU CURRICULUM</p>
-          <h2 className="text-4xl font-extrabold tracking-tight text-gray-950 sm:text-5xl leading-[1.15]">
+          <p className="mb-2 text-xs font-bold tracking-[0.18em] text-muted uppercase">
+            THE 01-EDU CURRICULUM
+          </p>
+          <h2 className="text-4xl font-extrabold tracking-tight text-ink sm:text-5xl leading-[1.12]">
             The same curriculum.
             <br />
             More support.
           </h2>
-          <p className="mt-4 text-base text-gray-600 leading-relaxed">
+          <p className="mt-4 text-base text-muted leading-relaxed">
             Gauntlex uses the 01-edu curriculum — a proven project-based model that builds real developers — and
             makes it accessible anywhere, with AI guidance and auditing.
           </p>
 
-          <div className="mt-6 flex flex-col gap-3">
+          <div className="mt-6 flex flex-col gap-3.5">
             {CHECKLIST.map((c) => (
-              <div key={c} className="flex items-center gap-3 text-xs sm:text-sm font-bold text-gray-800">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#c6ff00] text-black shadow-xs">
+              <div key={c} className="flex items-center gap-3 text-sm font-bold text-ink">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-lime text-ink">
                   <Check size={12} strokeWidth={3} />
                 </span>
                 {c}
@@ -141,29 +144,32 @@ export function CurriculumPreview() {
             ))}
           </div>
 
-          <motion.a
-            href="#"
-            whileHover={{ scale: 1.03 }}
-            whileTap={{ scale: 0.97 }}
-            className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#c6ff00] px-7 py-3.5 font-extrabold text-black shadow-[0_8px_20px_-6px_rgba(198,255,0,0.8)] hover:bg-[#bbf000] transition-all"
-          >
-            Explore the curriculum <span aria-hidden>→</span>
-          </motion.a>
+          <div className="relative mt-8 inline-flex items-end gap-5">
+            <motion.a
+              href="#"
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.97 }}
+              className="inline-flex items-center gap-2 rounded-xl bg-lime px-7 py-3.5 font-extrabold text-ink shadow-[0_8px_20px_-6px_rgba(189,251,71,0.75)] hover:bg-lime-bright transition-all"
+            >
+              Explore the curriculum <span aria-hidden>→</span>
+            </motion.a>
 
-          {/* Hand drawn note Build Think Solve Grow */}
-          <div className="absolute -bottom-14 right-4 hidden sm:flex flex-col items-center select-none rotate-3">
-            <div className="font-hand text-lg font-bold leading-tight text-gray-950 text-center">
-              <div>Build</div>
-              <div>Think</div>
-              <div>Solve</div>
-              <div>Grow</div>
-            </div>
-            <div className="mt-1 -translate-x-2">
-              <svg width="26" height="38" viewBox="0 0 28 40" fill="none">
+            {/* Hand-drawn Build Think Solve Grow */}
+            <div className="absolute -right-16 bottom-0 hidden select-none sm:flex flex-col items-start rotate-2 lg:-right-24">
+              <div
+                className="text-[17px] font-bold leading-[1.15] text-ink"
+                style={{ fontFamily: "'Comic Sans MS', 'Comic Neue', cursive, sans-serif" }}
+              >
+                <div>Build</div>
+                <div>Think</div>
+                <div>Solve</div>
+                <div>Grow</div>
+              </div>
+              <svg width="34" height="42" viewBox="0 0 34 42" fill="none" className="mt-1 ml-1">
                 <path
-                  d="M18 2C24 14 26 24 14 34M14 34L6 28M14 34L22 32"
-                  stroke="#1e293b"
-                  strokeWidth="2"
+                  d="M8 2C18 10 28 18 22 34M22 34L14 28M22 34L28 26"
+                  stroke="#11121B"
+                  strokeWidth="2.2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
@@ -172,31 +178,28 @@ export function CurriculumPreview() {
           </div>
         </div>
 
+        {/* Middle curriculum list */}
+        <div className="relative z-10 w-full max-w-sm mx-auto lg:mx-0 lg:max-w-none">
+          <CurriculumListCard />
+        </div>
+
+        {/* Right progress card + blobs */}
         <div className="relative flex justify-center lg:justify-end">
-          {/* Background decorative organic vector shapes matching reference image */}
-          <div className="pointer-events-none absolute -inset-10 z-0 select-none overflow-hidden">
-            {/* Top right lime green blob */}
-            <svg viewBox="0 0 400 400" fill="none" className="absolute -top-12 -right-12 w-[380px] h-[380px] opacity-80">
+          <div className="pointer-events-none absolute -inset-8 z-0 select-none">
+            <svg viewBox="0 0 400 400" fill="none" className="absolute -top-8 -right-6 h-[300px] w-[300px]">
               <path
                 d="M120 40C220 20 340 70 360 170C380 270 290 360 190 350C90 340 20 240 40 140C60 40 120 40 120 40Z"
-                fill="#c6ff00"
+                fill="#BDFB47"
               />
             </svg>
-            {/* Bottom purple blob */}
-            <svg viewBox="0 0 400 400" fill="none" className="absolute -bottom-16 right-0 w-[420px] h-[420px] opacity-85">
+            <svg viewBox="0 0 400 400" fill="none" className="absolute -bottom-10 -left-4 h-[320px] w-[320px]">
               <path
                 d="M160 80C260 40 370 120 350 230C330 340 220 380 120 340C20 300 10 180 60 110C110 40 160 80 160 80Z"
-                fill="#6001ff"
+                fill="#6A30FF"
               />
             </svg>
           </div>
-
-          <div className="relative z-10 w-full max-w-md">
-            <CurriculumListCard />
-            <div className="mt-4 flex justify-end lg:absolute lg:-right-8 lg:-bottom-6 z-20">
-              <CurrentProgressCard />
-            </div>
-          </div>
+          <CurrentProgressCard />
         </div>
       </div>
     </section>

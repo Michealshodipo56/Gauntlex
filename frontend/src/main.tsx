@@ -19,7 +19,7 @@ if (!CLERK_PUBLISHABLE_KEY) {
         padding: "2rem",
         fontFamily: "system-ui, sans-serif",
         background: "#fff",
-        color: "#0c1017",
+        color: "#11121B",
       }}
     >
       <div style={{ maxWidth: 440 }}>

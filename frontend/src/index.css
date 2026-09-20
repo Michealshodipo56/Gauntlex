@@ -2,13 +2,35 @@
 
 @theme {
   /* Gauntlex brand kit */
-  --color-lime: #c6ff00;
-  --color-lime-dark: #a2db00;
-  --color-violet: #6001ff;
-  --color-violet-light: #7c26ff;
-  --color-violet-dark: #4d00cc;
-  --color-midnight: #0c1017;
+  --color-bg: #f8f8f9;
   --color-surface: #ffffff;
+  --color-ink: #11121b;
+  --color-ink-deep: #0c0b18;
+  --color-ink-purple: #151325;
+  --color-muted: #666778;
+  --color-muted-light: #9293a1;
+
+  --color-lime: #bdfb47;
+  --color-lime-bright: #b8ff20;
+  --color-lime-soft: #e9ffc1;
+
+  --color-violet: #7551cc;
+  --color-violet-strong: #6332f6;
+  --color-violet-bright: #6a30ff;
+  --color-violet-soft: #eee9ff;
+
+  --color-yellow: #ffd928;
+
+  --color-border: #e9e7ed;
+  --color-border-soft: #f0eef3;
+
+  --color-editor: #11121b;
+  --color-editor-deep: #0c0b18;
+  --color-editor-panel: #151522;
+  --color-editor-border: #282938;
+
+  /* Aliases kept for existing utility usage */
+  --color-midnight: #11121b;
 
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-hand: "Caveat", cursive, sans-serif;
@@ -26,12 +48,12 @@
 body {
   margin: 0;
   font-family: var(--font-sans);
-  background: var(--color-surface);
-  color: var(--color-midnight);
+  background: var(--color-bg);
+  color: var(--color-ink);
   -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
   background: var(--color-lime);
-  color: var(--color-midnight);
+  color: var(--color-ink);
 }
