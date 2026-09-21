@@ -1,7 +1,7 @@
 import { Check, Clock3, Code2, Flame, Lock, Play, Trophy } from "lucide-react";
 import { Link } from "react-router-dom";
 import { AppShell } from "../components/platform/AppShell";
-import { curriculum, subjectStatus } from "../lib/curriculum";
+import { calculateStreak, curriculum, formatCodingTime, subjectStatus } from "../lib/curriculum";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
 
 export function ProgressDashboard() {
@@ -13,9 +13,9 @@ export function ProgressDashboard() {
   const recentCompleted = progress.completed.slice(-8).reverse().map(slug => curriculum.find(subject => subject.slug === slug)).filter(Boolean);
   const stats = [
     { icon: Check, value: `${completed} / ${curriculum.length}`, label: "Projects completed", color: "bg-lime" },
-    { icon: Flame, value: `${Math.max(1, Math.min(12, completed + 1))} days`, label: "Learning streak", color: "bg-yellow" },
+    { icon: Flame, value: `${calculateStreak(progress)} days`, label: "Learning streak", color: "bg-yellow" },
     { icon: Code2, value: String(Object.values(progress.attempts).reduce((sum, value) => sum + value, 0)), label: "Submissions", color: "bg-violet-soft text-violet-strong" },
-    { icon: Clock3, value: `${Math.floor(progress.codingSeconds / 3600)}h ${Math.floor(progress.codingSeconds % 3600 / 60)}m`, label: "Coding time", color: "bg-violet-bright text-white" },
+    { icon: Clock3, value: formatCodingTime(progress.codingSeconds), label: "Coding time", color: "bg-violet-bright text-white" },
   ];
 
   return <AppShell><main className="mx-auto max-w-[1500px] p-4 sm:p-7">

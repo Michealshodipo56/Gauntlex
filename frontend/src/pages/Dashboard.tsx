@@ -22,7 +22,7 @@ import {
   LimeAngledSparks,
   LimeSparks,
 } from "../components/landing/Doodles";
-import { curriculum, subjectStatus } from "../lib/curriculum";
+import { calculateStreak, curriculum, formatCodingTime, subjectStatus } from "../lib/curriculum";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
 
 const Card = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
@@ -103,6 +103,10 @@ function DonutProgress({ completed, total }: { completed: number; total: number 
 
 export function Dashboard() {
   const progress = useCurriculumProgress();
+  const streak = calculateStreak(progress);
+  const completedPercent = curriculum.length ? progress.completed.length / curriculum.length * 100 : 0;
+  const auditPercent = curriculum.length ? progress.auditPassed.length / curriculum.length * 100 : 0;
+  const codingPercent = Math.min(100, progress.codingSeconds / (40 * 3600) * 100);
   const currentSubject = curriculum.find(subject => subjectStatus(subject, progress) === "current") || curriculum[0];
   const currentIndex = Math.max(0, curriculum.indexOf(currentSubject));
   const LEARNING_PATH = curriculum.slice(Math.max(0, currentIndex - 3), Math.max(0, currentIndex - 3) + 7).map((subject, index) => ({
@@ -158,31 +162,31 @@ export function Dashboard() {
                 label="Projects completed"
                 tone="bg-[#EAFFA9]"
                 progressColor="bg-[#BDFB47]"
-                progressWidth="24%"
+                progressWidth={`${completedPercent}%`}
               />
               <MetricCard
                 icon={<Zap size={22} className="text-[#11121B]" />}
-                value="12 days"
+                value={`${streak} ${streak === 1 ? "day" : "days"}`}
                 label="Learning streak"
                 tone="bg-[#FFF3B3]"
                 progressColor="bg-[#FFD928]"
-                progressWidth="50%"
+                progressWidth={`${Math.min(100, streak / 7 * 100)}%`}
               />
               <MetricCard
                 icon={<BarChart3 size={22} className="text-[#6A30FF]" />}
-                value="6"
+                value={String(progress.auditPassed.length)}
                 label="Audits passed"
                 tone="bg-[#EEE9FF]"
                 progressColor="bg-[#6A30FF]"
-                progressWidth="35%"
+                progressWidth={`${auditPercent}%`}
               />
               <MetricCard
                 icon={<Clock size={22} className="text-[#6A30FF]" />}
-                value="18h 24m"
+                value={formatCodingTime(progress.codingSeconds)}
                 label="Total coding time"
                 tone="bg-[#EEE9FF]"
                 progressColor="bg-[#6A30FF]"
-                progressWidth="65%"
+                progressWidth={`${codingPercent}%`}
               />
             </div>
 

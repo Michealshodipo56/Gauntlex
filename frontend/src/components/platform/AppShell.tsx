@@ -2,9 +2,12 @@ import { Bell, Menu, Search, X } from "lucide-react";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { Sidebar } from "../playground/Sidebar";
+import { calculateStreak } from "../../lib/curriculum";
+import { useCurriculumProgress } from "../../lib/useCurriculumProgress";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const streak = calculateStreak(useCurriculumProgress());
   return (
     <div className="min-h-screen bg-[#F6F7FA] text-ink font-sans">
       <div className="hidden lg:block fixed inset-y-0 left-0 w-[208px] bg-white border-r border-slate-200/80">
@@ -53,7 +56,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <span className="absolute top-2 right-2 h-1.5 w-1.5 rounded-full bg-[#6A30FF]" />
               </button>
               <div className="flex items-center gap-1.5 rounded-xl bg-[#EAFFA9] border border-[#BDFB47]/50 px-3.5 py-2 text-xs font-extrabold text-[#11121B] shadow-2xs">
-                <span>12 day streak</span>
+                <span>{streak} {streak === 1 ? "day" : "days"} streak</span>
                 <span className="text-sm">🔥</span>
               </div>
             </div>

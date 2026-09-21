@@ -7,7 +7,7 @@ import {
   Send, Settings, Sparkles, Trash2, X,
 } from "lucide-react";
 import { Logo } from "../components/landing/Logo";
-import { curriculum, getSubject, loadSubjectDetails, markAttempt, markAuditPassed, markSubmitted, readProgress, subjectStatus } from "../lib/curriculum";
+import { addCodingSeconds, curriculum, getSubject, loadSubjectDetails, markAttempt, markAuditPassed, markSubmitted, readProgress, subjectStatus } from "../lib/curriculum";
 import { useApi } from "../lib/useApi";
 
 const C_STARTER = `#include <unistd.h>
@@ -111,6 +111,26 @@ export function TaskWorkspace() {
     setSubmitError("");
     return () => { active = false; };
   }, [subject]);
+
+  useEffect(() => {
+    let activeSince = document.visibilityState === "visible" ? Date.now() : 0;
+    const flush = () => {
+      if (!activeSince) return;
+      addCodingSeconds((Date.now() - activeSince) / 1000);
+      activeSince = Date.now();
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") activeSince = Date.now();
+      else { flush(); activeSince = 0; }
+    };
+    const interval = window.setInterval(flush, 30_000);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      flush();
+    };
+  }, []);
 
   const solutionPasses = () => {
     if (subject.slug === "printreversealphabet") return code.includes(expected) || (/write\s*\(/.test(code) && /z/.test(code) && /a/.test(code));

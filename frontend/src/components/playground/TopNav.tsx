@@ -3,6 +3,8 @@ import { Search, Bell, Menu, X } from "lucide-react";
 import { useState } from "react";
 import { Logo } from "../landing/Logo";
 import { useUser, UserButton } from "@clerk/clerk-react";
+import { calculateStreak } from "../../lib/curriculum";
+import { useCurriculumProgress } from "../../lib/useCurriculumProgress";
 
 interface TopNavProps {
   showSidebar: boolean;
@@ -14,9 +16,10 @@ interface TopNavProps {
 export function TopNav({ showSidebar, onToggleSidebar, isSimulatedLoggedIn, streakDays }: TopNavProps) {
   const { isSignedIn, user } = useUser();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const progress = useCurriculumProgress();
 
   const loggedIn = isSignedIn || isSimulatedLoggedIn;
-  const actualStreak = streakDays ?? (user as any)?.unsafeMetadata?.streak ?? (user as any)?.publicMetadata?.streak ?? 12;
+  const actualStreak = streakDays ?? calculateStreak(progress);
 
   const NAV_ITEMS = ["Curriculum", "Playground", "For Programs", "About"];
 
@@ -92,7 +95,7 @@ export function TopNav({ showSidebar, onToggleSidebar, isSimulatedLoggedIn, stre
 
           {/* Streak Widget */}
           <div className="flex items-center gap-1.5 rounded-xl bg-[#E9FFC1] px-3 py-1.5 text-xs font-extrabold text-[#11121B] shadow-2xs">
-            <span>{actualStreak} day streak</span>
+            <span>{actualStreak} {actualStreak === 1 ? "day" : "days"} streak</span>
             <span className="text-sm">🔥</span>
           </div>
 

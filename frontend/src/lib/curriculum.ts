@@ -71,16 +71,22 @@ export interface SavedProgress {
   submitted: string[];
   attempts: Record<string, number>;
   auditPassed: string[];
+  completedAt: Record<string, string>;
   codingSeconds: number;
   updatedAt: string;
 }
 
+const emptyProgress = (): SavedProgress => ({
+  completed: [], submitted: [], attempts: {}, auditPassed: [], completedAt: {},
+  codingSeconds: 0, updatedAt: new Date().toISOString(),
+});
+
 export function readProgress(): SavedProgress {
   try {
     const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") as SavedProgress | null;
-    if (value) return value;
+    if (value) return { ...emptyProgress(), ...value, completedAt: value.completedAt || {} };
   } catch { /* reset malformed local state */ }
-  return { completed: [], submitted: [], attempts: {}, auditPassed: [], codingSeconds: 0, updatedAt: new Date().toISOString() };
+  return emptyProgress();
 }
 
 export function writeProgress(next: SavedProgress) {
@@ -112,7 +118,48 @@ export function markAttempt(slug: string) {
 export function markAuditPassed(slug: string) {
   const progress = readProgress();
   if (!progress.auditPassed.includes(slug)) progress.auditPassed.push(slug);
-  if (!progress.completed.includes(slug)) progress.completed.push(slug);
+  if (!progress.completed.includes(slug)) {
+    progress.completed.push(slug);
+    progress.completedAt[slug] = new Date().toISOString();
+  } else if (!progress.completedAt[slug]) {
+    progress.completedAt[slug] = new Date().toISOString();
+  }
   progress.submitted = progress.submitted.filter(item => item !== slug);
   writeProgress(progress);
+}
+
+export function addCodingSeconds(seconds: number) {
+  if (seconds <= 0) return;
+  const progress = readProgress();
+  progress.codingSeconds += Math.floor(seconds);
+  writeProgress(progress);
+}
+
+function localDayKey(value: string | Date) {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+export function calculateStreak(progress: SavedProgress) {
+  const activeDays = new Set(Object.values(progress.completedAt).map(localDayKey).filter(Boolean));
+  if (!activeDays.size) return 0;
+
+  const cursor = new Date();
+  cursor.setHours(0, 0, 0, 0);
+  if (!activeDays.has(localDayKey(cursor))) cursor.setDate(cursor.getDate() - 1);
+
+  let streak = 0;
+  while (activeDays.has(localDayKey(cursor))) {
+    streak += 1;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
+}
+
+export function formatCodingTime(seconds: number) {
+  const safeSeconds = Math.max(0, Math.floor(seconds));
+  const hours = Math.floor(safeSeconds / 3600);
+  const minutes = Math.floor((safeSeconds % 3600) / 60);
+  return hours ? `${hours}h ${minutes}m` : `${minutes}m`;
 }
