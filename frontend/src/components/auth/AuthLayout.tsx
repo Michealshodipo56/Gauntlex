@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Logo } from "../landing/Logo";
 import { useSignIn, useSignUp } from "@clerk/clerk-react";
 import { Mail, Lock, Eye, EyeOff, User } from "lucide-react";
 import { FcGoogle } from "react-icons/fc";
@@ -92,7 +93,7 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#EAE8F4] flex items-center justify-center p-4 sm:p-8 lg:p-12 font-sans relative overflow-hidden select-none">
+    <div className="min-h-screen w-full bg-[#EAE8F4] flex items-center justify-center p-3 sm:p-6 lg:p-10 font-sans relative overflow-hidden select-none">
       {/* BACKGROUND CORNER DECORATIVE SHAPES */}
       {/* Top Right Corner Accents (Lime green slice + purple blob) */}
       <div className="absolute top-0 right-0 w-[450px] h-[300px] pointer-events-none z-0">
@@ -127,23 +128,13 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
       </div>
 
       {/* MAIN CONTAINER CARD */}
-      <div className="relative z-10 w-full max-w-[1140px] rounded-[32px] bg-white shadow-2xl flex flex-col lg:flex-row overflow-hidden min-h-[620px]">
-        {/* LEFT COLUMN: Branding & Illustration */}
-        <div className="flex-1 p-8 sm:p-10 lg:p-12 flex flex-col justify-between relative bg-white overflow-hidden min-h-[580px]">
+      <div className="relative z-10 w-full max-w-[1280px] rounded-[32px] bg-white shadow-2xl flex flex-col lg:flex-row overflow-hidden min-h-[640px] p-2.5 sm:p-3 lg:p-3 border border-white/60">
+        {/* LEFT COLUMN: Branding & Illustration (Hidden on Mobile) */}
+        <div className="hidden lg:flex flex-1 p-8 sm:p-10 lg:p-12 flex-col justify-between relative bg-white overflow-hidden min-h-[580px]">
           {/* Top Logo */}
           <div className="flex items-center justify-between z-20">
-            <Link to="/" className="flex items-center gap-3 group">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#11121B] text-white font-black text-xl shadow-xs transition-transform group-hover:scale-105">
-                G
-              </div>
-              <div className="flex flex-col">
-                <span className="text-lg font-black tracking-tight text-[#11121B] leading-none">
-                  Gauntlex
-                </span>
-                <span className="text-[11px] font-semibold text-slate-500 tracking-wide pt-0.5">
-                  Build. Learn. Prove.
-                </span>
-              </div>
+            <Link to="/" className="inline-block">
+              <Logo size={36} showWordmark showTagline />
             </Link>
           </div>
 
@@ -248,9 +239,14 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
         <div className="w-full lg:w-[460px] shrink-0 bg-[#0E1017] p-8 sm:p-10 flex flex-col justify-between text-white relative rounded-[32px] overflow-hidden m-0 lg:m-2.5 shadow-xl border border-white/5">
           {/* Abstract Subtle Dark Corner Accents */}
           <div className="absolute -top-20 -right-20 w-72 h-72 bg-white/[0.03] rounded-full pointer-events-none" />
-          <div className="absolute -bottom-24 -right-24 w-72 h-72 bg-black/40 rounded-full pointer-events-none" />
-
           <div className="space-y-6 my-auto relative z-10">
+            {/* Mobile-Only Logo Header */}
+            <div className="flex justify-center pb-2 lg:hidden">
+              <Link to="/" className="inline-block">
+                <Logo size={34} showWordmark showTagline dark />
+              </Link>
+            </div>
+
             {/* Header Title & Subtitle */}
             <div className="text-center space-y-1.5">
               <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight flex items-center justify-center gap-2">
