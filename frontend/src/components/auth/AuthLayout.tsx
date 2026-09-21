@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Logo } from "../landing/Logo";
 import { useSignIn, useSignUp } from "@clerk/clerk-react";
 import { Mail, Lock, Eye, EyeOff, User } from "lucide-react";
 import { FcGoogle } from "react-icons/fc";
@@ -93,62 +92,82 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#EAE8F4] flex items-center justify-center p-3 sm:p-6 lg:p-10 font-sans relative overflow-hidden select-none">
-      {/* CORNER BACKGROUND DECORATIVE SHAPES */}
-      {/* Top-Right Lime Green + Purple Triangles */}
-      <div className="absolute top-0 right-0 pointer-events-none z-0">
-        {/* Purple circle blob */}
-        <div className="absolute top-0 right-0 w-80 h-80 bg-[#6A30FF] rounded-bl-full opacity-90" />
-        {/* Lime green triangle banner cut */}
-        <div
-          className="absolute top-0 right-0 w-96 h-48 bg-[#BDFB47]"
-          style={{ clipPath: "polygon(100% 0, 0 0, 100% 100%)" }}
-        />
+    <div className="min-h-screen w-full bg-[#EAE8F4] flex items-center justify-center p-4 sm:p-8 lg:p-12 font-sans relative overflow-hidden select-none">
+      {/* BACKGROUND CORNER DECORATIVE SHAPES */}
+      {/* Top Right Corner Accents (Lime green slice + purple blob) */}
+      <div className="absolute top-0 right-0 w-[450px] h-[300px] pointer-events-none z-0">
+        <svg viewBox="0 0 450 300" fill="none" className="w-full h-full">
+          {/* Purple Blob underneath */}
+          <path
+            d="M150 0 C250 80, 320 200, 450 180 L450 0 Z"
+            fill="#6A30FF"
+          />
+          {/* Lime Green Top Strip */}
+          <path
+            d="M260 0 L450 0 L450 140 Z"
+            fill="#BDFB47"
+          />
+        </svg>
       </div>
 
-      {/* Bottom-Left Lime Green + Purple Triangles */}
-      <div className="absolute bottom-0 left-0 pointer-events-none z-0">
-        {/* Purple circle blob */}
-        <div className="absolute bottom-0 left-0 w-80 h-80 bg-[#6A30FF] rounded-tr-full opacity-90" />
-        {/* Lime green triangle banner cut */}
-        <div
-          className="absolute bottom-0 left-0 w-96 h-48 bg-[#BDFB47]"
-          style={{ clipPath: "polygon(0 100%, 0 0, 100% 100%)" }}
-        />
+      {/* Bottom Left Corner Accents (Lime green & Purple blobs) */}
+      <div className="absolute bottom-0 left-0 w-[350px] h-[250px] pointer-events-none z-0">
+        <svg viewBox="0 0 350 250" fill="none" className="w-full h-full">
+          {/* Lime Green Bottom-Left Blob */}
+          <path
+            d="M0 80 C80 120, 160 200, 120 250 L0 250 Z"
+            fill="#BDFB47"
+          />
+          {/* Purple Blob Overlay */}
+          <path
+            d="M0 140 C100 180, 200 220, 220 250 L0 250 Z"
+            fill="#6A30FF"
+          />
+        </svg>
       </div>
 
       {/* MAIN CONTAINER CARD */}
-      <div className="relative z-10 w-full max-w-6xl rounded-3xl sm:rounded-[36px] bg-white shadow-2xl flex flex-col lg:flex-row overflow-hidden min-h-[640px] border border-white/60">
-        {/* LEFT COLUMN: Visuals & Features */}
-        <div className="flex-1 p-6 sm:p-10 lg:p-11 flex flex-col justify-between relative bg-white overflow-hidden">
+      <div className="relative z-10 w-full max-w-[1140px] rounded-[32px] bg-white shadow-2xl flex flex-col lg:flex-row overflow-hidden min-h-[620px]">
+        {/* LEFT COLUMN: Branding & Illustration */}
+        <div className="flex-1 p-8 sm:p-10 lg:p-12 flex flex-col justify-between relative bg-white overflow-hidden min-h-[580px]">
           {/* Top Logo */}
-          <div className="flex items-center justify-between z-10">
-            <Link to="/" className="inline-block">
-              <Logo size={34} showWordmark showTagline />
+          <div className="flex items-center justify-between z-20">
+            <Link to="/" className="flex items-center gap-3 group">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#11121B] text-white font-black text-xl shadow-xs transition-transform group-hover:scale-105">
+                G
+              </div>
+              <div className="flex flex-col">
+                <span className="text-lg font-black tracking-tight text-[#11121B] leading-none">
+                  Gauntlex
+                </span>
+                <span className="text-[11px] font-semibold text-slate-500 tracking-wide pt-0.5">
+                  Build. Learn. Prove.
+                </span>
+              </div>
             </Link>
           </div>
 
-          {/* Main Content Area */}
-          <div className="py-4 z-10 space-y-4">
+          {/* Main Headline & Description & Features */}
+          <div className="py-4 z-20 space-y-4 max-w-lg">
             {/* Headline */}
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-[#11121B] tracking-tight leading-[1.12]">
+            <h1 className="text-4xl sm:text-5xl font-black text-[#11121B] tracking-tight leading-[1.10]">
               A harder
               <br />
               path for a
               <br />
               <span className="relative inline-block mr-2.5">
-                <span className="rounded-xl bg-[#BDFB47] px-3.5 py-0.5 text-slate-950 font-black shadow-2xs transform -rotate-1 inline-block">
+                <span className="rounded-xl bg-[#BDFB47] px-4 py-0.5 text-[#11121B] font-black shadow-xs transform -rotate-1 inline-block">
                   brighter
                 </span>
                 <svg
-                  className="absolute -bottom-2.5 left-0 w-full h-3 text-[#6A30FF] pointer-events-none"
+                  className="absolute -bottom-2 left-0 w-full h-3 text-[#6A30FF] pointer-events-none"
                   viewBox="0 0 140 14"
                   fill="none"
                 >
                   <path
                     d="M4 10 C 35 2, 70 14, 105 4 C 120 0, 130 8, 136 6"
                     stroke="currentColor"
-                    strokeWidth="3"
+                    strokeWidth="3.5"
                     strokeLinecap="round"
                   />
                 </svg>
@@ -157,114 +176,88 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
             </h1>
 
             {/* Description */}
-            <p className="text-xs sm:text-sm text-slate-600 font-medium max-w-md leading-relaxed pt-1">
+            <p className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed max-w-md pt-1">
               Project-based learning, built on the 01-edu curriculum. Real problems. Real progress.
             </p>
 
             {/* 3 Feature Pills */}
-            <div className="space-y-3 pt-2 max-w-sm">
+            <div className="space-y-3.5 pt-2 max-w-sm">
               {/* Feature 1 */}
               <div className="flex items-center gap-3.5">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#EEE9FF] text-[#6A30FF] font-black text-xs shadow-2xs">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#ECE7FF] text-[#6A30FF] font-black text-xs shadow-2xs">
                   01
                 </div>
                 <div>
-                  <h4 className="text-xs font-extrabold text-slate-900">01-edu curriculum</h4>
+                  <h4 className="text-xs font-extrabold text-[#11121B]">01-edu curriculum</h4>
                   <p className="text-[11px] text-slate-500 font-medium">The same project-based model used by 01-style schools.</p>
                 </div>
               </div>
 
               {/* Feature 2 */}
               <div className="flex items-center gap-3.5">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#E9FFC1] text-emerald-950 font-black text-sm shadow-2xs">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#E9FFC1] text-emerald-950 font-black text-lg shadow-2xs">
                   🧠
                 </div>
                 <div>
-                  <h4 className="text-xs font-extrabold text-slate-900">AI Guide & Auditor</h4>
+                  <h4 className="text-xs font-extrabold text-[#11121B]">AI Guide & Auditor</h4>
                   <p className="text-[11px] text-slate-500 font-medium">Get unstuck. Prove you understand.</p>
                 </div>
               </div>
 
               {/* Feature 3 */}
               <div className="flex items-center gap-3.5">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#F0ECFF] text-[#6A30FF] font-black text-xs shadow-2xs font-mono">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#F1EDFF] text-[#6A30FF] font-black text-xs shadow-2xs font-mono">
                   &lt;/&gt;
                 </div>
                 <div>
-                  <h4 className="text-xs font-extrabold text-slate-900">Practice anytime</h4>
+                  <h4 className="text-xs font-extrabold text-[#11121B]">Practice anytime</h4>
                   <p className="text-[11px] text-slate-500 font-medium">Use the Gauntlex Playground in any language.</p>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Doodles & Illustration Corner */}
-          <div className="relative mt-2 flex items-end justify-between min-h-[200px]">
-            {/* Left Hand-drawn Doodle */}
-            <div className="font-hand text-xs font-bold text-slate-800 leading-tight select-none pb-2 hidden sm:block z-10">
+          {/* Bottom Left Doodle */}
+          <div className="z-20 pt-2 hidden sm:block">
+            <div className="font-hand text-xs font-bold text-slate-800 leading-tight select-none">
               <p className="rotate-[-4deg]">Build</p>
               <p className="rotate-[-2deg] pl-2">Think</p>
               <p className="rotate-[1deg] pl-4">Prove</p>
               <p className="rotate-[3deg] pl-6">Repeat</p>
-              <svg className="w-16 h-8 text-slate-800 mt-1 ml-4" viewBox="0 0 60 30" fill="none">
-                <path d="M5 10 Q 30 25, 50 12 M45 8 L52 13 L45 20" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              {/* Accent purple dots */}
-              <div className="flex gap-1 pl-12 pt-1 text-[#6A30FF]">
-                <span>.</span><span>.</span><span>.</span>
-              </div>
-            </div>
-
-            {/* Boy Illustration Area */}
-            <div className="relative max-w-[320px] sm:max-w-[360px] ml-auto w-full">
-              {/* Background Organic Purple Cloud/Blob */}
-              <div className="absolute -top-10 left-4 w-72 h-64 bg-[#EEE9FF] rounded-full blur-xl opacity-70 -z-0" />
-
-              {/* Rays / Sparkles Doodle */}
-              <div className="absolute -top-12 left-20 z-10 font-mono text-purple-600 font-bold text-lg select-none rotate-[-15deg]">
-                \\\
-              </div>
-
-              {/* Lime Sticky Note */}
-              <div className="absolute -top-10 left-28 rotate-3 z-20 select-none">
-                <div className="rounded-xl bg-[#BDFB47] p-2.5 shadow-md border border-lime-300 font-hand text-[11px] font-bold text-slate-950 leading-tight">
-                  <p>Better</p>
-                  <p>Developers</p>
-                  <p>Brighter</p>
-                  <p>Futures.</p>
-                  <p className="pt-1 text-center font-sans text-[10px]">:-)</p>
+              <div className="flex items-center gap-2 pt-1">
+                <svg className="w-16 h-8 text-slate-800 ml-4" viewBox="0 0 60 30" fill="none">
+                  <path d="M5 10 Q 30 25, 50 12 M45 8 L52 13 L45 20" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                {/* 3 purple dots */}
+                <div className="flex gap-1 text-[#6A30FF] font-extrabold text-sm">
+                  <span>.</span><span>.</span><span>.</span>
                 </div>
               </div>
-
-              {/* Crown doodle above sticky note */}
-              <div className="absolute -top-14 right-20 text-slate-900 text-xl z-20 select-none rotate-12">
-                👑
-              </div>
-
-              {/* boy.webp Image Asset */}
-              <img
-                src={boyImg}
-                alt="Gauntlex Boy Developer"
-                className="relative z-10 w-full object-contain select-none pointer-events-none"
-              />
             </div>
           </div>
+
+          {/* Boy Illustration Image Asset (Positioned bottom right) */}
+          <img
+            src={boyImg}
+            alt="Gauntlex Boy Developer"
+            className="absolute bottom-0 right-0 w-[360px] sm:w-[400px] lg:w-[460px] pointer-events-none select-none z-10 object-contain max-h-[92%]"
+          />
         </div>
 
-        {/* RIGHT COLUMN: Dark Login / Sign Up Form */}
-        <div className="w-full lg:w-[480px] shrink-0 bg-[#0F111A] p-6 sm:p-10 flex flex-col justify-between text-white relative rounded-3xl lg:rounded-none lg:rounded-r-3xl overflow-hidden">
-          {/* Subtle Dark Corner Overlay Blobs */}
-          <div className="absolute -top-16 -right-16 w-60 h-60 bg-white/[0.03] rounded-full pointer-events-none" />
-          <div className="absolute -bottom-16 -left-16 w-60 h-60 bg-black/40 rounded-full pointer-events-none" />
+        {/* RIGHT COLUMN: Dark Card Login / Sign Up Form */}
+        <div className="w-full lg:w-[460px] shrink-0 bg-[#0E1017] p-8 sm:p-10 flex flex-col justify-between text-white relative rounded-3xl lg:rounded-none lg:rounded-r-[32px] overflow-hidden">
+          {/* Abstract Subtle Dark Corner Accents */}
+          <div className="absolute -top-20 -right-20 w-72 h-72 bg-white/[0.03] rounded-full pointer-events-none" />
+          <div className="absolute -bottom-24 -right-24 w-72 h-72 bg-black/40 rounded-full pointer-events-none" />
 
           <div className="space-y-6 my-auto relative z-10">
             {/* Header Title & Subtitle */}
             <div className="text-center space-y-1.5">
               <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight flex items-center justify-center gap-2">
                 {isSignIn ? "Welcome back" : "Join Gauntlex"}{" "}
-                <span className="inline-block p-1 rounded-md text-xl bg-emerald-500/20 text-[#BDFB47]">🖐️</span>
+                <span className="text-2xl">🖐️</span>
               </h2>
-              <p className="text-xs sm:text-sm text-slate-400">
+              <p className="text-xs sm:text-sm text-slate-400 font-medium">
                 {isSignIn
                   ? "Log in to continue your learning journey with Gauntlex."
                   : "Create an account to start your project-based learning journey."}
@@ -283,8 +276,8 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
               {/* Name Input (For Sign Up) */}
               {!isSignIn && (
                 <div className="space-y-1">
-                  <div className="flex items-center gap-3 rounded-xl border border-white/15 bg-[#171926]/60 px-4 py-3 text-sm text-white focus-within:border-[#BDFB47] transition-colors">
-                    <User size={17} className="text-slate-400 shrink-0" />
+                  <div className="flex items-center gap-3 rounded-xl border border-slate-700/80 bg-[#151722] px-4 py-3.5 text-sm text-white focus-within:border-[#BDFB47] transition-colors">
+                    <User size={18} className="text-slate-400 shrink-0" />
                     <input
                       type="text"
                       required
@@ -299,8 +292,8 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
 
               {/* Email Input */}
               <div className="space-y-1">
-                <div className="flex items-center gap-3 rounded-xl border border-white/15 bg-[#171926]/60 px-4 py-3 text-sm text-white focus-within:border-[#BDFB47] transition-colors">
-                  <Mail size={17} className="text-slate-400 shrink-0" />
+                <div className="flex items-center gap-3 rounded-xl border border-slate-700/80 bg-[#151722] px-4 py-3.5 text-sm text-white focus-within:border-[#BDFB47] transition-colors">
+                  <Mail size={18} className="text-slate-400 shrink-0" />
                   <input
                     type="email"
                     required
@@ -314,8 +307,8 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
 
               {/* Password Input */}
               <div className="space-y-1">
-                <div className="flex items-center gap-3 rounded-xl border border-white/15 bg-[#171926]/60 px-4 py-3 text-sm text-white focus-within:border-[#BDFB47] transition-colors">
-                  <Lock size={17} className="text-slate-400 shrink-0" />
+                <div className="flex items-center gap-3 rounded-xl border border-slate-700/80 bg-[#151722] px-4 py-3.5 text-sm text-white focus-within:border-[#BDFB47] transition-colors">
+                  <Lock size={18} className="text-slate-400 shrink-0" />
                   <input
                     type={showPassword ? "text" : "password"}
                     required
@@ -329,7 +322,7 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
                     onClick={() => setShowPassword((v) => !v)}
                     className="text-slate-400 hover:text-slate-200 transition-colors shrink-0"
                   >
-                    {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
                 </div>
               </div>
@@ -357,29 +350,29 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#BDFB47] py-3.5 text-xs sm:text-sm font-extrabold text-slate-950 shadow-md hover:bg-[#aef130] transition-all disabled:opacity-60 cursor-pointer mt-2"
+                className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#BDFB47] py-3.5 text-xs sm:text-sm font-extrabold text-[#11121B] shadow-md hover:bg-[#aef130] transition-all disabled:opacity-60 cursor-pointer mt-2"
               >
                 <span>{isSubmitting ? "Processing..." : isSignIn ? "Log in →" : "Sign up →"}</span>
               </button>
             </form>
 
             {/* Divider */}
-            <div className="relative my-5 flex items-center justify-center">
-              <div className="w-full border-t border-white/10" />
-              <span className="absolute bg-[#0F111A] px-3 font-mono text-[11px] uppercase tracking-wider text-slate-500">
+            <div className="relative my-6 flex items-center justify-center">
+              <div className="w-full border-t border-slate-800" />
+              <span className="absolute bg-[#0E1017] px-3 font-mono text-[11px] uppercase tracking-wider text-slate-500">
                 OR
               </span>
             </div>
 
             {/* Social Authentication Buttons */}
-            <div className="space-y-2.5">
+            <div className="space-y-3">
               {/* GitHub */}
               <button
                 type="button"
                 onClick={() => handleOAuth("oauth_github")}
-                className="w-full flex items-center justify-center gap-3 rounded-xl border border-white/15 bg-[#171926]/40 py-3 text-xs sm:text-sm font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer"
+                className="w-full flex items-center justify-center gap-3 rounded-xl border border-slate-700/80 bg-[#151722] py-3 text-xs sm:text-sm font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer"
               >
-                <SiGithub size={17} />
+                <SiGithub size={18} />
                 <span>Continue with GitHub</span>
               </button>
 
@@ -387,9 +380,9 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
               <button
                 type="button"
                 onClick={() => handleOAuth("oauth_google")}
-                className="w-full flex items-center justify-center gap-3 rounded-xl border border-white/15 bg-[#171926]/40 py-3 text-xs sm:text-sm font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer"
+                className="w-full flex items-center justify-center gap-3 rounded-xl border border-slate-700/80 bg-[#151722] py-3 text-xs sm:text-sm font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer"
               >
-                <FcGoogle size={18} />
+                <FcGoogle size={19} />
                 <span>Continue with Google</span>
               </button>
             </div>
