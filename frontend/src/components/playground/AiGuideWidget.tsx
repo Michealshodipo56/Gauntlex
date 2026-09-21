@@ -1,0 +1,166 @@
+import { useState } from "react";
+import { Sparkles, MoreHorizontal, Send, HelpCircle, AlertCircle, Lightbulb, Lock } from "lucide-react";
+
+interface AiGuideWidgetProps {
+  isLoggedIn: boolean;
+  onAuthRequired: () => void;
+  currentCode: string;
+  terminalOutput: string[];
+}
+
+export function AiGuideWidget({
+  isLoggedIn,
+  onAuthRequired,
+  currentCode,
+  terminalOutput,
+}: AiGuideWidgetProps) {
+  const [messages, setMessages] = useState<Array<{ role: "user" | "ai"; text: string }>>([]);
+  const [inputQuery, setInputQuery] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const QUICK_PROMPTS = [
+    { label: "Explain this code", icon: HelpCircle },
+    { label: "What does this error mean?", icon: AlertCircle },
+    { label: "Help me improve this solution", icon: Lightbulb },
+  ];
+
+  const handlePromptClick = (promptText: string) => {
+    if (!isLoggedIn) {
+      onAuthRequired();
+      return;
+    }
+
+    sendAiQuery(promptText);
+  };
+
+  const handleFormSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!inputQuery.trim()) return;
+
+    if (!isLoggedIn) {
+      onAuthRequired();
+      return;
+    }
+
+    sendAiQuery(inputQuery);
+    setInputQuery("");
+  };
+
+  const sendAiQuery = (query: string) => {
+    setMessages((prev) => [...prev, { role: "user", text: query }]);
+    setLoading(true);
+
+    setTimeout(() => {
+      let aiReply = "";
+
+      if (query.toLowerCase().includes("explain")) {
+        aiReply = `This code executes a loop printing "Hello, Gauntlex!" 3 times. It uses string formatting to inject the variable 'name'.`;
+      } else if (query.toLowerCase().includes("error")) {
+        if (terminalOutput.some((l) => l.toLowerCase().includes("error"))) {
+          aiReply = `The error suggests a syntax mismatch or undefined variable. Check line numbers in the editor.`;
+        } else {
+          aiReply = `No errors detected in the latest run! Your program executed cleanly without exceptions.`;
+        }
+      } else if (query.toLowerCase().includes("improve")) {
+        aiReply = `Great solution! You can enhance readability by converting loop structures into list comprehensions or function abstractions.`;
+      } else {
+        aiReply = `Here is a helpful tip: In ${currentCode.includes("print") ? "Python" : "JavaScript"}, you can inspect data structures using built-in helper functions or debugging output.`;
+      }
+
+      setMessages((prev) => [...prev, { role: "ai", text: aiReply }]);
+      setLoading(false);
+    }, 800);
+  };
+
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-surface p-5 shadow-xs transition-all font-sans relative overflow-hidden">
+      {!isLoggedIn && (
+        <div className="absolute top-3 right-3 flex items-center gap-1 rounded-full bg-[#6A30FF]/10 px-2.5 py-1 text-[11px] font-bold text-[#6A30FF]">
+          <Lock size={11} /> Auth Required
+        </div>
+      )}
+
+      {/* Header */}
+      <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#6A30FF] text-white shadow-xs">
+            <Sparkles size={16} />
+          </div>
+          <div className="flex items-center gap-2">
+            <h3 className="font-extrabold text-slate-900 text-sm">AI Guide</h3>
+            <span className="rounded-full bg-[#EEE9FF] px-2 py-0.5 text-[10px] font-bold text-[#6A30FF]">
+              Beta
+            </span>
+          </div>
+        </div>
+        <button type="button" className="text-slate-400 hover:text-slate-600">
+          <MoreHorizontal size={16} />
+        </button>
+      </div>
+
+      <p className="text-xs text-slate-500 leading-relaxed mb-4">
+        Stuck? Get hints, explanations, and guidance without giving away the answer.
+      </p>
+
+      {/* Message Chat Output if active */}
+      {messages.length > 0 && (
+        <div className="mb-4 max-h-48 overflow-y-auto space-y-2 pr-1">
+          {messages.map((m, idx) => (
+            <div
+              key={idx}
+              className={`rounded-xl p-3 text-xs leading-relaxed ${
+                m.role === "user"
+                  ? "bg-[#6A30FF] text-white font-medium ml-4"
+                  : "bg-slate-100 text-slate-800 border border-slate-200/80 mr-4"
+              }`}
+            >
+              {m.text}
+            </div>
+          ))}
+          {loading && (
+            <div className="rounded-xl bg-slate-100 p-3 text-xs text-slate-500 animate-pulse">
+              AI Guide is thinking…
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Quick Prompts Options */}
+      <div className="space-y-2 mb-4">
+        {QUICK_PROMPTS.map((p) => {
+          const Icon = p.icon;
+          return (
+            <button
+              key={p.label}
+              type="button"
+              onClick={() => handlePromptClick(p.label)}
+              className="w-full flex items-center gap-2.5 rounded-xl border border-slate-200/90 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:border-[#6A30FF] hover:bg-slate-50 hover:text-[#6A30FF] transition-all text-left shadow-2xs"
+            >
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-100 text-slate-500 group-hover:text-[#6A30FF]">
+                <Icon size={12} />
+              </span>
+              <span>{p.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Prompt Form Input */}
+      <form onSubmit={handleFormSubmit} className="relative flex items-center">
+        <input
+          type="text"
+          value={inputQuery}
+          onChange={(e) => setInputQuery(e.target.value)}
+          placeholder="Ask a question..."
+          className="w-full rounded-xl border border-slate-200 bg-bg px-4 py-2.5 text-xs text-slate-900 outline-none placeholder:text-slate-400 focus:border-[#6A30FF] focus:bg-surface transition-all pr-10"
+        />
+        <button
+          type="submit"
+          className="absolute right-1.5 flex h-7 w-7 items-center justify-center rounded-lg bg-[#6A30FF] text-white hover:bg-[#6332F6] transition-colors shadow-xs"
+        >
+          <Send size={12} />
+        </button>
+      </form>
+    </div>
+  );
+}

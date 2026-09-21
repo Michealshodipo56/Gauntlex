@@ -1,6 +1,7 @@
 import { CTA } from "../components/landing/CTA";
 import { CategoryPills } from "../components/landing/CategoryPills";
 import { CurriculumPreview } from "../components/landing/CurriculumPreview";
+import { Footer } from "../components/landing/Footer";
 import { Header } from "../components/landing/Header";
 import { Hero } from "../components/landing/Hero";
 import { HowItWorks } from "../components/landing/HowItWorks";
@@ -18,6 +19,7 @@ export function Landing() {
       <Playground />
       <CurriculumPreview />
       <CTA />
+      <Footer />
     </main>
   );
 }

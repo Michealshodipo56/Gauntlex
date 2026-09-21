@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { Check, ChevronRight, Lock, Play } from "lucide-react";
+import progressBack from "../../assets/progress-back.webp";
 
 const CHECKLIST = [
   "Sequential, structured progression",
@@ -183,21 +184,15 @@ export function CurriculumPreview() {
           <CurriculumListCard />
         </div>
 
-        {/* Right progress card + blobs */}
+        {/* Right progress card + graphic backdrop */}
         <div className="relative flex justify-center lg:justify-end">
-          <div className="pointer-events-none absolute -inset-8 z-0 select-none">
-            <svg viewBox="0 0 400 400" fill="none" className="absolute -top-8 -right-6 h-[300px] w-[300px]">
-              <path
-                d="M120 40C220 20 340 70 360 170C380 270 290 360 190 350C90 340 20 240 40 140C60 40 120 40 120 40Z"
-                fill="#BDFB47"
-              />
-            </svg>
-            <svg viewBox="0 0 400 400" fill="none" className="absolute -bottom-10 -left-4 h-[320px] w-[320px]">
-              <path
-                d="M160 80C260 40 370 120 350 230C330 340 220 380 120 340C20 300 10 180 60 110C110 40 160 80 160 80Z"
-                fill="#6A30FF"
-              />
-            </svg>
+          <div className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center select-none">
+            <img
+              src={progressBack}
+              alt=""
+              aria-hidden
+              className="absolute left-1/2 top-1/2 w-[120%] max-w-none -translate-x-1/2 -translate-y-1/2 select-none lg:w-[135%]"
+            />
           </div>
           <CurrentProgressCard />
         </div>
