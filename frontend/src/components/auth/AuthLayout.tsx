@@ -245,7 +245,7 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
         </div>
 
         {/* RIGHT COLUMN: Dark Card Login / Sign Up Form */}
-        <div className="w-full lg:w-[460px] shrink-0 bg-[#0E1017] p-8 sm:p-10 flex flex-col justify-between text-white relative rounded-3xl lg:rounded-none lg:rounded-r-[32px] overflow-hidden">
+        <div className="w-full lg:w-[460px] shrink-0 bg-[#0E1017] p-8 sm:p-10 flex flex-col justify-between text-white relative rounded-[32px] overflow-hidden m-0 lg:m-2.5 shadow-xl border border-white/5">
           {/* Abstract Subtle Dark Corner Accents */}
           <div className="absolute -top-20 -right-20 w-72 h-72 bg-white/[0.03] rounded-full pointer-events-none" />
           <div className="absolute -bottom-24 -right-24 w-72 h-72 bg-black/40 rounded-full pointer-events-none" />
