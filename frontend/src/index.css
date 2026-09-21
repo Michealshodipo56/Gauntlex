@@ -57,3 +57,14 @@ body {
   background: var(--color-lime);
   color: var(--color-ink);
 }
+
+@keyframes gauntlex-confetti-fall {
+  0% { transform: translateY(-4vh) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(108vh) rotate(760deg); opacity: 0.9; }
+}
+
+.gauntlex-confetti {
+  animation-name: gauntlex-confetti-fall;
+  animation-timing-function: cubic-bezier(.2,.65,.35,1);
+  animation-fill-mode: forwards;
+}

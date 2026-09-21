@@ -1,11 +1,15 @@
 import { Route, Routes } from "react-router-dom";
+import { AuthenticateWithRedirectCallback } from "@clerk/clerk-react";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { Dashboard } from "./pages/Dashboard";
 import { Landing } from "./pages/Landing";
 import { PlaygroundPage } from "./pages/PlaygroundPage";
 import { SignInPage } from "./pages/SignIn";
 import { SignUpPage } from "./pages/SignUp";
-import { AuditorPage, CommunityPage, CurriculumPage, GuidePage, ProgressPage, SettingsPage } from "./pages/PlatformPages";
+import { AuditorPage, CommunityPage, GuidePage, SettingsPage } from "./pages/PlatformPages";
+import { CurriculumBrowser } from "./pages/CurriculumBrowser";
+import { ProgressDashboard } from "./pages/ProgressDashboard";
+import { TaskWorkspace } from "./pages/TaskWorkspace";
 
 function App() {
   return (
@@ -14,6 +18,7 @@ function App() {
       <Route path="/playground" element={<PlaygroundPage />} />
       <Route path="/sign-in/*" element={<SignInPage />} />
       <Route path="/sign-up/*" element={<SignUpPage />} />
+      <Route path="/sso-callback" element={<AuthenticateWithRedirectCallback />} />
       <Route
         path="/dashboard"
         element={
@@ -22,12 +27,13 @@ function App() {
           </ProtectedRoute>
         }
       />
-      <Route path="/curriculum" element={<ProtectedRoute><CurriculumPage /></ProtectedRoute>} />
-      <Route path="/progress" element={<ProtectedRoute><ProgressPage /></ProtectedRoute>} />
+      <Route path="/curriculum" element={<ProtectedRoute><CurriculumBrowser /></ProtectedRoute>} />
+      <Route path="/progress" element={<ProtectedRoute><ProgressDashboard /></ProtectedRoute>} />
       <Route path="/ai-guide" element={<ProtectedRoute><GuidePage /></ProtectedRoute>} />
       <Route path="/ai-auditor" element={<ProtectedRoute><AuditorPage /></ProtectedRoute>} />
       <Route path="/community" element={<ProtectedRoute><CommunityPage /></ProtectedRoute>} />
       <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
+      <Route path="/tasks/:taskSlug" element={<ProtectedRoute><TaskWorkspace /></ProtectedRoute>} />
     </Routes>
   );
 }
