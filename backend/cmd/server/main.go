@@ -32,6 +32,9 @@ func main() {
 	if err != nil {
 		log.Fatalf("database error: %v", err)
 	}
+	if err := st.EnsurePlatformStateSchema(ctx); err != nil {
+		log.Fatalf("platform state schema error: %v", err)
+	}
 
 	aiClient, err := ai.New(cfg.AIProvider, cfg.AnthropicAPIKey, cfg.OpenAIAPIKey)
 	if err != nil {

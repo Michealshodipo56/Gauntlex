@@ -50,11 +50,89 @@ func (s *Server) routes() {
 		r.Use(requireAuth)
 		r.Get("/me/current-subject", s.handleCurrentSubject)
 		r.Post("/guide", s.handleGuide)
+		r.Post("/audit", s.handleAudit)
+		r.Get("/me/platform-state", s.handleGetPlatformState)
+		r.Put("/me/platform-state", s.handleSavePlatformState)
 	})
 }
 
+func (s *Server) handleGetPlatformState(w http.ResponseWriter, r *http.Request) {
+	userID, ok := userIDFromContext(r.Context())
+	if !ok {
+		http.Error(w, "missing user", http.StatusUnauthorized)
+		return
+	}
+	state, err := s.store.PlatformState(r.Context(), userID)
+	if err != nil {
+		http.Error(w, "failed to load platform state", http.StatusInternalServerError)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]json.RawMessage{"state": state})
+}
+
+func (s *Server) handleSavePlatformState(w http.ResponseWriter, r *http.Request) {
+	userID, ok := userIDFromContext(r.Context())
+	if !ok {
+		http.Error(w, "missing user", http.StatusUnauthorized)
+		return
+	}
+	var body struct {
+		State json.RawMessage `json:"state"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || !json.Valid(body.State) {
+		http.Error(w, "valid state is required", http.StatusBadRequest)
+		return
+	}
+	if err := s.store.SavePlatformState(r.Context(), userID, body.State); err != nil {
+		http.Error(w, "failed to save platform state", http.StatusInternalServerError)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+type auditRequest struct {
+	SubjectSlug    string   `json:"subjectSlug"`
+	SubjectContent string   `json:"subjectContent"`
+	AuditContent   string   `json:"auditContent"`
+	Code           string   `json:"code"`
+	Questions      []string `json:"questions"`
+	Answers        []string `json:"answers"`
+}
+
+func (s *Server) handleAudit(w http.ResponseWriter, r *http.Request) {
+	var input auditRequest
+	if err := json.NewDecoder(r.Body).Decode(&input); err != nil || input.SubjectSlug == "" || len(input.Answers) == 0 {
+		http.Error(w, "subject and audit answers are required", http.StatusBadRequest)
+		return
+	}
+	prompt := "Evaluate whether the learner genuinely understands their submitted solution. Use the subject, official audit material, code, questions, and answers below. Reply on the first line with exactly PASS or FAIL, then give concise constructive feedback. Do not reward answer length alone.\n\nSubject: " + input.SubjectSlug + "\n\nBrief:\n" + input.SubjectContent + "\n\nOfficial audit:\n" + input.AuditContent + "\n\nSubmitted code:\n" + input.Code
+	for i := range input.Answers {
+		question := ""
+		if i < len(input.Questions) {
+			question = input.Questions[i]
+		}
+		prompt += "\n\nQuestion: " + question + "\nAnswer: " + input.Answers[i]
+	}
+	response, err := s.ai.Complete(r.Context(), ai.CompleteRequest{
+		Messages: []ai.Message{
+			{Role: "system", Content: "You are Gauntlex AI Auditor. You are independent from the AI Guide. Evaluate demonstrated understanding rigorously and fairly."},
+			{Role: "user", Content: prompt},
+		},
+		MaxTokens: 500, Temperature: 0.1,
+	})
+	if err != nil {
+		http.Error(w, "AI auditor is temporarily unavailable", http.StatusBadGateway)
+		return
+	}
+	passed := len(response.Content) >= 4 && response.Content[:4] == "PASS"
+	writeJSON(w, http.StatusOK, map[string]any{"passed": passed, "feedback": response.Content})
+}
+
 type guideRequest struct {
-	Message string `json:"message"`
+	Message        string `json:"message"`
+	SubjectSlug    string `json:"subjectSlug"`
+	SubjectContent string `json:"subjectContent"`
+	Attempts       int    `json:"attempts"`
 }
 
 func (s *Server) handleGuide(w http.ResponseWriter, r *http.Request) {
@@ -64,9 +142,17 @@ func (s *Server) handleGuide(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	contextPrompt := "You are Gauntlex AI Guide. Help learners reason about programming tasks without giving them a complete solution or runnable answer. Be concise, Socratic, encouraging, and ask a useful follow-up question."
+	if input.SubjectContent != "" {
+		contextPrompt += "\n\nActive subject: " + input.SubjectSlug + "\nSubject brief:\n" + input.SubjectContent
+	}
+	if input.Attempts > 0 {
+		contextPrompt += "\nThe learner has made failed attempts. Increase hint specificity while still withholding a complete runnable solution."
+	}
+
 	response, err := s.ai.Complete(r.Context(), ai.CompleteRequest{
 		Messages: []ai.Message{
-			{Role: "system", Content: "You are Gauntlex AI Guide. Help learners reason about programming tasks without giving them a complete solution. Be concise, encouraging, and ask a useful follow-up question."},
+			{Role: "system", Content: contextPrompt},
 			{Role: "user", Content: input.Message},
 		},
 		MaxTokens: 400, Temperature: 0.4,
