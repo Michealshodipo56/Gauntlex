@@ -5,6 +5,7 @@ import { Landing } from "./pages/Landing";
 import { PlaygroundPage } from "./pages/PlaygroundPage";
 import { SignInPage } from "./pages/SignIn";
 import { SignUpPage } from "./pages/SignUp";
+import { AuditorPage, CommunityPage, CurriculumPage, GuidePage, ProgressPage, SettingsPage } from "./pages/PlatformPages";
 
 function App() {
   return (
@@ -21,6 +22,12 @@ function App() {
           </ProtectedRoute>
         }
       />
+      <Route path="/curriculum" element={<ProtectedRoute><CurriculumPage /></ProtectedRoute>} />
+      <Route path="/progress" element={<ProtectedRoute><ProgressPage /></ProtectedRoute>} />
+      <Route path="/ai-guide" element={<ProtectedRoute><GuidePage /></ProtectedRoute>} />
+      <Route path="/ai-auditor" element={<ProtectedRoute><AuditorPage /></ProtectedRoute>} />
+      <Route path="/community" element={<ProtectedRoute><CommunityPage /></ProtectedRoute>} />
+      <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
     </Routes>
   );
 }

@@ -2,6 +2,7 @@ package httpserver
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -48,7 +49,33 @@ func (s *Server) routes() {
 	s.router.Route("/api", func(r chi.Router) {
 		r.Use(requireAuth)
 		r.Get("/me/current-subject", s.handleCurrentSubject)
+		r.Post("/guide", s.handleGuide)
 	})
+}
+
+type guideRequest struct {
+	Message string `json:"message"`
+}
+
+func (s *Server) handleGuide(w http.ResponseWriter, r *http.Request) {
+	var input guideRequest
+	if err := json.NewDecoder(r.Body).Decode(&input); err != nil || input.Message == "" {
+		http.Error(w, "message is required", http.StatusBadRequest)
+		return
+	}
+
+	response, err := s.ai.Complete(r.Context(), ai.CompleteRequest{
+		Messages: []ai.Message{
+			{Role: "system", Content: "You are Gauntlex AI Guide. Help learners reason about programming tasks without giving them a complete solution. Be concise, encouraging, and ask a useful follow-up question."},
+			{Role: "user", Content: input.Message},
+		},
+		MaxTokens: 400, Temperature: 0.4,
+	})
+	if err != nil {
+		http.Error(w, "AI guide is temporarily unavailable", http.StatusBadGateway)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"message": response.Content})
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
