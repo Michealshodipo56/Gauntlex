@@ -20,15 +20,28 @@ export function Header() {
 
           {/* Nav Links */}
           <nav className="hidden items-center gap-6 md:flex lg:gap-7">
-            {NAV_LINKS.map((link) => (
-              <a
-                key={link}
-                href="#"
-                className="text-[13px] font-medium text-slate-500 transition-colors hover:text-slate-900"
-              >
-                {link}
-              </a>
-            ))}
+            {NAV_LINKS.map((link) => {
+              if (link === "Playground") {
+                return (
+                  <Link
+                    key={link}
+                    to="/playground"
+                    className="text-[13px] font-medium text-slate-500 transition-colors hover:text-slate-900"
+                  >
+                    {link}
+                  </Link>
+                );
+              }
+              return (
+                <a
+                  key={link}
+                  href="#"
+                  className="text-[13px] font-medium text-slate-500 transition-colors hover:text-slate-900"
+                >
+                  {link}
+                </a>
+              );
+            })}
           </nav>
         </div>
 
@@ -88,11 +101,24 @@ export function Header() {
       {menuOpen && (
         <div className="border-t border-gray-200 px-4 pb-4 sm:hidden bg-white">
           <div className="flex flex-col gap-1 pt-3">
-            {NAV_LINKS.map((link) => (
-              <a key={link} href="#" className="rounded-lg px-2 py-2 text-sm font-semibold text-gray-800">
-                {link}
-              </a>
-            ))}
+            {NAV_LINKS.map((link) => {
+              if (link === "Playground") {
+                return (
+                  <Link
+                    key={link}
+                    to="/playground"
+                    className="rounded-lg px-2 py-2 text-sm font-semibold text-gray-800"
+                  >
+                    {link}
+                  </Link>
+                );
+              }
+              return (
+                <a key={link} href="#" className="rounded-lg px-2 py-2 text-sm font-semibold text-gray-800">
+                  {link}
+                </a>
+              );
+            })}
           </div>
           <SignedOut>
             <div className="mt-3 flex gap-3">

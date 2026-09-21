@@ -235,7 +235,7 @@ export function Playground() {
           </div>
 
           <motion.a
-            href="#"
+            href="/playground"
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             className="mt-8 inline-flex items-center gap-2 rounded-xl bg-violet-bright px-6 py-3.5 text-sm font-bold text-white shadow-lg hover:bg-violet-strong transition-all"
