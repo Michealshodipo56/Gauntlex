@@ -17,8 +17,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             onClick={() => setMenuOpen(false)}
             className="absolute inset-0 bg-slate-950/40 backdrop-blur-xs"
           />
-          <div className="relative h-full w-64 bg-white">
-            <Sidebar />
+          <div className="relative h-dvh max-h-dvh w-64 overflow-y-auto overscroll-contain bg-white">
+            <Sidebar className="!static !h-dvh !max-h-dvh !w-64 !pb-8" />
           </div>
         </div>
       )}

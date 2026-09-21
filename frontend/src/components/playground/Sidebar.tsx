@@ -43,7 +43,7 @@ export function Sidebar({ className = "" }: SidebarProps) {
   const userAvatar = user?.imageUrl || boyAvatar;
 
   return (
-    <aside className={`sticky top-0 h-screen w-[208px] shrink-0 flex flex-col justify-between border-r border-slate-200/80 bg-white px-4 py-5 font-sans overflow-y-auto z-30 ${className}`}>
+    <aside className={`sticky top-0 h-dvh max-h-dvh w-[208px] shrink-0 flex flex-col justify-between gap-6 overscroll-contain border-r border-slate-200/80 bg-white px-4 py-5 font-sans overflow-y-auto z-30 ${className}`}>
       <div className="space-y-5">
         {/* Top Logo */}
         <div className="px-1">
