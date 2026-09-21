@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Logo } from "../landing/Logo";
 import { useSignIn, useSignUp } from "@clerk/clerk-react";
 import { Mail, Lock, Eye, EyeOff, User } from "lucide-react";
@@ -14,6 +14,9 @@ interface AuthLayoutProps {
 export function AuthLayout({ mode }: AuthLayoutProps) {
   const isSignIn = mode === "sign-in";
   const navigate = useNavigate();
+  const location = useLocation();
+  const requestedDestination = new URLSearchParams(location.search).get("redirect_url");
+  const destination = requestedDestination?.startsWith("/") && !requestedDestination.startsWith("//") ? requestedDestination : "/dashboard";
 
   const { signIn, isLoaded: isSignInLoaded, setActive: setSignInActive } = useSignIn();
   const { signUp, isLoaded: isSignUpLoaded, setActive: setSignUpActive } = useSignUp();
@@ -26,6 +29,8 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [verificationCode, setVerificationCode] = useState("");
+  const [needsVerification, setNeedsVerification] = useState(false);
 
   // Form Submission
   const handleSubmit = async (e: React.FormEvent) => {
@@ -43,14 +48,14 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
 
           if (result.status === "complete") {
             await setSignInActive({ session: result.createdSessionId });
-            navigate("/dashboard");
+            navigate(destination);
             return;
           } else {
             setErrorMsg("Additional verification step required.");
             return;
           }
         }
-        navigate("/dashboard");
+        setErrorMsg("Authentication is still loading. Please try again.");
       } else {
         if (isSignUpLoaded && signUp) {
           const result = await signUp.create({
@@ -62,32 +67,41 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
 
           if (result.status === "complete") {
             await setSignUpActive({ session: result.createdSessionId });
-            navigate("/dashboard");
+            navigate(destination);
             return;
           } else {
             try {
               await signUp.prepareEmailAddressVerification({ strategy: "email_code" });
-              setErrorMsg("Account created! Check your email for verification code.");
-            } catch {
-              navigate("/dashboard");
-            }
+              setNeedsVerification(true);
+              setErrorMsg("");
+            } catch { setErrorMsg("We could not send the verification code. Please try again."); }
             return;
           }
         }
-        navigate("/dashboard");
+        setErrorMsg("Authentication is still loading. Please try again.");
       }
     } catch (err: any) {
       console.error("Authentication note:", err);
       const msg = err.errors?.[0]?.message || err.message || "Authentication failed.";
-      if (msg.includes("publishable") || msg.includes("clerk") || msg.includes("mock") || msg.includes("invalid")) {
-        // Fallback for development without live backend key
-        navigate("/dashboard");
-      } else {
-        setErrorMsg(msg);
-      }
+      setErrorMsg(msg);
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const verifyEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!signUp || !isSignUpLoaded) return;
+    setIsSubmitting(true); setErrorMsg("");
+    try {
+      const result = await signUp.attemptEmailAddressVerification({ code: verificationCode });
+      if (result.status === "complete") {
+        await setSignUpActive({ session: result.createdSessionId });
+        navigate(destination);
+      } else setErrorMsg("More verification is required before your account can be opened.");
+    } catch (err: any) {
+      setErrorMsg(err.errors?.[0]?.message || "That verification code could not be confirmed.");
+    } finally { setIsSubmitting(false); }
   };
 
   // OAuth Handler
@@ -97,20 +111,18 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
         await signIn.authenticateWithRedirect({
           strategy,
           redirectUrl: "/sso-callback",
-          redirectUrlComplete: "/dashboard",
+          redirectUrlComplete: destination,
         });
       } else if (!isSignIn && isSignUpLoaded && signUp) {
         await signUp.authenticateWithRedirect({
           strategy,
           redirectUrl: "/sso-callback",
-          redirectUrlComplete: "/dashboard",
+          redirectUrlComplete: destination,
         });
-      } else {
-        navigate("/dashboard");
-      }
+      } else setErrorMsg("Authentication is still loading. Please try again.");
     } catch (err: any) {
       console.error("OAuth note:", err);
-      navigate("/dashboard");
+      setErrorMsg(err.errors?.[0]?.message || "Social sign-in could not be started.");
     }
   };
 
@@ -290,9 +302,10 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
             )}
 
             {/* Form */}
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={needsVerification ? verifyEmail : handleSubmit} className="space-y-4">
+              {needsVerification && <div className="space-y-2"><p className="text-center text-xs text-slate-300">We sent a verification code to {email}.</p><div className="rounded-xl border border-slate-700/80 bg-[#151722] px-4 py-3.5"><input required inputMode="numeric" autoComplete="one-time-code" placeholder="Verification code" value={verificationCode} onChange={e => setVerificationCode(e.target.value)} className="w-full bg-transparent text-center tracking-[.35em] text-white outline-none placeholder:tracking-normal placeholder:text-slate-500" /></div></div>}
               {/* Name Input (For Sign Up) */}
-              {!isSignIn && (
+              {!isSignIn && !needsVerification && (
                 <div className="space-y-1">
                   <div className="flex items-center gap-3 rounded-xl border border-slate-700/80 bg-[#151722] px-4 py-3.5 text-sm text-white focus-within:border-[#BDFB47] transition-colors">
                     <User size={18} className="text-slate-400 shrink-0" />
@@ -309,7 +322,7 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
               )}
 
               {/* Email Input */}
-              <div className="space-y-1">
+              {!needsVerification && <div className="space-y-1">
                 <div className="flex items-center gap-3 rounded-xl border border-slate-700/80 bg-[#151722] px-4 py-3.5 text-sm text-white focus-within:border-[#BDFB47] transition-colors">
                   <Mail size={18} className="text-slate-400 shrink-0" />
                   <input
@@ -321,10 +334,10 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
                     className="w-full bg-transparent outline-none placeholder:text-slate-500 text-xs sm:text-sm text-white"
                   />
                 </div>
-              </div>
+              </div>}
 
               {/* Password Input */}
-              <div className="space-y-1">
+              {!needsVerification && <div className="space-y-1">
                 <div className="flex items-center gap-3 rounded-xl border border-slate-700/80 bg-[#151722] px-4 py-3.5 text-sm text-white focus-within:border-[#BDFB47] transition-colors">
                   <Lock size={18} className="text-slate-400 shrink-0" />
                   <input
@@ -343,10 +356,10 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
                 </div>
-              </div>
+              </div>}
 
               {/* Remember me & Forgot Password Bar */}
-              {isSignIn && (
+              {isSignIn && !needsVerification && (
                 <div className="flex items-center justify-between text-xs pt-1">
                   <label className="flex items-center gap-2 cursor-pointer select-none text-slate-300">
                     <input
@@ -370,7 +383,7 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
                 disabled={isSubmitting}
                 className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#BDFB47] py-3.5 text-xs sm:text-sm font-extrabold text-[#11121B] shadow-md hover:bg-[#aef130] transition-all disabled:opacity-60 cursor-pointer mt-2"
               >
-                <span>{isSubmitting ? "Processing..." : isSignIn ? "Log in →" : "Sign up →"}</span>
+                <span>{isSubmitting ? "Processing..." : needsVerification ? "Verify email →" : isSignIn ? "Log in →" : "Sign up →"}</span>
               </button>
             </form>
 
