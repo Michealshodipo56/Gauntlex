@@ -28,6 +28,8 @@ interface CodeEditorProps {
   onCodeChange: (id: string, newCode: string) => void;
   isDarkTheme: boolean;
   onToggleTheme: () => void;
+  isFullscreen: boolean;
+  onToggleFullscreen: () => void;
 }
 
 export function detectLanguageFromExtension(filename: string): string {
@@ -92,10 +94,11 @@ export function CodeEditor({
   onCodeChange,
   isDarkTheme,
   onToggleTheme,
+  isFullscreen,
+  onToggleFullscreen,
 }: CodeEditorProps) {
   const [editingTabId, setEditingTabId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
-  const [isFullscreen, setIsFullscreen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const activeFile = files.find((f) => f.id === activeFileId) || files[0];
@@ -132,8 +135,8 @@ export function CodeEditor({
 
   return (
     <div
-      className={`relative w-full overflow-hidden rounded-t-2xl border transition-colors ${
-        isFullscreen ? "fixed inset-4 z-50 shadow-2xl rounded-2xl" : ""
+      className={`relative w-full overflow-hidden rounded-t-2xl border transition-colors flex flex-col ${
+        isFullscreen ? "flex-1 min-h-0" : ""
       } ${
         isDarkTheme
           ? "border-white/10 bg-[#11121B] text-slate-100"
@@ -142,7 +145,7 @@ export function CodeEditor({
     >
       {/* Top Header Bar with File Tabs & Tools */}
       <div
-        className={`flex items-center justify-between border-b px-3 py-1.5 ${
+        className={`flex items-center justify-between border-b px-3 py-1.5 shrink-0 ${
           isDarkTheme ? "border-white/10 bg-white/[0.03]" : "border-slate-200 bg-slate-50"
         }`}
       >
@@ -233,7 +236,7 @@ export function CodeEditor({
 
           <button
             type="button"
-            onClick={() => setIsFullscreen((v) => !v)}
+            onClick={onToggleFullscreen}
             className={`rounded-lg p-1.5 transition-colors ${
               isDarkTheme ? "hover:bg-white/10 hover:text-white" : "hover:bg-slate-200 hover:text-slate-900"
             }`}
@@ -245,7 +248,9 @@ export function CodeEditor({
       </div>
 
       {/* Editor Body Area */}
-      <div className="relative min-h-[300px] max-h-[460px] overflow-y-auto font-mono text-[13px] leading-relaxed flex">
+      <div className={`relative flex-1 overflow-y-auto font-mono text-[13px] leading-relaxed flex ${
+        isFullscreen ? "min-h-[300px]" : "min-h-[300px] max-h-[460px]"
+      }`}>
         {/* Line Numbers Column */}
         <div
           className={`shrink-0 select-none border-r py-3 px-3 text-right text-xs font-mono min-w-[40px] ${

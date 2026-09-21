@@ -51,6 +51,7 @@ export function PlaygroundPage() {
   const [files, setFiles] = useState<FileTab[]>(INITIAL_FILES);
   const [activeFileId, setActiveFileId] = useState<string>("1");
   const [isDarkTheme, setIsDarkTheme] = useState(true);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [langDropdownOpen, setLangDropdownOpen] = useState(false);
 
   // Execution & Terminal State
@@ -338,7 +339,13 @@ export function PlaygroundPage() {
             {/* Main Workspace Layout (Editor + Terminal on Left, AI & Share Widgets on Right) */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               {/* Left Column (8 cols): Editor & Terminal */}
-              <div className="lg:col-span-8 space-y-0 shadow-2xl rounded-2xl overflow-hidden">
+              <div
+                className={`space-y-0 transition-all ${
+                  isFullscreen
+                    ? "fixed inset-0 z-50 p-4 bg-bg flex flex-col justify-between overflow-hidden"
+                    : "lg:col-span-8 shadow-2xl rounded-2xl overflow-hidden"
+                }`}
+              >
                 {/* Code Editor */}
                 <CodeEditor
                   files={files}
@@ -350,6 +357,8 @@ export function PlaygroundPage() {
                   onCodeChange={handleCodeChange}
                   isDarkTheme={isDarkTheme}
                   onToggleTheme={() => setIsDarkTheme((v) => !v)}
+                  isFullscreen={isFullscreen}
+                  onToggleFullscreen={() => setIsFullscreen((v) => !v)}
                 />
 
                 {/* Terminal Bottom Panel */}

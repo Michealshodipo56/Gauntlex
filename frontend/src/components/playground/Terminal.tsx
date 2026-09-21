@@ -73,19 +73,27 @@ export function Terminal({
       className={`w-full overflow-hidden rounded-b-2xl border-x border-b transition-colors font-mono ${
         isDarkTheme
           ? "border-white/10 bg-[#0C0B18] text-slate-200"
-          : "border-slate-300 bg-slate-900 text-slate-100"
+          : "border-slate-300 bg-slate-50 text-slate-900"
       }`}
     >
       {/* Top Terminal Tabs */}
-      <div className="flex items-center justify-between border-b border-white/10 px-4 py-2 bg-black/30">
+      <div
+        className={`flex items-center justify-between border-b px-4 py-2 ${
+          isDarkTheme ? "border-white/10 bg-black/40" : "border-slate-200 bg-slate-100"
+        }`}
+      >
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setActiveTab("output")}
             className={`rounded-lg px-3 py-1 text-xs font-semibold transition-all ${
               activeTab === "output"
-                ? "bg-[#6A30FF]/30 text-[#BDFB47] border border-[#6A30FF]/50"
-                : "text-slate-400 hover:text-white"
+                ? isDarkTheme
+                  ? "bg-[#6A30FF]/30 text-[#BDFB47] border border-[#6A30FF]/50"
+                  : "bg-[#6A30FF] text-white font-bold shadow-xs"
+                : isDarkTheme
+                ? "text-slate-400 hover:text-white"
+                : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/60"
             }`}
           >
             Output
@@ -95,8 +103,12 @@ export function Terminal({
             onClick={() => setActiveTab("test-results")}
             className={`rounded-lg px-3 py-1 text-xs font-semibold transition-all ${
               activeTab === "test-results"
-                ? "bg-[#6A30FF]/30 text-[#BDFB47] border border-[#6A30FF]/50"
-                : "text-slate-400 hover:text-white"
+                ? isDarkTheme
+                  ? "bg-[#6A30FF]/30 text-[#BDFB47] border border-[#6A30FF]/50"
+                  : "bg-[#6A30FF] text-white font-bold shadow-xs"
+                : isDarkTheme
+                ? "text-slate-400 hover:text-white"
+                : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/60"
             }`}
           >
             Test Results
@@ -106,8 +118,12 @@ export function Terminal({
             onClick={() => setActiveTab("console")}
             className={`rounded-lg px-3 py-1 text-xs font-semibold transition-all ${
               activeTab === "console"
-                ? "bg-[#6A30FF]/30 text-[#BDFB47] border border-[#6A30FF]/50"
-                : "text-slate-400 hover:text-white"
+                ? isDarkTheme
+                  ? "bg-[#6A30FF]/30 text-[#BDFB47] border border-[#6A30FF]/50"
+                  : "bg-[#6A30FF] text-white font-bold shadow-xs"
+                : isDarkTheme
+                ? "text-slate-400 hover:text-white"
+                : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/60"
             }`}
           >
             Console
@@ -117,7 +133,11 @@ export function Terminal({
         <button
           type="button"
           onClick={onClearOutput}
-          className="flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs text-slate-400 hover:bg-white/10 hover:text-white transition-colors"
+          className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs transition-colors ${
+            isDarkTheme
+              ? "text-slate-400 hover:bg-white/10 hover:text-white"
+              : "text-slate-600 hover:bg-slate-200 hover:text-slate-900"
+          }`}
           title="Clear terminal output"
         >
           <Trash2 size={13} /> Clear
@@ -135,10 +155,14 @@ export function Terminal({
                     key={idx}
                     className={
                       isError
-                        ? "text-red-400 font-semibold"
+                        ? "text-red-500 font-semibold"
                         : line.includes("👋") || line.includes("Hello")
-                        ? "text-[#BDFB47] font-semibold"
-                        : "text-slate-200"
+                        ? isDarkTheme
+                          ? "text-[#BDFB47] font-semibold"
+                          : "text-[#3b7c00] font-bold"
+                        : isDarkTheme
+                        ? "text-slate-200"
+                        : "text-slate-800 font-medium"
                     }
                   >
                     {line}
@@ -146,7 +170,11 @@ export function Terminal({
                 ))}
               </div>
             ) : (
-              <div className="flex h-24 items-center justify-center text-slate-500 italic">
+              <div
+                className={`flex h-24 items-center justify-center italic ${
+                  isDarkTheme ? "text-slate-500" : "text-slate-400"
+                }`}
+              >
                 Click "Run ▶" above to execute code and view output here.
               </div>
             )}
@@ -155,31 +183,49 @@ export function Terminal({
 
         {activeTab === "test-results" && (
           <div className="space-y-2">
-            <div className="flex items-center justify-between rounded-lg bg-white/5 p-2.5 border border-white/5">
+            <div
+              className={`flex items-center justify-between rounded-lg p-2.5 border ${
+                isDarkTheme
+                  ? "bg-white/5 border-white/5 text-slate-200"
+                  : "bg-white border-slate-200 text-slate-800 shadow-2xs"
+              }`}
+            >
               <div className="flex items-center gap-2">
-                <CheckCircle2 size={15} className="text-[#BDFB47]" />
-                <span className="font-semibold text-slate-200">Test 1: Output Format Validation</span>
+                <CheckCircle2 size={15} className={isDarkTheme ? "text-[#BDFB47]" : "text-emerald-600"} />
+                <span className="font-semibold">Test 1: Output Format Validation</span>
               </div>
-              <span className="text-[11px] text-slate-400">12ms • PASSED</span>
+              <span className={`text-[11px] ${isDarkTheme ? "text-slate-400" : "text-slate-500"}`}>12ms • PASSED</span>
             </div>
 
-            <div className="flex items-center justify-between rounded-lg bg-white/5 p-2.5 border border-white/5">
+            <div
+              className={`flex items-center justify-between rounded-lg p-2.5 border ${
+                isDarkTheme
+                  ? "bg-white/5 border-white/5 text-slate-200"
+                  : "bg-white border-slate-200 text-slate-800 shadow-2xs"
+              }`}
+            >
               <div className="flex items-center gap-2">
-                <CheckCircle2 size={15} className="text-[#BDFB47]" />
-                <span className="font-semibold text-slate-200">Test 2: Variable & String Interpolation</span>
+                <CheckCircle2 size={15} className={isDarkTheme ? "text-[#BDFB47]" : "text-emerald-600"} />
+                <span className="font-semibold">Test 2: Variable & String Interpolation</span>
               </div>
-              <span className="text-[11px] text-slate-400">18ms • PASSED</span>
+              <span className={`text-[11px] ${isDarkTheme ? "text-slate-400" : "text-slate-500"}`}>18ms • PASSED</span>
             </div>
 
-            <div className="flex items-center justify-between rounded-lg bg-white/5 p-2.5 border border-white/5">
+            <div
+              className={`flex items-center justify-between rounded-lg p-2.5 border ${
+                isDarkTheme
+                  ? "bg-white/5 border-white/5 text-slate-200"
+                  : "bg-white border-slate-200 text-slate-800 shadow-2xs"
+              }`}
+            >
               <div className="flex items-center gap-2">
-                <CheckCircle2 size={15} className="text-[#BDFB47]" />
-                <span className="font-semibold text-slate-200">Test 3: Loop Iteration & Bounds</span>
+                <CheckCircle2 size={15} className={isDarkTheme ? "text-[#BDFB47]" : "text-emerald-600"} />
+                <span className="font-semibold">Test 3: Loop Iteration & Bounds</span>
               </div>
-              <span className="text-[11px] text-slate-400">25ms • PASSED</span>
+              <span className={`text-[11px] ${isDarkTheme ? "text-slate-400" : "text-slate-500"}`}>25ms • PASSED</span>
             </div>
 
-            <p className="pt-1 text-[11px] text-[#BDFB47] font-bold">
+            <p className={`pt-1 text-[11px] font-bold ${isDarkTheme ? "text-[#BDFB47]" : "text-emerald-700"}`}>
               ✓ All 3 test cases passed successfully!
             </p>
           </div>
@@ -190,24 +236,36 @@ export function Terminal({
             <div className="space-y-1.5 font-mono">
               {consoleHistory.map((item, idx) => (
                 <div key={idx} className="space-y-0.5">
-                  <p className="text-slate-400 flex items-center gap-1.5">
+                  <p className={`flex items-center gap-1.5 ${isDarkTheme ? "text-slate-400" : "text-slate-500"}`}>
                     <span className="text-[#6A30FF] font-bold">&gt;</span> {item.input}
                   </p>
-                  <p className="text-[#BDFB47] pl-4">{item.output}</p>
+                  <p className={`pl-4 font-bold ${isDarkTheme ? "text-[#BDFB47]" : "text-violet-700"}`}>
+                    {item.output}
+                  </p>
                 </div>
               ))}
             </div>
 
-            <form onSubmit={handleConsoleSubmit} className="flex items-center gap-2 pt-2 border-t border-white/10">
+            <form
+              onSubmit={handleConsoleSubmit}
+              className={`flex items-center gap-2 pt-2 border-t ${
+                isDarkTheme ? "border-white/10" : "border-slate-200"
+              }`}
+            >
               <span className="text-[#6A30FF] font-bold">&gt;</span>
               <input
                 type="text"
                 value={consoleInput}
                 onChange={(e) => setConsoleInput(e.target.value)}
                 placeholder="Type command or expression (e.g. 5 * 25)..."
-                className="flex-1 bg-transparent text-xs text-white outline-none placeholder:text-slate-500 font-mono"
+                className={`flex-1 bg-transparent text-xs outline-none font-mono ${
+                  isDarkTheme ? "text-white placeholder:text-slate-500" : "text-slate-900 placeholder:text-slate-400"
+                }`}
               />
-              <button type="submit" className="text-slate-400 hover:text-white">
+              <button
+                type="submit"
+                className={isDarkTheme ? "text-slate-400 hover:text-white" : "text-slate-500 hover:text-slate-900"}
+              >
                 <Play size={12} fill="currentColor" />
               </button>
             </form>
@@ -216,17 +274,27 @@ export function Terminal({
       </div>
 
       {/* Terminal Footer Status Bar */}
-      <div className="flex items-center justify-between border-t border-white/10 bg-black/40 px-4 py-2 text-[11px] text-slate-400">
+      <div
+        className={`flex items-center justify-between border-t px-4 py-2 text-[11px] ${
+          isDarkTheme
+            ? "border-white/10 bg-black/40 text-slate-400"
+            : "border-slate-200 bg-slate-100 text-slate-600"
+        }`}
+      >
         <div className="flex items-center gap-2">
-          <span className={`h-2.5 w-2.5 rounded-full ${isError ? "bg-red-500" : "bg-[#BDFB47]"}`} />
-          <span className="font-semibold text-slate-200">
+          <span
+            className={`h-2.5 w-2.5 rounded-full ${
+              isError ? "bg-red-500" : isDarkTheme ? "bg-[#BDFB47]" : "bg-emerald-500"
+            }`}
+          />
+          <span className={`font-semibold ${isDarkTheme ? "text-slate-200" : "text-slate-800"}`}>
             {isError ? "Execution finished with errors" : "Program executed successfully."}
           </span>
         </div>
 
         <div className="flex items-center gap-4 font-mono">
           <span>{getLanguageLabel(language)}</span>
-          <span className="text-slate-400">{executionTimeMs}ms</span>
+          <span className={isDarkTheme ? "text-slate-400" : "text-slate-500"}>{executionTimeMs}ms</span>
         </div>
       </div>
     </div>
