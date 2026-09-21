@@ -93,7 +93,7 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#EAE8F4] flex items-center justify-center p-3 sm:p-6 lg:p-10 font-sans relative overflow-hidden select-none">
+    <div className="min-h-screen w-full bg-[#EAE8F4] flex items-center justify-center px-3 py-3 sm:px-6 sm:py-5 lg:px-8 lg:py-5 font-sans relative overflow-hidden select-none">
       {/* BACKGROUND CORNER DECORATIVE SHAPES */}
       {/* Top Right Corner Accents (Lime green slice + purple blob) */}
       <div className="absolute top-0 right-0 w-[450px] h-[300px] pointer-events-none z-0">
@@ -231,7 +231,7 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
           <img
             src={boyImg}
             alt="Gauntlex Boy Developer"
-            className="absolute bottom-0 right-0 w-[360px] sm:w-[400px] lg:w-[460px] pointer-events-none select-none z-10 object-contain max-h-[92%]"
+            className="absolute bottom-0 right-0 w-[360px] sm:w-[400px] lg:w-[460px] pointer-events-none select-none z-10 object-contain max-h-[92%] opacity-90"
           />
         </div>
 
