@@ -240,7 +240,7 @@ export function PlaygroundPage() {
           <main className="flex-1 mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
             {/* Banner / Title Header */}
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-              <div className="max-w-2xl space-y-2">
+              <div className="max-w-3xl lg:max-w-4xl space-y-2">
                 {/* Wavy sketch doodle line & text */}
                 <div className="relative inline-block">
                   <p className="font-hand text-sm font-bold text-[#6A30FF] tracking-wider uppercase select-none">
@@ -252,7 +252,7 @@ export function PlaygroundPage() {
                 </div>
 
                 {/* Main Heading */}
-                <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-slate-900 leading-[1.15]">
+                <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-slate-900 leading-[1.15] whitespace-normal sm:whitespace-nowrap">
                   Your coding{" "}
                   <span className="relative inline-block">
                     <span className="rounded-xl bg-[#BDFB47] px-3.5 py-0.5 text-slate-950 font-black shadow-xs transform -rotate-1 inline-block">
@@ -266,7 +266,7 @@ export function PlaygroundPage() {
                 </h1>
 
                 {/* Subtitle */}
-                <p className="text-sm sm:text-base text-slate-600 leading-relaxed pt-2">
+                <p className="text-sm sm:text-base text-slate-600 leading-relaxed pt-2 max-w-2xl">
                   Write, run, and test code in your browser. Practice with real tasks, get instant feedback, and improve with the help of AI — all in one place.
                 </p>
               </div>

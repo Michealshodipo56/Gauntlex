@@ -8,13 +8,15 @@ interface TopNavProps {
   showSidebar: boolean;
   onToggleSidebar?: () => void;
   isSimulatedLoggedIn?: boolean;
+  streakDays?: number;
 }
 
-export function TopNav({ showSidebar, onToggleSidebar, isSimulatedLoggedIn }: TopNavProps) {
+export function TopNav({ showSidebar, onToggleSidebar, isSimulatedLoggedIn, streakDays }: TopNavProps) {
   const { isSignedIn, user } = useUser();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const loggedIn = isSignedIn || isSimulatedLoggedIn;
+  const actualStreak = streakDays ?? (user as any)?.unsafeMetadata?.streak ?? (user as any)?.publicMetadata?.streak ?? 12;
 
   const NAV_ITEMS = ["Curriculum", "Playground", "For Programs", "About"];
 
@@ -90,7 +92,7 @@ export function TopNav({ showSidebar, onToggleSidebar, isSimulatedLoggedIn }: To
 
           {/* Streak Widget */}
           <div className="flex items-center gap-1.5 rounded-xl bg-[#E9FFC1] px-3 py-1.5 text-xs font-extrabold text-[#11121B] shadow-2xs">
-            <span>12 day streak</span>
+            <span>{actualStreak} day streak</span>
             <span className="text-sm">🔥</span>
           </div>
 

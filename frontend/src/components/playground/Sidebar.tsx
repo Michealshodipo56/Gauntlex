@@ -42,7 +42,7 @@ export function Sidebar({ className = "" }: SidebarProps) {
   const userAvatar = user?.imageUrl || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80";
 
   return (
-    <aside className={`w-64 shrink-0 flex flex-col justify-between border-r border-border-soft bg-surface px-4 py-5 font-sans min-h-screen ${className}`}>
+    <aside className={`sticky top-0 h-screen w-64 shrink-0 flex flex-col justify-between border-r border-border-soft bg-surface px-4 py-5 font-sans overflow-y-auto z-30 ${className}`}>
       <div className="space-y-6">
         {/* Top Logo */}
         <div className="px-2">
