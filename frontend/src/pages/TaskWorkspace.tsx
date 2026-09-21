@@ -1,3 +1,4 @@
+/* oxlint-disable react(set-state-in-effect) -- route changes intentionally reset task-scoped editor state */
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -95,6 +96,7 @@ export function TaskWorkspace() {
 
   useEffect(() => {
     let active = true;
+    // The route reuses this workspace component; reset its task-scoped UI when the subject changes.
     setDetails({ content: "", auditContent: "" });
     void loadSubjectDetails(subject).then(value => { if (active) setDetails(value); });
     setCode(localStorage.getItem(`gauntlex-code-${subject.slug}`) || starterFor(subject.language));
@@ -108,7 +110,7 @@ export function TaskWorkspace() {
     setAuditFeedback("");
     setSubmitError("");
     return () => { active = false; };
-  }, [subject.slug, subject.language]);
+  }, [subject]);
 
   const solutionPasses = () => {
     if (subject.slug === "printreversealphabet") return code.includes(expected) || (/write\s*\(/.test(code) && /z/.test(code) && /a/.test(code));
