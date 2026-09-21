@@ -30,6 +30,8 @@ interface CodeEditorProps {
   onToggleTheme: () => void;
   isFullscreen: boolean;
   onToggleFullscreen: () => void;
+  onRunCode?: () => void;
+  isRunning?: boolean;
 }
 
 export function detectLanguageFromExtension(filename: string): string {
@@ -96,6 +98,8 @@ export function CodeEditor({
   onToggleTheme,
   isFullscreen,
   onToggleFullscreen,
+  onRunCode,
+  isRunning,
 }: CodeEditorProps) {
   const [editingTabId, setEditingTabId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
@@ -150,7 +154,7 @@ export function CodeEditor({
         }`}
       >
         {/* Tabs List */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 max-w-[80%]">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 max-w-[70%]">
           {files.map((file) => {
             const isActive = file.id === activeFileId;
             const isEditing = editingTabId === file.id;
@@ -223,6 +227,20 @@ export function CodeEditor({
 
         {/* Right Tool Buttons */}
         <div className="flex items-center gap-2 text-slate-400">
+          {/* Run Button next to Brightness Icon */}
+          {onRunCode && (
+            <button
+              type="button"
+              onClick={onRunCode}
+              disabled={isRunning}
+              className="flex items-center gap-1.5 rounded-lg bg-[#6A30FF] px-3 py-1 text-xs font-bold text-white shadow-xs hover:bg-[#6332F6] transition-all disabled:opacity-60"
+              title="Run code"
+            >
+              <span className="text-[10px]">▶</span>
+              <span>{isRunning ? "Running..." : "Run ▶"}</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onToggleTheme}

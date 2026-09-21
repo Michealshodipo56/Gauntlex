@@ -13,21 +13,14 @@ import { AiGuideWidget } from "../components/playground/AiGuideWidget";
 import { ShareWidget } from "../components/playground/ShareWidget";
 import { ShareModal } from "../components/playground/ShareModal";
 import { AuthRequiredModal } from "../components/playground/AuthRequiredModal";
-import { Play, Share2, Plus, ChevronDown, UserCheck, UserX } from "lucide-react";
-import { motion } from "framer-motion";
+import { Share2, Plus, ChevronDown } from "lucide-react";
 
 const INITIAL_FILES: FileTab[] = [
   {
     id: "1",
     name: "main.py",
     language: "python",
-    code: `# Gauntlex Playground\n# Write, run and experiment with code\n\nname = "Gauntlex"\n\nfor i in range(3):\n    print(f"Hello, {name}! 👏")\n\n# Try modifying the code and click Run!`,
-  },
-  {
-    id: "2",
-    name: "utils.py",
-    language: "python",
-    code: `# Utility functions\ndef greet(user):\n    return f"Welcome, {user}!"\n`,
+    code: `# Gauntlex Playground\n# Write, run and experiment with code\n\nprint(f"Hello, {name}! 👋")\n`,
   },
 ];
 
@@ -43,10 +36,7 @@ const LANGUAGE_OPTIONS = [
 
 export function PlaygroundPage() {
   const { isSignedIn } = useUser();
-  
-  // Simulated Auth state toggle for testing/demo (defaults to Clerk signedIn status)
-  const [demoAuthOverride, setDemoAuthOverride] = useState<boolean | null>(null);
-  const isLoggedIn = demoAuthOverride !== null ? demoAuthOverride : Boolean(isSignedIn);
+  const isLoggedIn = Boolean(isSignedIn);
 
   const [files, setFiles] = useState<FileTab[]>(INITIAL_FILES);
   const [activeFileId, setActiveFileId] = useState<string>("1");
@@ -56,9 +46,7 @@ export function PlaygroundPage() {
 
   // Execution & Terminal State
   const [output, setOutput] = useState<string[]>([
-    "Hello, Gauntlex! 👏",
-    "Hello, Gauntlex! 👏",
-    "Hello, Gauntlex! 👏",
+    "Hello, Gauntlex! 👋",
   ]);
   const [isError, setIsError] = useState(false);
   const [executionTime, setExecutionTime] = useState(245);
@@ -205,29 +193,6 @@ export function PlaygroundPage() {
 
   return (
     <div className="min-h-screen bg-bg text-ink flex flex-col font-sans">
-      {/* Auth Demo Switcher Banner (Floating at top right corner for easy test access) */}
-      <div className="fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-2xl border border-border bg-surface px-3 py-2 shadow-xl backdrop-blur-md text-xs">
-        <span className="font-bold text-slate-500">Auth View Mode:</span>
-        <button
-          type="button"
-          onClick={() => setDemoAuthOverride(false)}
-          className={`flex items-center gap-1 rounded-xl px-2.5 py-1 font-semibold transition-all ${
-            !isLoggedIn ? "bg-red-100 text-red-700 font-bold" : "text-slate-600 hover:bg-slate-100"
-          }`}
-        >
-          <UserX size={13} /> Logged Out (No Sidebar)
-        </button>
-        <button
-          type="button"
-          onClick={() => setDemoAuthOverride(true)}
-          className={`flex items-center gap-1 rounded-xl px-2.5 py-1 font-semibold transition-all ${
-            isLoggedIn ? "bg-[#BDFB47] text-[#11121B] font-bold" : "text-slate-600 hover:bg-slate-100"
-          }`}
-        >
-          <UserCheck size={13} /> Logged In (Sidebar)
-        </button>
-      </div>
-
       <div className="flex flex-1 min-h-screen">
         {/* Left Sidebar (Only visible when user IS LOGGED IN) */}
         {isLoggedIn && <Sidebar />}
@@ -321,18 +286,6 @@ export function PlaygroundPage() {
                   <Share2 size={14} /> Share
                 </button>
 
-                {/* Run ▶ Primary Purple Button */}
-                <motion.button
-                  type="button"
-                  whileHover={{ scale: 1.03 }}
-                  whileTap={{ scale: 0.97 }}
-                  onClick={handleRunCode}
-                  disabled={isRunning}
-                  className="flex items-center gap-2 rounded-xl bg-[#6A30FF] px-5 py-2 text-xs font-extrabold text-white shadow-md hover:bg-[#6332F6] transition-all disabled:opacity-60"
-                >
-                  <Play size={13} fill="currentColor" />
-                  {isRunning ? "Running..." : "Run ▶"}
-                </motion.button>
               </div>
             </div>
 
@@ -359,6 +312,8 @@ export function PlaygroundPage() {
                   onToggleTheme={() => setIsDarkTheme((v) => !v)}
                   isFullscreen={isFullscreen}
                   onToggleFullscreen={() => setIsFullscreen((v) => !v)}
+                  onRunCode={handleRunCode}
+                  isRunning={isRunning}
                 />
 
                 {/* Terminal Bottom Panel */}

@@ -21,7 +21,6 @@ export function CrownDoodle({ className = "", color = "currentColor" }: { classN
     </svg>
   );
 }
-
 export function CurvedArrow({
   className = "",
   color = "currentColor",
@@ -147,6 +146,40 @@ export function BadgeSparkles({ className = "", color = "#6A30FF" }: { className
       {/* Right accent lines */}
       <path d="M182 10C186 6 190 8 194 12" stroke={color} strokeWidth="2" strokeLinecap="round" />
       <path d="M184 20C188 18 192 22 197 20" stroke={color} strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function LimeSparks({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
+      <path d="M6 24L12 8" stroke="#BDFB47" strokeWidth="3" strokeLinecap="round" />
+      <path d="M16 27L16 5" stroke="#BDFB47" strokeWidth="3" strokeLinecap="round" />
+      <path d="M26 24L20 8" stroke="#BDFB47" strokeWidth="3" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function LimeAngledSparks({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 40 40" fill="none" className={className} aria-hidden="true">
+      <path d="M8 32L24 8" stroke="#BDFB47" strokeWidth="3.5" strokeLinecap="round" />
+      <path d="M16 36L32 12" stroke="#BDFB47" strokeWidth="3.5" strokeLinecap="round" />
+      <path d="M24 40L40 16" stroke="#BDFB47" strokeWidth="3.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function CurvedArrowDown({ className = "", color = "#11121B" }: { className?: string; color?: string }) {
+  return (
+    <svg viewBox="0 0 60 40" fill="none" className={className} aria-hidden="true">
+      <path
+        d="M5 10C25 5 45 15 50 30M50 30L40 24M50 30L56 20"
+        stroke={color}
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

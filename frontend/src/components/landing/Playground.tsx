@@ -18,36 +18,16 @@ const PLAYGROUND_CODE = [
     n: 4,
     content: (
       <>
-        <span className="text-[#e06c75] font-semibold">name</span> <span className="text-gray-400">=</span>{" "}
-        <span className="text-[#e5c07b]">"Gauntlex"</span>
-      </>
-    ),
-  },
-  { n: 5, content: null },
-  {
-    n: 6,
-    content: (
-      <>
-        <span className="text-[#c678dd] font-semibold">for</span> <span className="text-gray-200 font-semibold">i</span>{" "}
-        <span className="text-[#c678dd] font-semibold">in</span> <span className="text-[#61afef] font-semibold">range</span>
-        <span className="text-gray-400">(3):</span>
-      </>
-    ),
-  },
-  {
-    n: 7,
-    content: (
-      <>
-        <span className="pl-4 text-[#61afef] font-semibold">print</span>
+        <span className="text-[#61afef] font-semibold">print</span>
         <span className="text-gray-400">(</span>
         <span className="text-[#e5c07b]">f"Hello, </span>
         <span className="text-[#e06c75]">{"{name}"}</span>
-        <span className="text-[#e5c07b]">! 🤖"</span>
+        <span className="text-[#e5c07b]">! 👋"</span>
         <span className="text-gray-400">)</span>
       </>
     ),
   },
-  { n: 8, content: null },
+  { n: 5, content: null },
 ];
 
 function PlaygroundEditor() {
@@ -150,11 +130,7 @@ function PlaygroundEditor() {
           ) : (
             <div className="space-y-1.5 text-xs text-gray-200">
               {running ? (
-                <>
-                  <p>Hello, Gauntlex! 🤖</p>
-                  <p>Hello, Gauntlex! 🤖</p>
-                  <p>Hello, Gauntlex! 🤖</p>
-                </>
+                <p>Hello, Gauntlex! 👋</p>
               ) : (
                 <p className="text-gray-500">Run code to see output here.</p>
               )}
