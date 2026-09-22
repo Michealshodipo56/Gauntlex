@@ -6,10 +6,14 @@ import { Landing } from "./pages/Landing";
 import { PlaygroundPage } from "./pages/PlaygroundPage";
 import { SignInPage } from "./pages/SignIn";
 import { SignUpPage } from "./pages/SignUp";
-import { AuditorPage, CommunityPage, GuidePage, SettingsPage } from "./pages/PlatformPages";
+import { AuditorPage, GuidePage } from "./pages/PlatformPages";
 import { CurriculumBrowser } from "./pages/CurriculumBrowser";
 import { ProgressDashboard } from "./pages/ProgressDashboard";
 import { TaskWorkspace } from "./pages/TaskWorkspace";
+import { NotificationsPage } from "./pages/NotificationsPage";
+import { NotebookPage } from "./pages/NotebookPage";
+import { CommunityPage } from "./pages/CommunityPage";
+import { SettingsPage } from "./pages/SettingsPage";
 
 function App() {
   return (
@@ -33,6 +37,8 @@ function App() {
       <Route path="/ai-auditor" element={<ProtectedRoute><AuditorPage /></ProtectedRoute>} />
       <Route path="/community" element={<ProtectedRoute><CommunityPage /></ProtectedRoute>} />
       <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
+      <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
+      <Route path="/notebook" element={<ProtectedRoute><NotebookPage /></ProtectedRoute>} />
       <Route path="/tasks/:taskSlug" element={<ProtectedRoute><TaskWorkspace /></ProtectedRoute>} />
     </Routes>
   );

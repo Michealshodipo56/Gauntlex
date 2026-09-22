@@ -209,7 +209,7 @@ export function PlaygroundPage() {
               <div className="max-w-3xl lg:max-w-4xl space-y-2">
                 {/* Wavy sketch doodle line & text */}
                 <div className="relative inline-block">
-                  <p className="font-hand text-sm font-bold text-[#6A30FF] tracking-wider uppercase select-none">
+                  <p className="font-hand text-[17px] font-bold leading-none tracking-[0.025em] text-[#6A30FF] uppercase select-none sm:text-[18px]">
                     ~ PRACTICE. EXPERIMENT. IMPROVE. ? ~
                   </p>
                   <svg className="absolute -top-2 -left-3 w-full h-6 pointer-events-none opacity-40" viewBox="0 0 200 20">

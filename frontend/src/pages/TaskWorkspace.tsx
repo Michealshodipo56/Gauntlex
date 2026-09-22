@@ -190,7 +190,7 @@ export function TaskWorkspace() {
       <button onClick={() => setMobileNav(true)} className="mr-3 lg:hidden"><Menu /></button>
       <Link to="/dashboard"><Logo size={30} showWordmark dark /></Link>
       <nav className="ml-28 hidden gap-10 text-sm font-semibold lg:flex"><Link to="/dashboard">Learn</Link><Link to="/curriculum">Curriculum</Link><Link to="/playground">Playground</Link><Link to="/progress">Progress</Link><Link to="/community">Community</Link></nav>
-      <div className="ml-auto flex items-center gap-5"><Bell size={18}/><span className="grid h-8 w-8 place-items-center rounded-full bg-violet-bright text-sm font-bold">M</span><ChevronDown size={15}/></div>
+      <div className="ml-auto flex items-center gap-5"><Link to="/notifications" aria-label="Open notifications"><Bell size={18}/></Link><span className="grid h-8 w-8 place-items-center rounded-full bg-violet-bright text-sm font-bold">M</span><ChevronDown size={15}/></div>
     </header>
 
     <div className="grid min-h-[calc(100vh-58px)] lg:grid-cols-[260px_minmax(0,1fr)_360px]">

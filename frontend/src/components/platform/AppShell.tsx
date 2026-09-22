@@ -1,6 +1,7 @@
 import { Bell, Menu, Search, X } from "lucide-react";
 import { useState } from "react";
 import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { Sidebar } from "../playground/Sidebar";
 import { calculateStreak } from "../../lib/curriculum";
 import { useCurriculumProgress } from "../../lib/useCurriculumProgress";
@@ -51,10 +52,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 
             {/* Right actions matching reference image */}
             <div className="flex items-center gap-3 shrink-0">
-              <button className="relative grid h-9 w-9 place-items-center rounded-xl border border-slate-200/80 bg-white text-slate-700 shadow-2xs hover:bg-slate-50 transition-all">
+              <Link to="/notifications" aria-label="Open notifications" className="relative grid h-9 w-9 place-items-center rounded-xl border border-slate-200/80 bg-white text-slate-700 shadow-2xs hover:bg-slate-50 transition-all">
                 <Bell size={16} />
                 <span className="absolute top-2 right-2 h-1.5 w-1.5 rounded-full bg-[#6A30FF]" />
-              </button>
+              </Link>
               <div className="flex items-center gap-1.5 rounded-xl bg-[#EAFFA9] border border-[#BDFB47]/50 px-3.5 py-2 text-xs font-extrabold text-[#11121B] shadow-2xs">
                 <span>{streak} {streak === 1 ? "day" : "days"} streak</span>
                 <span className="text-sm">🔥</span>

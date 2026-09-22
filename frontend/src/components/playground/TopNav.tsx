@@ -85,13 +85,13 @@ export function TopNav({ showSidebar, onToggleSidebar, isSimulatedLoggedIn, stre
           </div>
 
           {/* Notification Bell */}
-          <button
-            type="button"
+          <Link
+            to="/notifications"
             className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/80 bg-surface text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors shadow-2xs"
             title="Notifications"
           >
             <Bell size={16} />
-          </button>
+          </Link>
 
           {/* Streak Widget */}
           <div className="flex items-center gap-1.5 rounded-xl bg-[#E9FFC1] px-3 py-1.5 text-xs font-extrabold text-[#11121B] shadow-2xs">

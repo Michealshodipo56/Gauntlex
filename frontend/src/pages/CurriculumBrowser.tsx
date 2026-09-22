@@ -1,44 +1,591 @@
-import { Check, ChevronRight, Circle, FileCode2, Lock, Search } from "lucide-react";
+import {
+  ArrowRight,
+  Bell,
+  BookOpen,
+  ChevronLeft,
+  ExternalLink,
+  FileCode2,
+  FileText,
+  GraduationCap,
+  LayoutGrid,
+  Lock,
+  Map,
+  Play,
+  Search,
+  Trophy,
+  Zap,
+} from "lucide-react";
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { AppShell } from "../components/platform/AppShell";
-import { curriculum, curriculumTracks, subjectStatus } from "../lib/curriculum";
+import { Link, useLocation } from "react-router-dom";
+import { Logo } from "../components/landing/Logo";
+import { curriculum, curriculumTracks, subjectStatus, type CurriculumSubject } from "../lib/curriculum";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
+import { useUser, UserButton } from "@clerk/clerk-react";
 
-export function CurriculumBrowser() {
-  const progress = useCurriculumProgress();
-  const [track, setTrack] = useState(curriculumTracks[0]);
-  const [query, setQuery] = useState("");
-  const [selectedSlug, setSelectedSlug] = useState(curriculum[0]?.slug || "");
-  const filtered = useMemo(() => curriculum.filter(subject =>
-    subject.track === track && (!query || `${subject.title} ${subject.description} ${subject.slug}`.toLowerCase().includes(query.toLowerCase()))
-  ), [query, track]);
-  const selected = curriculum.find(subject => subject.slug === selectedSlug) || filtered[0] || curriculum[0];
-  const selectedStatus = selected ? subjectStatus(selected, progress) : "locked";
+// ── Types ──────────────────────────────────────────────────────────────────
+type ModStatus = "completed" | "current" | "locked";
+interface Mod {
+  id: number;
+  title: string;
+  tasks: number;
+  status: ModStatus;
+}
 
-  return <AppShell><main className="min-h-[calc(100vh-58px)] bg-[#080b12] text-white">
-    <div className="grid min-h-[calc(100vh-58px)] lg:grid-cols-[240px_minmax(0,1fr)_340px]">
-      <aside className="border-r border-white/10 bg-[#0d111b] p-5">
-        <Link to="/dashboard" className="text-xs text-slate-400">← Back to dashboard</Link>
-        <h1 className="mt-7 text-2xl font-black">Curriculum</h1>
-        <p className="mt-2 text-xs leading-5 text-slate-400">{curriculum.length} projects sourced from the provided 01 curriculum.</p>
-        <nav className="mt-6 max-h-[65vh] space-y-1 overflow-y-auto pr-1">{curriculumTracks.map(name => {
-          const total = curriculum.filter(subject => subject.track === name).length;
-          return <button key={name} onClick={() => { setTrack(name); setSelectedSlug(curriculum.find(subject => subject.track === name)?.slug || ""); }} className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-xs ${track === name ? "bg-violet-bright text-white" : "text-slate-400 hover:bg-white/5"}`}><span>{name}</span><span className="rounded bg-white/10 px-1.5 py-0.5">{total}</span></button>;
-        })}</nav>
-        <div className="mt-5 rounded-xl border border-white/10 p-3"><div className="flex justify-between text-xs"><span>Completed</span><b>{progress.completed.length} / {curriculum.length}</b></div><div className="mt-2 h-2 rounded-full bg-white/10"><div className="h-full rounded-full bg-lime" style={{width: `${Math.max(1, progress.completed.length / curriculum.length * 100)}%`}} /></div></div>
-      </aside>
+// ── Data ───────────────────────────────────────────────────────────────────
+const MODULE_DEFINITIONS: Omit<Mod, "status">[] = [
+  { id: 1, title: "Shell & Basics",      tasks: 6 },
+  { id: 2, title: "Functions",           tasks: 5 },
+  { id: 3, title: "Loops & Logic",       tasks: 6 },
+  { id: 4, title: "Arrays & Strings",    tasks: 7 },
+  { id: 5, title: "Memory & Pointers",   tasks: 6 },
+  { id: 6, title: "Structs & Files",     tasks: 6 },
+  { id: 7, title: "Algorithms",          tasks: 6 },
+  { id: 8, title: "Final Projects",      tasks: 4 },
+];
 
-      <section className="min-w-0 p-5 lg:p-7">
-        <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-widest text-violet-300">{track}</p><h2 className="mt-2 text-3xl font-black">Choose your next challenge.</h2></div><label className="flex w-full max-w-xs items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-slate-400"><Search size={15}/><input value={query} onChange={event => setQuery(event.target.value)} className="w-full bg-transparent text-xs outline-none" placeholder="Find a project..." /></label></div>
-        <div className="mt-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{filtered.map((subject, index) => {
-          const status = subjectStatus(subject, progress);
-          return <button key={subject.slug} onClick={() => setSelectedSlug(subject.slug)} className={`min-h-36 rounded-2xl border p-4 text-left transition ${selected?.slug === subject.slug ? "border-violet-400 bg-violet-500/15" : "border-white/10 bg-white/[.035] hover:border-white/25"}`}><div className="flex items-center justify-between"><span className="text-[10px] uppercase tracking-wider text-slate-500">{String(index + 1).padStart(2, "0")} · {subject.language}</span>{status === "completed" ? <Check size={17} className="text-lime"/> : status === "current" ? <Circle size={17} className="fill-violet-500 text-violet-400"/> : status === "auditing" ? <span className="text-[10px] text-yellow">AUDIT</span> : <Lock size={15} className="text-slate-600"/>}</div><h3 className="mt-4 truncate font-bold text-white">{subject.title}</h3><p className="mt-2 line-clamp-2 text-xs leading-5 text-slate-400">{subject.description}</p><div className="mt-3 flex gap-2 text-[10px]"><span className="rounded bg-white/5 px-2 py-1">{subject.hasAudit ? "Audit" : "Review"}</span>{subject.hasAutomatedTests && <span className="rounded bg-lime/10 px-2 py-1 text-lime">Tests</span>}</div></button>;
-        })}</div>
-        {!filtered.length && <div className="mt-16 text-center text-slate-500">No curriculum projects match that search.</div>}
-      </section>
+const COURSE_TASK_COUNT = MODULE_DEFINITIONS.reduce((total, mod) => total + mod.tasks, 0);
 
-      {selected && <aside className="border-l border-white/10 bg-[#0d111b] p-5"><div className="sticky top-20"><div className="grid h-12 w-12 place-items-center rounded-xl bg-violet-500/15 text-violet-300"><FileCode2/></div><p className="mt-6 text-[10px] font-bold uppercase tracking-widest text-lime">{selectedStatus}</p><h2 className="mt-2 text-2xl font-black">{selected.title}</h2><p className="mt-4 text-sm leading-6 text-slate-400">{selected.description}</p><dl className="mt-6 grid grid-cols-2 gap-3 text-xs"><div className="rounded-xl bg-white/5 p-3"><dt className="text-slate-500">Language</dt><dd className="mt-1 font-bold">{selected.language}</dd></div><div className="rounded-xl bg-white/5 p-3"><dt className="text-slate-500">Evaluation</dt><dd className="mt-1 font-bold">{selected.hasAutomatedTests ? "Tests + audit" : "AI audit"}</dd></div></dl><p className="mt-5 text-[11px] text-slate-500">Source: {selected.sourcePath}</p>{selectedStatus === "locked" ? <button disabled className="mt-6 w-full rounded-xl bg-white/10 py-3 text-sm font-bold text-slate-500"><Lock className="mr-2 inline" size={15}/>Complete the current task first</button> : <Link to={`/tasks/${selected.slug}`} className="mt-6 flex w-full items-center justify-center rounded-xl bg-lime py-3 text-sm font-black text-[#10130a]">{selectedStatus === "completed" ? "Review project" : selectedStatus === "auditing" ? "Continue audit" : "Open project"}<ChevronRight className="ml-2" size={16}/></Link>}</div></aside>}
+function arrangeModuleTasks(subjects: CurriculumSubject[]) {
+  let offset = 0;
+  return MODULE_DEFINITIONS.map(mod => {
+    const tasks = subjects.slice(offset, offset + mod.tasks);
+    offset += mod.tasks;
+    return { mod, tasks };
+  });
+}
+
+// ── Node geometry (SVG viewBox 0 0 500 960) ───────────────────────────────
+// Each node is 155 × 82 px. Positions are top-left corners.
+const NODE_POS: Record<number | "start" | "complete", { x: number; y: number }> = {
+  start:    { x: 172, y:   8 },
+  1:        { x: 172, y: 138 },
+  2:        { x:  48, y: 315 },
+  3:        { x: 297, y: 315 },
+  4:        { x:  48, y: 470 },
+  5:        { x: 297, y: 470 },
+  6:        { x:  48, y: 610 },
+  7:        { x: 297, y: 610 },
+  8:        { x: 172, y: 755 },
+  complete: { x: 172, y: 878 },
+};
+const NW = 156; // node width
+const NH = 82;  // node height
+const cx  = (key: number | "start" | "complete") => NODE_POS[key].x + NW / 2;
+const top = (key: number | "start" | "complete") => NODE_POS[key].y;
+const bot = (key: number | "start" | "complete") => NODE_POS[key].y + NH;
+
+// ── SVG Map Connections ────────────────────────────────────────────────────
+function MapConnectors({ modules }: { modules: Mod[] }) {
+  const lime   = "#BDFB47";
+  const purple = "#6A30FF";
+  const dim    = "rgba(255,255,255,0.15)";
+
+  return (
+    <svg
+      className="absolute inset-0 w-full h-full pointer-events-none"
+      viewBox="0 0 500 960"
+      preserveAspectRatio="none"
+    >
+      {/* Start → Module 1 (lime, solid) */}
+      <line x1={cx("start")} y1={bot("start")} x2={cx(1)} y2={top(1)}
+            stroke={lime} strokeWidth="2" opacity="0.8" strokeDasharray="5 3" />
+
+      {/* Module 1 → Module 2 (lime, curve left) */}
+      <path d={`M${cx(1)} ${bot(1)} C${cx(1)} ${bot(1)+45} ${cx(2)} ${top(2)-40} ${cx(2)} ${top(2)}`}
+            stroke={lime} strokeWidth="2" fill="none" opacity="0.7" strokeDasharray="5 3" />
+
+      {/* Module 1 → Module 3 (purple, curve right) */}
+      <path d={`M${cx(1)} ${bot(1)} C${cx(1)} ${bot(1)+45} ${cx(3)} ${top(3)-40} ${cx(3)} ${top(3)}`}
+            stroke={purple} strokeWidth="2" fill="none" opacity="0.85" strokeDasharray="5 3" />
+
+      {/* Module 2 → Module 4 (lime, straight down) */}
+      <line x1={cx(2)} y1={bot(2)} x2={cx(4)} y2={top(4)}
+            stroke={lime} strokeWidth="1.5" opacity="0.4" strokeDasharray="4 4" />
+
+      {/* Module 3 → Module 5 (dim white, straight down) */}
+      <line x1={cx(3)} y1={bot(3)} x2={cx(5)} y2={top(5)}
+            stroke={dim} strokeWidth="1.5" opacity="1" strokeDasharray="4 4" />
+
+      {/* Module 4 → Module 6 */}
+      <line x1={cx(4)} y1={bot(4)} x2={cx(6)} y2={top(6)}
+            stroke={dim} strokeWidth="1.5" opacity="1" strokeDasharray="4 4" />
+
+      {/* Module 5 → Module 7 */}
+      <line x1={cx(5)} y1={bot(5)} x2={cx(7)} y2={top(7)}
+            stroke={dim} strokeWidth="1.5" opacity="1" strokeDasharray="4 4" />
+
+      {/* Module 6 → Module 8 (curve right-down) */}
+      <path d={`M${cx(6)} ${bot(6)} C${cx(6)} ${bot(6)+50} ${cx(8)} ${top(8)-40} ${cx(8)} ${top(8)}`}
+            stroke={dim} strokeWidth="1.5" fill="none" opacity="1" strokeDasharray="4 4" />
+
+      {/* Module 7 → Module 8 (curve left-down) */}
+      <path d={`M${cx(7)} ${bot(7)} C${cx(7)} ${bot(7)+50} ${cx(8)} ${top(8)-40} ${cx(8)} ${top(8)}`}
+            stroke={dim} strokeWidth="1.5" fill="none" opacity="1" strokeDasharray="4 4" />
+
+      {/* Module 8 → Complete */}
+      <line x1={cx(8)} y1={bot(8)} x2={cx("complete")} y2={top("complete")}
+            stroke={dim} strokeWidth="1.5" opacity="1" strokeDasharray="4 4" />
+
+      {/* Connector dots */}
+      {modules.map(mod => (
+        <circle key={mod.id} cx={cx(mod.id)} cy={top(mod.id)} r="4"
+          fill={mod.status === "completed" ? lime : mod.status === "current" ? purple : "#2a2d3e"}
+          stroke={mod.status === "completed" ? lime : mod.status === "current" ? purple : "#444"}
+          strokeWidth="1.5" />
+      ))}
+    </svg>
+  );
+}
+
+// ── Module Node ────────────────────────────────────────────────────────────
+function ModuleNode({
+  mod, isSelected, onClick,
+}: { mod: Mod; isSelected: boolean; onClick: () => void }) {
+  const pos = NODE_POS[mod.id];
+  const s   = mod.status;
+
+  const borderCls =
+    isSelected ? "border-[#6A30FF] shadow-[0_0_0_3px_rgba(106,48,255,0.3)]" :
+    s === "completed" ? "border-[#BDFB47]/25" :
+    s === "current"   ? "border-[#6A30FF]/60" :
+                        "border-white/10";
+  const bgCls =
+    isSelected ? "bg-[#150d35]" :
+    s === "current"  ? "bg-[#12092e]" :
+    s === "completed"? "bg-[#0e1420]" :
+                       "bg-[#0e1220]";
+
+  return (
+    <button
+      onClick={onClick}
+      style={{ left: pos.x, top: pos.y, width: NW, height: NH }}
+      className={`absolute rounded-2xl border ${borderCls} ${bgCls} p-3.5 text-left transition-all hover:scale-[1.03] hover:border-[#6A30FF]/50`}
+    >
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">
+          Module {mod.id}
+        </span>
+        {s === "completed" && (
+          <div className="h-5 w-5 rounded-full bg-[#BDFB47] flex items-center justify-center shrink-0">
+            <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+              <path d="M2 5l2.5 2.5L8 2.5" stroke="#11121B" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </div>
+        )}
+        {s === "current" && (
+          <div className="relative h-5 w-5 shrink-0">
+            <div className="absolute inset-0 rounded-full bg-[#6A30FF]/50 animate-ping" />
+            <div className="relative h-5 w-5 rounded-full bg-[#6A30FF] flex items-center justify-center">
+              <Play size={9} fill="white" className="text-white ml-0.5" />
+            </div>
+          </div>
+        )}
+        {s === "locked" && (
+          <div className="h-5 w-5 rounded-full bg-white/10 flex items-center justify-center shrink-0">
+            <Lock size={9} className="text-slate-500" />
+          </div>
+        )}
+      </div>
+      <p className="font-bold text-sm text-white leading-tight truncate">{mod.title}</p>
+      <p className="text-[11px] text-slate-500 mt-0.5">{mod.tasks} tasks</p>
+    </button>
+  );
+}
+
+// ── Start / Complete nodes ─────────────────────────────────────────────────
+function StartNode() {
+  const pos = NODE_POS["start"];
+  return (
+    <div
+      style={{ left: pos.x, top: pos.y, width: NW }}
+      className="absolute flex items-center gap-3 rounded-2xl border border-[#BDFB47]/40 bg-[#BDFB47]/10 px-4 py-3"
+    >
+      <div className="h-8 w-8 rounded-xl bg-[#BDFB47]/20 flex items-center justify-center shrink-0">
+        <Play size={14} fill="#BDFB47" className="text-[#BDFB47] ml-0.5" />
+      </div>
+      <div>
+        <p className="font-black text-white text-sm leading-none">Start</p>
+        <p className="text-[11px] text-slate-400 mt-0.5">Get Started</p>
+      </div>
     </div>
-  </main></AppShell>;
+  );
+}
+
+function CompleteNode() {
+  const pos = NODE_POS["complete"];
+  return (
+    <div
+      style={{ left: pos.x, top: pos.y, width: NW }}
+      className="absolute flex items-center gap-3 rounded-2xl border border-white/10 bg-[#0e1220] px-4 py-3"
+    >
+      <div className="h-8 w-8 rounded-xl bg-amber-400/15 flex items-center justify-center shrink-0">
+        <Trophy size={14} className="text-amber-400" />
+      </div>
+      <div>
+        <p className="font-black text-white text-sm leading-none">Complete</p>
+        <p className="text-[11px] text-slate-400 mt-0.5">You did it!</p>
+      </div>
+    </div>
+  );
+}
+
+// ── Top Nav ────────────────────────────────────────────────────────────────
+function TopBar() {
+  const { isSignedIn } = useUser();
+  const location = useLocation();
+  const NAV = [
+    { label: "Learn",      to: "/dashboard" },
+    { label: "Curriculum", to: "/curriculum" },
+    { label: "Playground", to: "/playground" },
+    { label: "Progress",   to: "/progress"   },
+    { label: "Community",  to: "/community"  },
+  ];
+  return (
+    <header className="sticky top-0 z-40 flex h-[52px] w-full items-center justify-between border-b border-white/[0.07] bg-[#080b12]/95 backdrop-blur-md px-6 shrink-0">
+      <div className="flex items-center gap-8">
+        <Link to="/" className="shrink-0">
+          <Logo size={26} showWordmark />
+        </Link>
+        <nav className="hidden md:flex items-center gap-1">
+          {NAV.map(({ label, to }) => {
+            const active = location.pathname === to;
+            return (
+              <Link
+                key={label}
+                to={to}
+                className={`relative px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+                  active ? "text-white" : "text-slate-400 hover:text-white hover:bg-white/5"
+                }`}
+              >
+                {label}
+                {active && (
+                  <span className="absolute bottom-0 left-3 right-3 h-[2px] rounded-full bg-[#BDFB47]" />
+                )}
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+
+      <div className="flex items-center gap-3">
+        <label className="hidden sm:flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-slate-400 w-52">
+          <Search size={13} className="shrink-0" />
+          <input
+            className="w-full bg-transparent text-xs outline-none placeholder:text-slate-500"
+            placeholder="Search lessons, topics..."
+          />
+        </label>
+        <Link to="/notifications" aria-label="Open notifications" className="relative grid h-8 w-8 place-items-center rounded-xl border border-white/10 bg-white/5 text-slate-400 hover:text-white">
+          <Bell size={14} />
+          <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[#6A30FF]" />
+        </Link>
+        {isSignedIn && <UserButton afterSignOutUrl="/" />}
+      </div>
+    </header>
+  );
+}
+
+// ── Main Page ──────────────────────────────────────────────────────────────
+export function CurriculumBrowser() {
+  const progress     = useCurriculumProgress();
+  const [track, setTrack] = useState(curriculumTracks[0]);
+  const [selMod, setSelMod] = useState(1);
+  const [activeNav, setActiveNav] = useState<"map"|"modules"|"resources"|"certificates">("map");
+
+  const courseTasks = useMemo(() => curriculum.slice(0, COURSE_TASK_COUNT), []);
+  const arrangedModules = useMemo(() => arrangeModuleTasks(courseTasks), [courseTasks]);
+  const modules = arrangedModules.map(({ mod, tasks }) => {
+    const statuses = tasks.map(task => subjectStatus(task, progress));
+    const status: ModStatus = tasks.length > 0 && statuses.every(value => value === "completed")
+      ? "completed"
+      : statuses.some(value => value === "current" || value === "submitted" || value === "auditing")
+        ? "current"
+        : "locked";
+    return { ...mod, tasks: tasks.length, status };
+  });
+  const totalInTrack = courseTasks.length;
+  const completedCount = courseTasks.filter(task => progress.completed.includes(task.slug)).length;
+  const pct = totalInTrack > 0 ? Math.round((completedCount / totalInTrack) * 100) : 0;
+
+  const activeMod = modules.find(m => m.id === selMod) || modules[0];
+  const tasks = arrangedModules.find(item => item.mod.id === selMod)?.tasks || [];
+  const completedInModule = tasks.filter(task => progress.completed.includes(task.slug)).length;
+  const modulePct = tasks.length ? Math.round(completedInModule / tasks.length * 100) : 0;
+
+  const NAV_ITEMS = [
+    { key: "map"          as const, Icon: Map,          label: "Learning Map"  },
+    { key: "modules"      as const, Icon: LayoutGrid,   label: "Modules"       },
+    { key: "resources"    as const, Icon: BookOpen,     label: "Resources"     },
+    { key: "certificates" as const, Icon: GraduationCap, label: "Certificates" },
+  ];
+
+  return (
+    <div className="flex flex-col h-screen bg-[#080b12] text-white font-sans overflow-hidden">
+      <TopBar />
+
+      {/* 3-col body */}
+      <div className="flex flex-1 min-h-0 overflow-hidden" style={{ display: "grid", gridTemplateColumns: "196px minmax(0,1fr) 295px" }}>
+
+        {/* ── LEFT SIDEBAR ──────────────────────────────── */}
+        <aside className="flex flex-col border-r border-white/[0.07] bg-[#0a0c15] px-4 py-5 overflow-y-auto shrink-0">
+          <Link
+            to="/dashboard"
+            className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-white transition-colors mb-6"
+          >
+            <ChevronLeft size={13} /> All Curriculums
+          </Link>
+
+          {/* Curriculum Info */}
+          <div className="mb-5">
+            <h1 className="text-lg font-black text-white">C Piscine</h1>
+            <p className="mt-1 text-[11px] text-slate-500 leading-relaxed">
+              Master the fundamentals. Build real problem-solving skills.
+            </p>
+            <div className="mt-3">
+              <div className="flex justify-between text-[10px] text-slate-500 mb-1">
+                <span>{completedCount} / {totalInTrack} completed</span>
+                <span className="text-[#BDFB47] font-bold">{pct}%</span>
+              </div>
+              <div className="h-[5px] w-full rounded-full bg-white/10">
+                <div
+                  className="h-full rounded-full bg-[#BDFB47] transition-all"
+                  style={{ width: `${Math.max(2, pct)}%` }}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Nav */}
+          <nav className="space-y-0.5 flex-1">
+            {NAV_ITEMS.map(({ key, Icon, label }) => (
+              <button
+                key={key}
+                onClick={() => setActiveNav(key)}
+                className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition-all ${
+                  activeNav === key
+                    ? "bg-[#BDFB47]/10 text-[#BDFB47] border border-[#BDFB47]/20"
+                    : "text-slate-400 hover:bg-white/5 hover:text-white"
+                }`}
+              >
+                <Icon size={15} className={activeNav === key ? "text-[#BDFB47]" : "text-slate-600"} />
+                {label}
+              </button>
+            ))}
+          </nav>
+
+          {/* Track list */}
+          <div className="mt-4">
+            <p className="text-[9px] uppercase tracking-widest text-slate-600 mb-2 font-bold px-1">Tracks</p>
+            <div className="space-y-0.5">
+              {curriculumTracks.slice(0, 6).map(name => (
+                <button
+                  key={name}
+                  onClick={() => setTrack(name)}
+                  className={`w-full text-left truncate rounded-lg px-3 py-1.5 text-[11px] font-medium transition-all ${
+                    track === name
+                      ? "bg-[#6A30FF]/20 text-[#b89fff]"
+                      : "text-slate-500 hover:bg-white/5 hover:text-white"
+                  }`}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Motivational card */}
+          <div className="mt-5 rounded-2xl border border-white/[0.07] bg-[#0d1021] p-4">
+            <Zap size={16} className="text-[#BDFB47] mb-2" />
+            <p className="text-[11px] font-extrabold text-white leading-snug">
+              Discipline today,{" "}
+              <span className="text-slate-300">options tomorrow.</span>
+            </p>
+            <p className="mt-1 text-[10px] text-slate-500">Keep going.</p>
+          </div>
+        </aside>
+
+        {/* ── CENTER: MAP ───────────────────────────────── */}
+        <section className="relative bg-[#080b12] overflow-y-auto flex flex-col">
+          {/* Header strip */}
+          <div className="px-8 pt-6 pb-4 shrink-0">
+            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-0.5">01-edu</p>
+            <h2 className="text-3xl font-black text-white leading-tight">C Piscine</h2>
+            <p className="mt-0.5 text-xs text-slate-400">A hands-on journey to make you a better developer.</p>
+
+            {/* Legend */}
+            <div className="flex items-center gap-5 mt-4">
+              {[
+                { color: "bg-[#BDFB47]",  label: "Completed" },
+                { color: "bg-[#6A30FF]",  label: "Current"   },
+                { color: "bg-white/20",   label: "Locked"    },
+              ].map(({ color, label }) => (
+                <div key={label} className="flex items-center gap-1.5 text-[11px] text-slate-400">
+                  <div className={`h-2 w-2 rounded-full ${color}`} />
+                  {label}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Map viewport */}
+          <div className="flex-1 flex items-start justify-center px-4 pb-8">
+            <div className="relative" style={{ width: 500, height: 975 }}>
+              <MapConnectors modules={modules} />
+
+              {/* Start */}
+              <StartNode />
+
+              {/* Doodle: "Small steps. Real progress." */}
+              <div
+                className="absolute select-none pointer-events-none"
+                style={{ left: 347, top: 25, fontFamily: "'Caveat', cursive", fontSize: 13, color: "rgba(255,255,255,0.35)", transform: "rotate(2deg)", lineHeight: 1.4 }}
+              >
+                Small steps.<br />Real progress.
+              </div>
+
+              {/* Doodle: "Learn Build Improve Repeat" */}
+              <div
+                className="absolute select-none pointer-events-none"
+                style={{ left: 2, top: 355, fontFamily: "'Caveat', cursive", fontSize: 13, color: "rgba(255,255,255,0.3)", transform: "rotate(-3deg)", lineHeight: 1.6 }}
+              >
+                Learn<br />Build<br />Improve<br />Repeat
+              </div>
+
+              {/* "A brighter you." */}
+              <div
+                className="absolute select-none pointer-events-none"
+                style={{ left: 348, top: 890, fontFamily: "'Caveat', cursive", fontSize: 13, color: "rgba(255,255,255,0.3)", transform: "rotate(2deg)", lineHeight: 1.4 }}
+              >
+                A brighter<br />you.
+              </div>
+
+              {/* Module nodes */}
+              {modules.map(mod => (
+                <ModuleNode
+                  key={mod.id}
+                  mod={mod}
+                  isSelected={selMod === mod.id}
+                  onClick={() => setSelMod(mod.id)}
+                />
+              ))}
+
+              {/* Complete */}
+              <CompleteNode />
+            </div>
+          </div>
+        </section>
+
+        {/* ── RIGHT PANEL ───────────────────────────────── */}
+        <aside className="border-l border-white/[0.07] bg-[#0a0c15] flex flex-col overflow-y-auto shrink-0">
+          {/* Module header */}
+          <div className="p-5 border-b border-white/[0.07] shrink-0">
+            <div className="flex items-center gap-3 mb-3">
+              <div className="h-11 w-11 rounded-xl bg-[#6A30FF]/20 flex items-center justify-center shrink-0">
+                {activeMod.status === "completed"
+                  ? <div className="h-6 w-6 rounded-full bg-[#BDFB47] flex items-center justify-center">
+                      <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 6l3 3 5-6" stroke="#11121B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/></svg>
+                    </div>
+                  : activeMod.status === "current"
+                  ? <Play size={18} fill="#a47fff" className="text-[#a47fff] ml-0.5" />
+                  : <Lock size={18} className="text-[#7a6a9e]" />
+                }
+              </div>
+              <div>
+                <p className="text-[10px] text-slate-500 font-semibold tracking-wide">Module {activeMod.id}</p>
+                <h3 className="font-extrabold text-sm text-white leading-tight">{activeMod.title}</h3>
+              </div>
+            </div>
+            <p className="text-[11px] text-slate-400 leading-relaxed">
+              Master loops, conditionals and logical thinking to solve complex problems.
+            </p>
+            <div className="mt-3 flex justify-between text-[10px] text-slate-500 mb-1">
+              <span>{completedInModule} / {activeMod.tasks} tasks</span>
+              <span>{modulePct}%</span>
+            </div>
+            <div className="h-1 w-full rounded-full bg-white/10">
+              <div className="h-full rounded-full bg-[#6A30FF]/70 transition-all" style={{ width: `${modulePct}%` }} />
+            </div>
+            <button className="mt-4 w-full flex items-center justify-center gap-2 rounded-xl bg-[#6A30FF] py-2.5 text-xs font-extrabold text-white hover:bg-[#7c42ff] transition-all">
+              Continue Module <ArrowRight size={13} />
+            </button>
+          </div>
+
+          {/* Task list */}
+          <div className="p-4 border-b border-white/[0.07] space-y-1.5">
+            {tasks.length > 0 ? (
+              tasks.map((task, i) => {
+                const status = subjectStatus(task, progress);
+                const available = status !== "locked";
+                const taskLabel = `${String(i + 1).padStart(2, "0")} · ${task.title}`;
+                return available ? (
+                <Link
+                  to={`/tasks/${task.slug}`}
+                  key={task.slug}
+                  className={`flex items-center gap-2.5 rounded-xl px-3 py-2 border text-[11px] font-medium transition-all ${
+                    status === "current" || status === "auditing" || status === "submitted"
+                      ? "border-[#6A30FF]/50 bg-[#6A30FF]/15 text-white"
+                      : "border-white/[0.06] bg-white/[0.025] text-slate-400 hover:text-white hover:bg-white/[0.05]"
+                  }`}
+                >
+                  {status === "completed"
+                    ? <span className="grid h-4 w-4 place-items-center rounded-full bg-[#BDFB47] text-[9px] font-black text-[#11121B]">✓</span>
+                    : <Play size={11} fill="#a47fff" className="text-[#a47fff] shrink-0 ml-0.5" />}
+                  <span className="truncate">{taskLabel}</span>
+                </Link>
+                ) : (
+                <div key={task.slug} className="flex items-center gap-2.5 rounded-xl border border-white/[0.06] bg-white/[0.025] px-3 py-2 text-[11px] font-medium text-slate-500">
+                  <Lock size={11} className="shrink-0 text-slate-600" />
+                  <span className="truncate">{taskLabel}</span>
+                </div>
+                );
+              })
+            ) : (
+              Array.from({ length: activeMod.tasks }).map((_, i) => (
+                <div
+                  key={i}
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 border border-white/[0.06] bg-white/[0.025] text-[11px] text-slate-500"
+                >
+                  <Lock size={11} className="text-slate-600 shrink-0" />
+                  <span>ex{String(i).padStart(2,"0")} — locked</span>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Resources */}
+          <div className="p-4 border-b border-white/[0.07]">
+            <h4 className="text-xs font-extrabold text-white mb-3">Module Resources</h4>
+            <div className="space-y-2">
+              {[
+                { Icon: FileText,     clr: "bg-emerald-500/20 text-emerald-400", title: "Subject PDF",     sub: "Official 01-edu subject"      },
+                { Icon: FileCode2,    clr: "bg-blue-500/20 text-blue-400",       title: "Examples",        sub: "Sample solutions (read-only)" },
+                { Icon: ExternalLink, clr: "bg-violet-500/20 text-violet-400",   title: "External Links",  sub: "Helpful documentation"        },
+              ].map(({ Icon, clr, title, sub }) => (
+                <button key={title} className="flex w-full items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.025] p-3 text-left hover:bg-white/[0.06] transition-all group">
+                  <div className={`h-9 w-9 shrink-0 rounded-lg ${clr} flex items-center justify-center`}>
+                    <Icon size={14} />
+                  </div>
+                  <div>
+                    <p className="text-[11px] font-bold text-white group-hover:text-[#BDFB47] transition-colors">{title}</p>
+                    <p className="text-[10px] text-slate-500">{sub}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Quote */}
+          <div className="p-4">
+            <div className="rounded-2xl border border-white/[0.07] bg-[#0d1021] p-4">
+              <div className="text-4xl text-[#6A30FF] font-black leading-none mb-3 select-none">"</div>
+              <p className="text-sm font-bold text-white leading-relaxed">
+                Consistency turns effort into mastery.{" "}
+                <span className="text-[#6A30FF] text-lg">"</span>
+              </p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
 }
