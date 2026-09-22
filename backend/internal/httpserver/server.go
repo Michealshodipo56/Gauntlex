@@ -110,6 +110,7 @@ func (s *Server) handleSavePlatformState(w http.ResponseWriter, r *http.Request)
 }
 
 type auditRequest struct {
+	SubmissionID   string   `json:"submissionId"`
 	SubjectSlug    string   `json:"subjectSlug"`
 	SubjectContent string   `json:"subjectContent"`
 	AuditContent   string   `json:"auditContent"`
@@ -119,9 +120,23 @@ type auditRequest struct {
 }
 
 func (s *Server) handleAudit(w http.ResponseWriter, r *http.Request) {
+	userID, ok := userIDFromContext(r.Context())
+	if !ok {
+		http.Error(w, "missing user", http.StatusUnauthorized)
+		return
+	}
 	var input auditRequest
-	if err := json.NewDecoder(r.Body).Decode(&input); err != nil || input.SubjectSlug == "" || len(input.Answers) == 0 {
-		http.Error(w, "subject and audit answers are required", http.StatusBadRequest)
+	if err := json.NewDecoder(r.Body).Decode(&input); err != nil || input.SubmissionID == "" || input.SubjectSlug == "" || len(input.Answers) == 0 {
+		http.Error(w, "an evaluated submission and audit answers are required", http.StatusBadRequest)
+		return
+	}
+	allowed, err := s.store.SubmissionAwaitingAudit(r.Context(), userID, input.SubmissionID)
+	if err != nil {
+		http.Error(w, "failed to verify submission", http.StatusInternalServerError)
+		return
+	}
+	if !allowed {
+		http.Error(w, "audit is only available after server-side tests pass", http.StatusForbidden)
 		return
 	}
 	prompt := "Evaluate whether the learner genuinely understands their submitted solution. Use the subject, official audit material, code, questions, and answers below. Reply on the first line with exactly PASS or FAIL, then give concise constructive feedback. Do not reward answer length alone.\n\nSubject: " + input.SubjectSlug + "\n\nBrief:\n" + input.SubjectContent + "\n\nOfficial audit:\n" + input.AuditContent + "\n\nSubmitted code:\n" + input.Code
@@ -144,6 +159,10 @@ func (s *Server) handleAudit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	passed := len(response.Content) >= 4 && response.Content[:4] == "PASS"
+	if err := s.store.FinishAudit(r.Context(), userID, input.SubmissionID, response.Content, passed); err != nil {
+		http.Error(w, "failed to save audit result", http.StatusInternalServerError)
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"passed": passed, "feedback": response.Content})
 }
 

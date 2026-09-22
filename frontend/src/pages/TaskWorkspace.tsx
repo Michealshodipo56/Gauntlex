@@ -7,8 +7,9 @@ import {
   Send, Settings, Sparkles, Trash2, X,
 } from "lucide-react";
 import { Logo } from "../components/landing/Logo";
-import { addCodingSeconds, curriculum, getSubject, loadSubjectDetails, markAttempt, markAuditPassed, markSubmitted, readProgress, subjectStatus } from "../lib/curriculum";
+import { addCodingSeconds, curriculum, getSubject, loadSubjectDetails, markAttempt, markAuditPassed, readProgress, subjectStatus } from "../lib/curriculum";
 import { useApi } from "../lib/useApi";
+import Editor from "@monaco-editor/react";
 
 const C_STARTER = `#include <unistd.h>
 
@@ -25,29 +26,6 @@ function starterFor(language: string) {
   if (language === "rust") return `fn main() {\n    // Write your solution here\n    println!("Hello, Gauntlex!");\n}`;
   if (language === "shell") return `#!/bin/sh\n\n# Write your solution here\necho "Hello, Gauntlex!"`;
   return C_STARTER;
-}
-
-function tokenColor(token: string) {
-  if (/^(#include|int|void|return|char|while|for|if|else)$/.test(token)) return "text-[#c678dd]";
-  if (/^<.*>$/.test(token)) return "text-[#55d6a9]";
-  if (/^\/\//.test(token)) return "text-slate-500";
-  if (/^".*"$/.test(token)) return "text-[#98c379]";
-  if (/^\d+$/.test(token)) return "text-[#e5c07b]";
-  if (/^[a-zA-Z_]\w*(?=\()/.test(token)) return "text-[#61afef]";
-  return "text-slate-200";
-}
-
-function HighlightedCode({ code }: { code: string }) {
-  const lines = code.split("\n");
-  return <pre aria-hidden className="pointer-events-none absolute inset-0 m-0 overflow-hidden p-4 pl-14 font-mono text-[13px] leading-6 whitespace-pre">
-    {lines.map((line, lineIndex) => {
-      const comment = line.indexOf("//");
-      const codePart = comment >= 0 ? line.slice(0, comment) : line;
-      const commentPart = comment >= 0 ? line.slice(comment) : "";
-      const parts = codePart.split(/(#[a-z]+|<[^>]+>|"[^"\n]*"|\b(?:int|void|return|char|while|for|if|else)\b|\b\d+\b|\b[a-zA-Z_]\w*(?=\())/g);
-      return <div key={lineIndex} className="h-6">{parts.map((part, i) => <span key={i} className={tokenColor(part)}>{part}</span>)}{commentPart && <span className="text-slate-500">{commentPart}</span>}</div>;
-    })}
-  </pre>;
 }
 
 function Confetti() {
@@ -132,33 +110,18 @@ export function TaskWorkspace() {
     };
   }, []);
 
-  const solutionPasses = () => {
-    if (subject.slug === "printreversealphabet") return code.includes(expected) || (/write\s*\(/.test(code) && /z/.test(code) && /a/.test(code));
-    if (subject.language === "javascript") {
-      try { new Function(code); return !code.includes("Write your solution here"); } catch { return false; }
-    }
-    return code.trim().length > starterFor(subject.language).trim().length + 8 && !code.includes("Write your solution here");
+  const executionLanguage = (["go","javascript","rust","shell"] as const).find(language => language === subject.language);
+  const sourceName = subject.language === "go" ? "main.go" : subject.language === "javascript" ? "main.js" : subject.language === "rust" ? "main.rs" : "main.sh";
+  const runCode = async () => {
+    if (!executionLanguage) { setTerminal([`Secure execution for ${subject.language.toUpperCase()} is not configured on this deployment.`]); setSubmitError("This language needs a configured sandbox image before code can run."); return false; }
+    setRunning(true);setSubmitError("");setTerminal(["gauntlex@workspace$ running in isolated sandbox…"]);
+    try { const result=await api<{stdout:string;stderr:string;exitCode:number;timedOut:boolean;durationMS:number}>("/api/execute",{method:"POST",body:JSON.stringify({language:executionLanguage,files:{[sourceName]:code}})});const output=[result.stdout,result.stderr].filter(Boolean).join("\n").split("\n").filter(Boolean);setTerminal([`gauntlex@workspace$ ${executionLanguage} ${sourceName}`,...(output.length?output:["Program finished with no output."]),`Process finished with exit code ${result.exitCode} (${result.durationMS}ms)`]);return result.exitCode===0&&!result.timedOut;}catch(error){setTerminal([error instanceof Error?error.message:"Execution service is unavailable."]);return false;}finally{setRunning(false);}
   };
-  const runCode = () => {
-    setRunning(true);
-    window.setTimeout(() => {
-      setTerminal(solutionPasses()
-        ? ["micheal@gauntlex:~/workspace$ gauntlex run", "Build completed successfully.", expected || "Program completed.", "Process finished with exit code 0"]
-        : ["micheal@gauntlex:~/workspace$ gauntlex run", "Build completed successfully.", "No output produced."]);
-      setRunning(false);
-    }, 550);
-  };
-  const submit = () => {
-    setSubmitError("");
-    runCode();
-    window.setTimeout(() => {
-      if (solutionPasses()) {
-        markSubmitted(subject.slug);
-        setSubmitted(true);
-        setShowSuccess(true);
-      }
-      else { markAttempt(subject.slug); setSubmitError(expected ? `Your program did not produce “${expected}”. Run it and check the terminal output.` : "The submission did not pass validation. Complete the implementation, run it, and review the terminal output."); }
-    }, 650);
+  const submit = async () => {
+    setSubmitError("");markAttempt(subject.slug);
+    const ran=await runCode();
+    if (!ran) { setSubmitError("The program must compile and run successfully before formal evaluation."); return; }
+    setSubmitError("Formal curriculum tests for this task are not configured on the server yet. Your code was run, but Gauntlex will not claim that it passed hidden tests.");
   };
   const askGuide = async (prompt = guideInput) => {
     if (!prompt.trim() || guideSending) return;
@@ -216,7 +179,7 @@ export function TaskWorkspace() {
 
         <section className="overflow-hidden rounded-xl border border-white/15 bg-[#0c0f18]">
           <div className="flex items-center justify-between border-b border-white/10 bg-white/[.025] px-3 py-2"><div className="flex items-center gap-2"><span className="rounded-md bg-violet-500/10 px-3 py-2 text-xs font-bold"><FileText className="mr-2 inline" size={14}/>{subject.language === "javascript" ? "solution.js" : subject.language === "go" ? "main.go" : subject.language === "rust" ? "main.rs" : subject.language === "shell" ? "solution.sh" : "main.c"}</span><X size={14}/><Plus size={15}/></div><div className="flex items-center gap-2"><Moon size={16}/><button className="rounded-lg border border-white/15 px-3 py-2 text-xs">{subject.language.toUpperCase()} <ChevronDown className="ml-2 inline" size={13}/></button><button onClick={runCode} disabled={running} className="rounded-lg bg-violet-bright px-5 py-2 text-xs font-bold"><Play className="mr-2 inline" size={13} fill="currentColor"/>{running ? "Running..." : "Run"}</button></div></div>
-          <div className="relative h-[280px] overflow-hidden bg-[#0a0d15]"><div className="absolute inset-y-0 left-0 w-11 border-r border-white/5 bg-white/[.02] p-4 pr-3 text-right font-mono text-[13px] leading-6 text-slate-600">{code.split("\n").map((_, i) => <div key={i}>{i + 1}</div>)}</div><HighlightedCode code={code}/><textarea value={code} onChange={e => {setCode(e.target.value); localStorage.setItem(`gauntlex-code-${subject.slug}`, e.target.value);}} spellCheck={false} aria-label="Code editor" className="absolute inset-0 h-full w-full resize-none bg-transparent p-4 pl-14 font-mono text-[13px] leading-6 text-transparent caret-white outline-none selection:bg-violet-500/40" /></div>
+        <div className="h-[360px] overflow-hidden bg-[#0a0d15]"><Editor path={`${subject.slug}.${subject.language === "javascript" ? "js" : subject.language === "shell" ? "sh" : subject.language === "go" ? "go" : subject.language === "rust" ? "rs" : "c"}`} language={subject.language === "general" ? "c" : subject.language === "web" ? "javascript" : subject.language} value={code} onChange={value => {const next=value||"";setCode(next);localStorage.setItem(`gauntlex-code-${subject.slug}`,next);}} theme="vs-dark" options={{automaticLayout:true,fontFamily:"JetBrains Mono, monospace",fontSize:13,lineHeight:22,minimap:{enabled:false},bracketPairColorization:{enabled:true},tabSize:4,insertSpaces:true,scrollBeyondLastLine:false,padding:{top:14,bottom:14}}}/></div>
         </section>
 
         <section className="mt-3 overflow-hidden rounded-xl border border-white/15 bg-[#050811]"><div className="flex items-center justify-between border-b border-white/10 px-3"><div className="flex"><button className="border-b-2 border-violet-400 px-4 py-3 text-xs font-bold text-white">Terminal</button><button className="px-4 py-3 text-xs text-slate-500">Output</button></div><div className="flex gap-4"><Settings size={16}/><button onClick={() => setTerminal([])} className="flex items-center gap-2 text-xs"><Trash2 size={14}/>Clear</button></div></div><div className="h-40 overflow-y-auto p-4 font-mono text-xs leading-6">{terminal.map((line, i) => <div key={i} className={line.includes("success") || (expected && line.includes(expected)) || line.includes("exit code 0") ? "text-lime" : "text-slate-300"}>{line}</div>)}</div></section>

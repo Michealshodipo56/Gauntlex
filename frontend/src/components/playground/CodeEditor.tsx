@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Plus, X, Sun, Moon, Maximize2, Minimize2, FileCode } from "lucide-react";
+import Editor from "@monaco-editor/react";
 import {
   SiPython,
   SiJavascript,
@@ -135,8 +136,6 @@ export function CodeEditor({
     }
   };
 
-  const lines = activeFile ? activeFile.code.split("\n") : [];
-
   return (
     <div
       className={`relative w-full overflow-hidden rounded-t-2xl border transition-colors flex flex-col ${
@@ -266,35 +265,15 @@ export function CodeEditor({
       </div>
 
       {/* Editor Body Area */}
-      <div className={`relative flex-1 overflow-y-auto font-mono text-[13px] leading-relaxed flex ${
-        isFullscreen ? "min-h-[300px]" : "min-h-[300px] max-h-[460px]"
-      }`}>
-        {/* Line Numbers Column */}
-        <div
-          className={`shrink-0 select-none border-r py-3 px-3 text-right text-xs font-mono min-w-[40px] ${
-            isDarkTheme
-              ? "border-white/5 bg-[#0D0E17] text-slate-600"
-              : "border-slate-200 bg-slate-100 text-slate-400"
-          }`}
-        >
-          {lines.map((_, i) => (
-            <div key={i} className="h-6 leading-6">
-              {i + 1}
-            </div>
-          ))}
-        </div>
-
-        {/* Editable Code Text Area */}
-        <div className="relative flex-1 py-3 px-4">
-          <textarea
-            value={activeFile ? activeFile.code : ""}
-            onChange={(e) => activeFile && onCodeChange(activeFile.id, e.target.value)}
-            spellCheck={false}
-            className={`w-full h-full min-h-[280px] bg-transparent font-mono text-[13px] leading-6 outline-none resize-none ${
-              isDarkTheme ? "text-slate-100 placeholder:text-slate-600" : "text-slate-900 placeholder:text-slate-400"
-            }`}
-          />
-        </div>
+      <div className={isFullscreen ? "min-h-[300px] flex-1" : "h-[430px]"}>
+        <Editor
+          path={activeFile?.name}
+          language={activeFile?.language === "shell" ? "shell" : activeFile?.language}
+          value={activeFile?.code || ""}
+          onChange={value => activeFile && onCodeChange(activeFile.id, value || "")}
+          theme={isDarkTheme ? "vs-dark" : "light"}
+          options={{ automaticLayout:true, fontFamily:"JetBrains Mono, monospace", fontSize:13, lineHeight:22, minimap:{enabled:false}, bracketPairColorization:{enabled:true}, tabSize:2, insertSpaces:true, wordWrap:"on", scrollBeyondLastLine:false, padding:{top:14,bottom:14} }}
+        />
       </div>
     </div>
   );
