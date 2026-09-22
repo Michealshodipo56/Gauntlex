@@ -136,6 +136,12 @@ ALTER TABLE execution_runs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE audit_sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_preferences ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS notes_owner ON notes;
+DROP POLICY IF EXISTS notifications_owner ON notifications;
+DROP POLICY IF EXISTS submissions_owner ON submissions;
+DROP POLICY IF EXISTS execution_runs_owner ON execution_runs;
+DROP POLICY IF EXISTS audit_sessions_owner ON audit_sessions;
+DROP POLICY IF EXISTS preferences_owner ON user_preferences;
 CREATE POLICY notes_owner ON notes USING (user_id = current_setting('app.user_id', true)) WITH CHECK (user_id = current_setting('app.user_id', true));
 CREATE POLICY notifications_owner ON notifications USING (user_id = current_setting('app.user_id', true)) WITH CHECK (user_id = current_setting('app.user_id', true));
 CREATE POLICY submissions_owner ON submissions USING (user_id = current_setting('app.user_id', true)) WITH CHECK (user_id = current_setting('app.user_id', true));

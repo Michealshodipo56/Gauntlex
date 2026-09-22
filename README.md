@@ -27,16 +27,16 @@ sandbox/    Standalone Dockerfiles for the per-language sandbox execution
 
 ### 1. Database
 
-Run the migration in `backend/migrations/0001_init.sql` against your Neon
-database, e.g.:
+Migrations run automatically when the backend starts. To apply them manually:
 
 ```bash
-psql "$DATABASE_URL" -f backend/migrations/0001_init.sql
+for migration in backend/migrations/*.sql; do psql "$DATABASE_URL" -f "$migration"; done
 ```
 
-There's no curriculum data seeded yet — loading `01-CURRICULUM-MAP.md`'s
-proposed arrangement into `tracks`/`phases`/`subjects` rows is a follow-up
-content task, not part of this scaffold.
+`0004_curriculum_seed.sql` is generated from the checked-in `01/subjects`
+tree and seeds the production curriculum and its sequential prerequisites.
+Regenerate it after curriculum changes with
+`node scripts/generate_curriculum_seed.mjs`.
 
 ### 2. Backend
 
@@ -82,19 +82,15 @@ the backend's `/api/me/current-subject` (Clerk JWT verified server-side).
 half of the app independently, path-scoped so a backend-only change doesn't
 trigger a frontend build and vice versa.
 
-## What's scaffolded vs. what's not
+## Production services
 
-This is the stack setup, not the product build. Wired up and working:
+The frontend uses Clerk sessions and the authenticated Go API. Profiles,
+preferences, notes, notifications, progress, XP, shares, execution history,
+and curriculum state are persisted in Postgres. AI Guide and Auditor calls
+use the configured provider.
 
-- Frontend boots, routes, and gates `/dashboard` behind Clerk auth.
-- Backend boots, verifies Clerk session JWTs, connects to Postgres, and
-  serves one real endpoint (`/api/me/current-subject`) that seeds a new
-  user's progress and returns their current subject.
-- The AI client abstraction (`backend/internal/ai`) and Docker sandbox
-  runner (`backend/internal/sandbox`) are implemented and buildable, but not
-  yet wired into any HTTP route — there's no Guide chat endpoint, no
-  submission endpoint, and no Auditor endpoint yet. That's the next layer of
-  actual feature work, not stack setup.
-- No curriculum data is loaded into the database yet.
-- No UI styling — plain unstyled markup throughout, intentionally, pending
-  the UI style guide.
+Local execution uses the Docker sandbox images in `sandbox/images`. Hosted
+platforms without a Docker daemon must configure `EXECUTION_SERVICE_URL` and
+`EXECUTION_SERVICE_TOKEN` for a compatible isolated worker. Formal curriculum
+submission requires that worker to receive the server-owned test bundle; the
+browser never supplies hidden tests.

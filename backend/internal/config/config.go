@@ -15,6 +15,7 @@ type Config struct {
 	FrontendOrigin        string
 	ExecutionServiceURL   string
 	ExecutionServiceToken string
+	MigrationsPath        string
 }
 
 func Load() (*Config, error) {
@@ -28,6 +29,7 @@ func Load() (*Config, error) {
 		FrontendOrigin:        getEnv("FRONTEND_ORIGIN", "http://localhost:5173"),
 		ExecutionServiceURL:   os.Getenv("EXECUTION_SERVICE_URL"),
 		ExecutionServiceToken: os.Getenv("EXECUTION_SERVICE_TOKEN"),
+		MigrationsPath:        getEnv("MIGRATIONS_PATH", "migrations"),
 	}
 
 	if cfg.DatabaseURL == "" {

@@ -36,6 +36,9 @@ func main() {
 	if err := st.EnsurePlatformStateSchema(ctx); err != nil {
 		log.Fatalf("platform state schema error: %v", err)
 	}
+	if err := st.ApplyMigrations(ctx, cfg.MigrationsPath); err != nil {
+		log.Fatalf("database migration error: %v", err)
+	}
 
 	aiClient, err := ai.New(cfg.AIProvider, cfg.AnthropicAPIKey, cfg.OpenAIAPIKey)
 	if err != nil {
