@@ -10,6 +10,7 @@ import { Logo } from "../components/landing/Logo";
 import { addCodingSeconds, curriculum, getSubject, loadSubjectDetails, markAttempt, markAuditPassed, readProgress, subjectStatus } from "../lib/curriculum";
 import { useApi } from "../lib/useApi";
 import Editor from "@monaco-editor/react";
+import { useCurriculumProgress } from "../lib/useCurriculumProgress";
 
 const C_STARTER = `#include <unistd.h>
 
@@ -39,6 +40,7 @@ function Confetti() {
 
 export function TaskWorkspace() {
   const api = useApi();
+  const authoritativeProgress = useCurriculumProgress();
   const { taskSlug } = useParams();
   const subject = getSubject(taskSlug);
   const subjectIndex = curriculum.findIndex(item => item.slug === subject.slug);
@@ -110,8 +112,9 @@ export function TaskWorkspace() {
     };
   }, []);
 
-  const executionLanguage = (["go","javascript","rust","shell"] as const).find(language => language === subject.language);
-  const sourceName = subject.language === "go" ? "main.go" : subject.language === "javascript" ? "main.js" : subject.language === "rust" ? "main.rs" : "main.sh";
+  const normalizedLanguage = subject.language === "general" ? "c" : subject.language;
+  const executionLanguage = (["c","go","javascript","rust","shell"] as const).find(language => language === normalizedLanguage);
+  const sourceName = normalizedLanguage === "go" ? "main.go" : normalizedLanguage === "javascript" ? "main.js" : normalizedLanguage === "rust" ? "main.rs" : normalizedLanguage === "c" ? "main.c" : "main.sh";
   const runCode = async () => {
     if (!executionLanguage) { setTerminal([`Secure execution for ${subject.language.toUpperCase()} is not configured on this deployment.`]); setSubmitError("This language needs a configured sandbox image before code can run."); return false; }
     setRunning(true);setSubmitError("");setTerminal(["gauntlex@workspace$ running in isolated sandbox…"]);
@@ -147,6 +150,8 @@ export function TaskWorkspace() {
       setAuditFeedback("The auditor is temporarily unavailable. Your answers have been kept; please try again.");
     } finally { setAuditChecking(false); }
   };
+
+  if (subjectStatus(subject,authoritativeProgress) === "locked") return <div className="grid min-h-screen place-items-center bg-[#080a12] p-6 text-center text-white"><div className="max-w-md"><div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-white/10"><Circle/></div><h1 className="mt-5 text-2xl font-black">This task is still locked</h1><p className="mt-3 text-sm leading-6 text-slate-400">Complete and pass the audit for the current task before opening this one.</p><Link to="/curriculum" className="mt-6 inline-flex rounded-xl bg-lime px-5 py-3 text-sm font-bold text-slate-950">Return to curriculum</Link></div></div>;
 
   return <div className="min-h-screen bg-[#080a12] text-slate-200 font-sans">
     <header className="sticky top-0 z-40 flex h-[58px] items-center border-b border-white/10 bg-[#0b0d16]/95 px-4 backdrop-blur-xl lg:px-8">

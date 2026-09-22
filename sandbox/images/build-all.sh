@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-for lang in go javascript rust shell; do
+for lang in c go javascript rust shell; do
   echo "Building gauntlex-sandbox-${lang}:latest ..."
   docker build -t "gauntlex-sandbox-${lang}:latest" "./${lang}"
 done

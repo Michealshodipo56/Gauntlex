@@ -20,6 +20,7 @@ var languageImages = map[Language]imageConfig{
 	LanguageJavaScript: {image: "gauntlex-sandbox-javascript:latest", runCmd: []string{"node", "main.js"}, testCmd: []string{"npm", "test", "--silent"}},
 	LanguageRust:       {image: "gauntlex-sandbox-rust:latest", runCmd: []string{"sh", "-lc", "rustc main.rs -o /tmp/gauntlex-app && /tmp/gauntlex-app"}, testCmd: []string{"cargo", "test"}},
 	LanguageShell:      {image: "gauntlex-sandbox-shell:latest", runCmd: []string{"sh", "main.sh"}, testCmd: []string{"./run_tests.sh"}},
+	LanguageC:          {image: "gauntlex-sandbox-c:latest", runCmd: []string{"sh", "-lc", "gcc -Wall -Wextra -Werror main.c -o /tmp/gauntlex-app && /tmp/gauntlex-app"}, testCmd: []string{"sh", "run_tests.sh"}},
 }
 
 func configFor(lang Language) (imageConfig, error) {

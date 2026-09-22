@@ -52,8 +52,9 @@ export function detectLanguageFromExtension(filename: string): string {
       return "rust";
     case "cpp":
     case "cc":
-    case "c":
       return "cpp";
+    case "c":
+      return "c";
     case "html":
     case "htm":
       return "html";
@@ -77,6 +78,7 @@ export function getLanguageIcon(language: string) {
     case "rust":
       return <SiRust size={14} color="#CE422B" />;
     case "cpp":
+    case "c":
       return <SiCplusplus size={14} color="#00599C" />;
     case "html":
       return <SiHtml5 size={14} color="#E34F26" />;

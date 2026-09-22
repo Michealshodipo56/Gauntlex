@@ -53,6 +53,7 @@ func (s *Server) routes() {
 	s.router.Route("/api", func(r chi.Router) {
 		r.Use(requireAuth)
 		r.Get("/me/current-subject", s.handleCurrentSubject)
+		r.Get("/me/progress", s.handleProgress)
 		r.Post("/guide", s.handleGuide)
 		r.Post("/audit", s.handleAudit)
 		r.Get("/me/platform-state", s.handleGetPlatformState)
@@ -73,6 +74,20 @@ func (s *Server) routes() {
 		r.Post("/execute", s.handleExecute)
 		r.Post("/shares", s.handleCreateShare)
 	})
+}
+
+func (s *Server) handleProgress(w http.ResponseWriter, r *http.Request) {
+	userID, ok := userIDFromContext(r.Context())
+	if !ok {
+		http.Error(w, "missing user", http.StatusUnauthorized)
+		return
+	}
+	progress, err := s.store.ProgressForUser(r.Context(), userID)
+	if err != nil {
+		http.Error(w, "failed to load progress: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+	writeJSON(w, http.StatusOK, progress)
 }
 
 func (s *Server) handleGetPlatformState(w http.ResponseWriter, r *http.Request) {

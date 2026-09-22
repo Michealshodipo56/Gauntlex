@@ -1,0 +1,49 @@
+package sandbox
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"strings"
+)
+
+// RemoteRunner delegates execution to a separately isolated worker service.
+// This is the production path for hosts such as Render that do not expose a
+// Docker daemon to application containers.
+type RemoteRunner struct {
+	URL, Token string
+	Client     *http.Client
+}
+
+func NewRemoteRunner(url, token string) *RemoteRunner {
+	return &RemoteRunner{URL: strings.TrimRight(url, "/"), Token: token, Client: http.DefaultClient}
+}
+func (r *RemoteRunner) Run(ctx context.Context, input SubmitRequest) (*Result, error) {
+	body, err := json.Marshal(input)
+	if err != nil {
+		return nil, err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, r.URL+"/execute", bytes.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	if r.Token != "" {
+		req.Header.Set("Authorization", "Bearer "+r.Token)
+	}
+	response, err := r.Client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("execution worker: %w", err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("execution worker returned %s", response.Status)
+	}
+	var result Result
+	if err = json.NewDecoder(response.Body).Decode(&result); err != nil {
+		return nil, fmt.Errorf("decode execution result: %w", err)
+	}
+	return &result, nil
+}

@@ -4,11 +4,60 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 )
 
 var ErrNoCurrentSubject = errors.New("user has no unlocked subject (progress not initialized)")
+
+type ProgressSnapshot struct {
+	Completed     []string          `json:"completed"`
+	Submitted     []string          `json:"submitted"`
+	AuditPassed   []string          `json:"auditPassed"`
+	Attempts      map[string]int    `json:"attempts"`
+	CompletedAt   map[string]string `json:"completedAt"`
+	CodingSeconds int               `json:"codingSeconds"`
+	UpdatedAt     time.Time         `json:"updatedAt"`
+}
+
+func (s *Store) ProgressForUser(ctx context.Context, userID string) (*ProgressSnapshot, error) {
+	if err := s.EnsureUserInitialized(ctx, userID); err != nil {
+		return nil, err
+	}
+	snapshot := &ProgressSnapshot{Completed: []string{}, Submitted: []string{}, AuditPassed: []string{}, Attempts: map[string]int{}, CompletedAt: map[string]string{}, UpdatedAt: time.Unix(0, 0)}
+	rows, err := s.pool.Query(ctx, `SELECT sub.slug,up.status,up.attempts,up.updated_at FROM user_progress up JOIN subjects sub ON sub.id=up.subject_id WHERE up.user_id=$1`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var slug string
+		var status ProgressStatus
+		var attempts int
+		var updated time.Time
+		if err := rows.Scan(&slug, &status, &attempts, &updated); err != nil {
+			return nil, err
+		}
+		snapshot.Attempts[slug] = attempts
+		if updated.After(snapshot.UpdatedAt) {
+			snapshot.UpdatedAt = updated
+		}
+		switch status {
+		case StatusCompleted:
+			snapshot.Completed = append(snapshot.Completed, slug)
+			snapshot.AuditPassed = append(snapshot.AuditPassed, slug)
+			snapshot.CompletedAt[slug] = updated.Format(time.RFC3339)
+		case StatusSubmitted, StatusAuditing:
+			snapshot.Submitted = append(snapshot.Submitted, slug)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	_ = s.pool.QueryRow(ctx, `SELECT COALESCE(sum(duration_ms),0)/1000 FROM execution_runs WHERE user_id=$1`, userID).Scan(&snapshot.CodingSeconds)
+	return snapshot, nil
+}
 
 // CurrentSubjectForUser returns the subject the user is currently unlocked
 // on, i.e. the lowest order_index subject across all tracks/phases whose

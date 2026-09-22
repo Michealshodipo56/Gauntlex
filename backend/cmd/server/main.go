@@ -42,7 +42,11 @@ func main() {
 		log.Fatalf("ai client error: %v", err)
 	}
 
-	srv := httpserver.New(st, aiClient, sandbox.NewDockerRunner(), cfg.FrontendOrigin)
+	var runner sandbox.Runner = sandbox.NewDockerRunner()
+	if cfg.ExecutionServiceURL != "" {
+		runner = sandbox.NewRemoteRunner(cfg.ExecutionServiceURL, cfg.ExecutionServiceToken)
+	}
+	srv := httpserver.New(st, aiClient, runner, cfg.FrontendOrigin)
 
 	log.Printf("gauntlex backend listening on :%s (ai provider: %s)", cfg.Port, cfg.AIProvider)
 	if err := http.ListenAndServe(":"+cfg.Port, srv); err != nil {

@@ -17,6 +17,7 @@ const (
 	LanguageJavaScript Language = "javascript"
 	LanguageRust       Language = "rust"
 	LanguageShell      Language = "shell"
+	LanguageC          Language = "c"
 )
 
 type SubmitRequest struct {

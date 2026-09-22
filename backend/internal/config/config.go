@@ -6,24 +6,28 @@ import (
 )
 
 type Config struct {
-	Port             string
-	DatabaseURL      string
-	ClerkSecretKey   string
-	AIProvider       string // "anthropic" | "openai"
-	AnthropicAPIKey  string
-	OpenAIAPIKey     string
-	FrontendOrigin   string
+	Port                  string
+	DatabaseURL           string
+	ClerkSecretKey        string
+	AIProvider            string // "anthropic" | "openai"
+	AnthropicAPIKey       string
+	OpenAIAPIKey          string
+	FrontendOrigin        string
+	ExecutionServiceURL   string
+	ExecutionServiceToken string
 }
 
 func Load() (*Config, error) {
 	cfg := &Config{
-		Port:            getEnv("PORT", "8080"),
-		DatabaseURL:     os.Getenv("DATABASE_URL"),
-		ClerkSecretKey:  os.Getenv("CLERK_SECRET_KEY"),
-		AIProvider:      getEnv("AI_PROVIDER", "anthropic"),
-		AnthropicAPIKey: os.Getenv("ANTHROPIC_API_KEY"),
-		OpenAIAPIKey:    os.Getenv("OPENAI_API_KEY"),
-		FrontendOrigin:  getEnv("FRONTEND_ORIGIN", "http://localhost:5173"),
+		Port:                  getEnv("PORT", "8080"),
+		DatabaseURL:           os.Getenv("DATABASE_URL"),
+		ClerkSecretKey:        os.Getenv("CLERK_SECRET_KEY"),
+		AIProvider:            getEnv("AI_PROVIDER", "anthropic"),
+		AnthropicAPIKey:       os.Getenv("ANTHROPIC_API_KEY"),
+		OpenAIAPIKey:          os.Getenv("OPENAI_API_KEY"),
+		FrontendOrigin:        getEnv("FRONTEND_ORIGIN", "http://localhost:5173"),
+		ExecutionServiceURL:   os.Getenv("EXECUTION_SERVICE_URL"),
+		ExecutionServiceToken: os.Getenv("EXECUTION_SERVICE_TOKEN"),
 	}
 
 	if cfg.DatabaseURL == "" {

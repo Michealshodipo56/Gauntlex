@@ -1,31 +1,11 @@
 import { useEffect, useState } from "react";
-import { readProgress, writeProgress, type SavedProgress } from "./curriculum";
+import { readProgress, type SavedProgress } from "./curriculum";
 import { useApi } from "./useApi";
 
-export function useCurriculumProgress() {
-  const api = useApi();
-  const [progress, setProgress] = useState(readProgress);
-  useEffect(() => {
-    let hydrated = false;
-    api<{state?: Partial<SavedProgress>}>("/api/me/platform-state").then(({state}) => {
-      if (state?.updatedAt) {
-        const local = readProgress();
-        if (new Date(state.updatedAt).getTime() > new Date(local.updatedAt).getTime()) {
-          writeProgress({ ...local, ...state } as SavedProgress);
-        }
-      }
-    }).catch(() => undefined).finally(() => { hydrated = true; });
-    const refresh = () => {
-      const next = readProgress();
-      setProgress(next);
-      if (hydrated) void api("/api/me/platform-state", { method: "PUT", body: JSON.stringify({state: next}) }).catch(() => undefined);
-    };
-    window.addEventListener("gauntlex-progress", refresh);
-    window.addEventListener("storage", refresh);
-    return () => {
-      window.removeEventListener("gauntlex-progress", refresh);
-      window.removeEventListener("storage", refresh);
-    };
-  }, [api]);
+const emptyProgress=():SavedProgress=>({completed:[],submitted:[],attempts:{},auditPassed:[],completedAt:{},codingSeconds:0,updatedAt:new Date(0).toISOString()});
+
+export function useCurriculumProgress(){
+  const api=useApi();const [progress,setProgress]=useState<SavedProgress>(emptyProgress);
+  useEffect(()=>{let mounted=true;const refresh=()=>api<Partial<SavedProgress>>("/api/me/progress").then(state=>{if(mounted)setProgress({...emptyProgress(),...state,completed:state.completed||[],submitted:state.submitted||[],attempts:state.attempts||{},auditPassed:state.auditPassed||[],completedAt:state.completedAt||{}});}).catch(()=>{if(mounted)setProgress(readProgress());});void refresh();window.addEventListener("gauntlex-progress",refresh);return()=>{mounted=false;window.removeEventListener("gauntlex-progress",refresh);};},[api]);
   return progress;
 }

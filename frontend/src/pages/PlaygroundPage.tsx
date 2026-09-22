@@ -31,6 +31,7 @@ const LANGUAGE_OPTIONS = [
   { name: "Go", ext: "go", lang: "go" },
   { name: "Rust", ext: "rs", lang: "rust" },
   { name: "Shell", ext: "sh", lang: "shell" },
+  { name: "C", ext: "c", lang: "c" },
 ];
 
 export function PlaygroundPage() {
