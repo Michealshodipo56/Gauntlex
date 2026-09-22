@@ -53,6 +53,17 @@ func (s *Server) routes() {
 		r.Post("/audit", s.handleAudit)
 		r.Get("/me/platform-state", s.handleGetPlatformState)
 		r.Put("/me/platform-state", s.handleSavePlatformState)
+		r.Get("/me/profile", s.handleProfile)
+		r.Put("/me/profile", s.handleSaveProfile)
+		r.Get("/me/preferences", s.handlePreferences)
+		r.Put("/me/preferences", s.handleSavePreferences)
+		r.Get("/notes", s.handleNotes)
+		r.Post("/notes", s.handleSaveNote)
+		r.Delete("/notes/{noteID}", s.handleDeleteNote)
+		r.Get("/notifications", s.handleNotifications)
+		r.Put("/notifications/read-all", s.handleReadAllNotifications)
+		r.Put("/notifications/{notificationID}/read", s.handleReadNotification)
+		r.Get("/community/leaderboard", s.handleLeaderboard)
 	})
 }
 
