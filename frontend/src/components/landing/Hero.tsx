@@ -23,8 +23,7 @@ export function Hero() {
           <motion.div variants={fadeUp} transition={{ duration: 0.6 }} className="mb-4 inline-block select-none">
             <div className="relative inline-flex items-center pl-3.5 pr-4 pb-2.5 pt-0.5">
               <span
-                className="text-[13px] sm:text-[14px] font-bold tracking-[0.06em] text-gray-950 uppercase select-text"
-                style={{ fontFamily: "'Comic Sans MS', 'Comic Neue', 'Chalkboard SE', cursive, sans-serif" }}
+                className="font-hand text-[17px] font-bold leading-none tracking-[0.025em] text-gray-950 uppercase select-text sm:text-[18px]"
               >
                 PROJECT-BASED LEARNING
               </span>
