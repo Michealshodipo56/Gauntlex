@@ -1,10 +1,13 @@
 package httpserver
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"strconv"
+	"time"
 
+	"github.com/Michealshodipo56/gauntlex/backend/internal/sandbox"
 	"github.com/Michealshodipo56/gauntlex/backend/internal/store"
 	"github.com/go-chi/chi/v5"
 )
@@ -45,6 +48,18 @@ func (s *Server) handleSaveProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, 200, p)
+}
+
+func (s *Server) handleDeleteMe(w http.ResponseWriter, r *http.Request) {
+	id, ok := requestUserID(w, r)
+	if !ok {
+		return
+	}
+	if err := s.store.DeleteUserData(r.Context(), id); err != nil {
+		http.Error(w, "failed to delete account data", 500)
+		return
+	}
+	w.WriteHeader(204)
 }
 
 func (s *Server) handlePreferences(w http.ResponseWriter, r *http.Request) {
@@ -169,4 +184,88 @@ func (s *Server) handleLeaderboard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, 200, map[string]any{"learners": items, "rank": rank})
+}
+
+func (s *Server) handleSpecialEvent(w http.ResponseWriter, r *http.Request) {
+	event, err := s.store.ActiveSpecialEvent(r.Context())
+	if err != nil {
+		http.Error(w, "failed to load special event", 500)
+		return
+	}
+	writeJSON(w, 200, map[string]any{"event": event})
+}
+
+type executeRequest struct {
+	Language sandbox.Language  `json:"language"`
+	Files    map[string]string `json:"files"`
+}
+
+func (s *Server) handleExecute(w http.ResponseWriter, r *http.Request) {
+	userID, ok := requestUserID(w, r)
+	if !ok {
+		return
+	}
+	var input executeRequest
+	if json.NewDecoder(r.Body).Decode(&input) != nil || len(input.Files) == 0 {
+		http.Error(w, "language and files are required", 400)
+		return
+	}
+	total := 0
+	for name, content := range input.Files {
+		if name == "" || len(name) > 120 || len(content) > 100000 {
+			http.Error(w, "invalid source file", 400)
+			return
+		}
+		total += len(content)
+	}
+	if total > 200000 {
+		http.Error(w, "source is too large", 400)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+	defer cancel()
+	result, err := s.runner.Run(ctx, sandbox.SubmitRequest{Language: input.Language, Mode: "run", Files: input.Files})
+	if err != nil {
+		http.Error(w, "execution service unavailable: "+err.Error(), 502)
+		return
+	}
+	encoded, _ := json.Marshal(input.Files)
+	if err := s.store.RecordExecution(r.Context(), userID, string(input.Language), encoded, result.Stdout, result.Stderr, result.ExitCode, result.TimedOut, result.DurationMS); err != nil {
+		http.Error(w, "failed to record execution", 500)
+		return
+	}
+	writeJSON(w, 200, result)
+}
+
+func (s *Server) handleCreateShare(w http.ResponseWriter, r *http.Request) {
+	userID, ok := requestUserID(w, r)
+	if !ok {
+		return
+	}
+	var input struct {
+		Language string `json:"language"`
+		Code     string `json:"code"`
+	}
+	if json.NewDecoder(r.Body).Decode(&input) != nil || input.Language == "" || input.Code == "" || len(input.Code) > 100000 {
+		http.Error(w, "valid language and code are required", 400)
+		return
+	}
+	share, err := s.store.CreatePlaygroundShare(r.Context(), userID, input.Language, input.Code)
+	if err != nil {
+		http.Error(w, "failed to create share", 500)
+		return
+	}
+	writeJSON(w, 201, share)
+}
+func (s *Server) handleGetShare(w http.ResponseWriter, r *http.Request) {
+	share, err := s.store.PlaygroundShare(r.Context(), chi.URLParam(r, "shareID"))
+	if err != nil {
+		http.Error(w, "failed to load share", 500)
+		return
+	}
+	if share == nil {
+		http.Error(w, "share not found or expired", 404)
+		return
+	}
+	writeJSON(w, 200, share)
 }

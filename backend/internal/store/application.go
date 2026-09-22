@@ -53,8 +53,18 @@ type Notification struct {
 }
 
 func (s *Store) EnsureProfile(ctx context.Context, userID string) error {
-	_, err := s.pool.Exec(ctx, `INSERT INTO profiles(user_id) VALUES($1) ON CONFLICT(user_id) DO NOTHING`, userID)
-	return err
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if _, err = tx.Exec(ctx, `INSERT INTO profiles(user_id) VALUES($1) ON CONFLICT(user_id) DO NOTHING`, userID); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(ctx, `INSERT INTO notifications(user_id,category,title,message,href,event_key) VALUES($1,'system','Welcome to Gauntlex','Your account is ready. Start with the first available curriculum task.','/curriculum','welcome') ON CONFLICT(user_id,event_key) DO NOTHING`, userID); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }
 
 func (s *Store) Profile(ctx context.Context, userID string) (*Profile, error) {
@@ -71,6 +81,20 @@ func (s *Store) SaveProfile(ctx context.Context, p Profile) error {
 	_, err := s.pool.Exec(ctx, `INSERT INTO profiles(user_id,username,display_name,email,avatar_url,bio,public_profile,show_progress,updated_at)
 	VALUES($1,NULLIF($2,''),$3,$4,$5,$6,$7,$8,now()) ON CONFLICT(user_id) DO UPDATE SET username=EXCLUDED.username,display_name=EXCLUDED.display_name,email=EXCLUDED.email,avatar_url=EXCLUDED.avatar_url,bio=EXCLUDED.bio,public_profile=EXCLUDED.public_profile,show_progress=EXCLUDED.show_progress,updated_at=now()`, p.UserID, p.Username, p.DisplayName, p.Email, p.AvatarURL, p.Bio, p.PublicProfile, p.ShowProgress)
 	return err
+}
+
+func (s *Store) DeleteUserData(ctx context.Context, userID string) error {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	for _, query := range []string{`DELETE FROM guide_messages WHERE user_id=$1`, `DELETE FROM attempts WHERE user_id=$1`, `DELETE FROM user_progress WHERE user_id=$1`, `DELETE FROM user_platform_state WHERE user_id=$1`, `DELETE FROM profiles WHERE user_id=$1`} {
+		if _, err = tx.Exec(ctx, query, userID); err != nil {
+			return err
+		}
+	}
+	return tx.Commit(ctx)
 }
 
 func (s *Store) UserPreferences(ctx context.Context, userID string) (*Preferences, error) {
@@ -179,6 +203,58 @@ type LeaderboardEntry struct {
 	AvatarURL   string `json:"avatarUrl"`
 	XP          int    `json:"xp"`
 	Completed   int    `json:"completed"`
+}
+
+type SpecialEvent struct {
+	ID          string     `json:"id"`
+	Title       string     `json:"title"`
+	Description string     `json:"description"`
+	Difficulty  string     `json:"difficulty"`
+	RewardXP    int        `json:"rewardXp"`
+	StartsAt    time.Time  `json:"startsAt"`
+	EndsAt      *time.Time `json:"endsAt,omitempty"`
+}
+
+func (s *Store) ActiveSpecialEvent(ctx context.Context) (*SpecialEvent, error) {
+	var e SpecialEvent
+	err := s.pool.QueryRow(ctx, `SELECT id,title,description,difficulty,reward_xp,starts_at,ends_at FROM special_events WHERE published=true AND starts_at<=now() AND (ends_at IS NULL OR ends_at>now()) ORDER BY starts_at DESC LIMIT 1`).Scan(&e.ID, &e.Title, &e.Description, &e.Difficulty, &e.RewardXP, &e.StartsAt, &e.EndsAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	return &e, err
+}
+
+func (s *Store) RecordExecution(ctx context.Context, userID, language string, files json.RawMessage, stdout, stderr string, exitCode int, timedOut bool, durationMS int64) error {
+	if err := s.EnsureProfile(ctx, userID); err != nil {
+		return err
+	}
+	_, err := s.pool.Exec(ctx, `INSERT INTO execution_runs(user_id,language,source_files,stdout,stderr,exit_code,timed_out,duration_ms) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, userID, language, files, stdout, stderr, exitCode, timedOut, durationMS)
+	return err
+}
+
+type PlaygroundShare struct {
+	ID        string     `json:"id"`
+	Language  string     `json:"language"`
+	Code      string     `json:"code"`
+	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
+	CreatedAt time.Time  `json:"createdAt"`
+}
+
+func (s *Store) CreatePlaygroundShare(ctx context.Context, userID, language, code string) (*PlaygroundShare, error) {
+	if err := s.EnsureProfile(ctx, userID); err != nil {
+		return nil, err
+	}
+	var share PlaygroundShare
+	err := s.pool.QueryRow(ctx, `INSERT INTO playground_shares(owner_user_id,language,code,expires_at) VALUES($1,$2,$3,now()+interval '30 days') RETURNING id,language,code,expires_at,created_at`, userID, language, code).Scan(&share.ID, &share.Language, &share.Code, &share.ExpiresAt, &share.CreatedAt)
+	return &share, err
+}
+func (s *Store) PlaygroundShare(ctx context.Context, id string) (*PlaygroundShare, error) {
+	var share PlaygroundShare
+	err := s.pool.QueryRow(ctx, `SELECT id,language,code,expires_at,created_at FROM playground_shares WHERE id=$1 AND (expires_at IS NULL OR expires_at>now())`, id).Scan(&share.ID, &share.Language, &share.Code, &share.ExpiresAt, &share.CreatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	return &share, err
 }
 
 func (s *Store) Leaderboard(ctx context.Context, userID string) ([]LeaderboardEntry, int, error) {

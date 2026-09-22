@@ -8,6 +8,7 @@ import {
 import { AppShell } from "../components/platform/AppShell";
 import { calculateStreak } from "../lib/curriculum";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
+import { useApi } from "../lib/useApi";
 
 type Theme = "light" | "dark" | "system";
 type Preferences = {
@@ -32,6 +33,7 @@ export function SettingsPage() {
   const { user } = useUser();
   const { signOut, openUserProfile } = useClerk();
   const progress = useCurriculumProgress();
+  const api = useApi();
   const [prefs, setPrefs] = useState<Preferences>(loadSettings);
   const [active, setActive] = useState("profile");
   const [saved, setSaved] = useState(false);
@@ -41,13 +43,25 @@ export function SettingsPage() {
 
   useEffect(() => {
     if (!user) return;
-    setPrefs(current => ({ ...current, displayName: current.displayName || user.fullName || user.firstName || "", username: current.username || user.username || user.primaryEmailAddress?.emailAddress.split("@")[0] || "" }));
-  }, [user]);
+    Promise.all([
+      api<{displayName:string;username:string;bio:string;publicProfile:boolean;showProgress:boolean}>("/api/me/profile"),
+      api<{theme:Theme;learningNotifications:boolean;assignmentNotifications:boolean;mentionNotifications:boolean;productNotifications:boolean}>("/api/me/preferences"),
+    ]).then(([profile, preferences]) => setPrefs(current => ({ ...current,
+      displayName: profile.displayName || user.fullName || user.firstName || "",
+      username: profile.username || user.username || user.primaryEmailAddress?.emailAddress.split("@")[0] || "",
+      bio: profile.bio || current.bio, publicProfile: profile.publicProfile, showProgress: profile.showProgress,
+      theme: preferences.theme, learning: preferences.learningNotifications, assignments: preferences.assignmentNotifications,
+      mentions: preferences.mentionNotifications, updates: preferences.productNotifications,
+    }))).catch(() => setPrefs(current => ({ ...current, displayName: current.displayName || user.fullName || user.firstName || "", username: current.username || user.username || user.primaryEmailAddress?.emailAddress.split("@")[0] || "" })));
+  }, [api, user]);
 
   const set = <K extends keyof Preferences>(key: K, value: Preferences[K]) => setPrefs(valueNow => ({ ...valueNow, [key]: value }));
   const save = async () => {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(prefs));
-    document.documentElement.dataset.gauntlexTheme = prefs.theme;
+    await Promise.all([
+      api("/api/me/profile", { method: "PUT", body: JSON.stringify({ displayName: prefs.displayName, username: prefs.username, bio: prefs.bio, email: user?.primaryEmailAddress?.emailAddress || "", avatarUrl: user?.imageUrl || "", publicProfile: prefs.publicProfile, showProgress: prefs.showProgress }) }),
+      api("/api/me/preferences", { method: "PUT", body: JSON.stringify({ theme: prefs.theme, learningNotifications: prefs.learning, assignmentNotifications: prefs.assignments, mentionNotifications: prefs.mentions, productNotifications: prefs.updates, learningPreferences: {} }) }),
+    ]);
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(prefs)); document.documentElement.dataset.gauntlexTheme = prefs.theme;
     if (user && prefs.displayName.trim() && prefs.displayName.trim() !== user.fullName) {
       const parts = prefs.displayName.trim().split(/\s+/);
       await user.update({ firstName: parts[0], lastName: parts.slice(1).join(" ") || undefined }).catch(() => undefined);
@@ -62,7 +76,7 @@ export function SettingsPage() {
   const deleteAccount = async () => {
     if (!user || deleteText !== "DELETE") return;
     setDeleting(true);
-    try { await user.delete(); window.location.assign("/"); }
+    try { await api("/api/me", { method: "DELETE" }); await user.delete(); window.location.assign("/"); }
     finally { setDeleting(false); }
   };
 

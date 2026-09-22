@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"time"
 )
 
 // DockerRunner shells out to the `docker` CLI rather than linking the Docker
@@ -31,6 +32,7 @@ func NewDockerRunner() *DockerRunner {
 }
 
 func (d *DockerRunner) Run(ctx context.Context, req SubmitRequest) (*Result, error) {
+	started := time.Now()
 	cfg, err := configFor(req.Language)
 	if err != nil {
 		return nil, err
@@ -52,7 +54,14 @@ func (d *DockerRunner) Run(ctx context.Context, req SubmitRequest) (*Result, err
 		"-w", "/workspace/submission",
 		cfg.image,
 	}
-	args = append(args, cfg.testCmd...)
+	command := cfg.testCmd
+	if req.Mode == "run" {
+		command = cfg.runCmd
+	}
+	if len(command) == 0 {
+		return nil, fmt.Errorf("no %s command configured for language %q", req.Mode, req.Language)
+	}
+	args = append(args, command...)
 
 	cmd := exec.CommandContext(ctx, "docker", args...)
 	var stdout, stderr bytes.Buffer
@@ -62,8 +71,9 @@ func (d *DockerRunner) Run(ctx context.Context, req SubmitRequest) (*Result, err
 	runErr := cmd.Run()
 
 	result := &Result{
-		Stdout: stdout.String(),
-		Stderr: stderr.String(),
+		Stdout:     stdout.String(),
+		Stderr:     stderr.String(),
+		DurationMS: time.Since(started).Milliseconds(),
 	}
 
 	if errors.Is(ctx.Err(), context.DeadlineExceeded) {

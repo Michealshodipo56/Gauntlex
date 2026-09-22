@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useUser } from "@clerk/clerk-react";
 import { Sidebar } from "../components/playground/Sidebar";
 import { TopNav } from "../components/playground/TopNav";
@@ -14,28 +15,28 @@ import { ShareWidget } from "../components/playground/ShareWidget";
 import { ShareModal } from "../components/playground/ShareModal";
 import { AuthRequiredModal } from "../components/playground/AuthRequiredModal";
 import { Share2, Plus, ChevronDown } from "lucide-react";
+import { useApi } from "../lib/useApi";
 
 const INITIAL_FILES: FileTab[] = [
   {
     id: "1",
-    name: "main.py",
-    language: "python",
-    code: `# Gauntlex Playground\n# Write, run and experiment with code\n\nprint(f"Hello, {name}! 👋")\n`,
+    name: "main.js",
+    language: "javascript",
+    code: `// Gauntlex Playground\n// Write, run and experiment with code\n\nconsole.log("Hello, Gauntlex! 👋");\n`,
   },
 ];
 
 const LANGUAGE_OPTIONS = [
-  { name: "Python", ext: "py", lang: "python" },
   { name: "JavaScript", ext: "js", lang: "javascript" },
-  { name: "TypeScript", ext: "ts", lang: "typescript" },
   { name: "Go", ext: "go", lang: "go" },
   { name: "Rust", ext: "rs", lang: "rust" },
-  { name: "C++", ext: "cpp", lang: "cpp" },
-  { name: "HTML", ext: "html", lang: "html" },
+  { name: "Shell", ext: "sh", lang: "shell" },
 ];
 
 export function PlaygroundPage() {
   const { isSignedIn } = useUser();
+  const api = useApi();
+  const [searchParams] = useSearchParams();
   const isLoggedIn = Boolean(isSignedIn);
 
   const [files, setFiles] = useState<FileTab[]>(INITIAL_FILES);
@@ -58,100 +59,28 @@ export function PlaygroundPage() {
 
   const activeFile = files.find((f) => f.id === activeFileId) || files[0];
 
-  // Code Execution logic
-  const handleRunCode = () => {
-    setIsRunning(true);
-    const startTime = performance.now();
+  useEffect(()=>{const shareId=searchParams.get("share");if(!shareId)return;api<{language:string;code:string}>(`/api/shares/${shareId}`).then(share=>{const option=LANGUAGE_OPTIONS.find(item=>item.lang===share.language)||LANGUAGE_OPTIONS[0];setFiles([{id:"shared",name:`shared.${option.ext}`,language:share.language,code:share.code}]);setActiveFileId("shared");}).catch(()=>setOutput(["This shared playground is unavailable or has expired."]));},[api,searchParams]);
 
-    setTimeout(() => {
-      try {
-        const code = activeFile.code;
-        const lang = activeFile.language;
-        let logs: string[] = [];
-
-        if (lang === "python") {
-          const lines = code.split("\n");
-          let variableMap: Record<string, string> = { name: "Gauntlex" };
-
-          // Parse Python variables and print statements
-          for (const line of lines) {
-            const trimmed = line.trim();
-            if (trimmed.includes("=") && !trimmed.startsWith("#") && !trimmed.startsWith("for")) {
-              const [k, v] = trimmed.split("=").map((s) => s.trim());
-              variableMap[k] = v.replace(/["']/g, "");
-            }
-
-            if (trimmed.startsWith("print(")) {
-              let content = trimmed.slice(6, -1);
-              if (content.startsWith("f\"") || content.startsWith("f'")) {
-                content = content.slice(2, -1);
-                for (const [key, val] of Object.entries(variableMap)) {
-                  content = content.replace(new RegExp(`{\\s*${key}\\s*}`, "g"), val);
-                }
-              } else {
-                content = content.replace(/["']/g, "");
-              }
-
-              // Check if loop wrapper exists
-              if (code.includes("range(3)") || code.includes("range(")) {
-                logs = [content, content, content];
-              } else {
-                logs.push(content);
-              }
-            }
-          }
-
-          if (logs.length === 0) {
-            logs = ["Program executed cleanly with no output."];
-          }
-          setIsError(false);
-        } else if (lang === "javascript" || lang === "typescript") {
-          const capturedLogs: string[] = [];
-          const customConsole = {
-            log: (...args: any[]) => capturedLogs.push(args.join(" ")),
-            error: (...args: any[]) => capturedLogs.push(`Error: ${args.join(" ")}`),
-          };
-
-          try {
-            const runFn = new Function("console", code);
-            runFn(customConsole);
-            logs = capturedLogs.length > 0 ? capturedLogs : ["Executed successfully."];
-            setIsError(false);
-          } catch (err: any) {
-            logs = [`Uncaught SyntaxError: ${err.message}`];
-            setIsError(true);
-          }
-        } else {
-          // Go, Rust, C++, HTML mock runners
-          logs = [
-            `Executing ${activeFile.name} (${lang.toUpperCase()})...`,
-            `Hello, Gauntlex! 👏`,
-            `Build finished successfully.`,
-          ];
-          setIsError(false);
-        }
-
-        setOutput(logs);
-      } catch (err: any) {
-        setOutput([`Runtime Error: ${err.message || "Execution failed"}`]);
-        setIsError(true);
-      }
-
-      const duration = Math.round(performance.now() - startTime + Math.random() * 120 + 80);
-      setExecutionTime(duration);
-      setIsRunning(false);
-    }, 300);
+  const handleRunCode = async () => {
+    if (!isLoggedIn) { setAuthModalOpen(true); return; }
+    setIsRunning(true); setIsError(false); setOutput(["Running in an isolated container…"]);
+    try {
+      const result = await api<{stdout:string;stderr:string;exitCode:number;timedOut:boolean;durationMS:number}>("/api/execute", { method: "POST", body: JSON.stringify({ language: activeFile.language, files: Object.fromEntries(files.map(file => [file.name, file.code])) }) });
+      const lines = [result.stdout, result.stderr].filter(Boolean).join("\n").split("\n").filter(Boolean);
+      setOutput(lines.length ? lines : ["Program finished with no output."]); setIsError(result.exitCode !== 0 || result.timedOut); setExecutionTime(result.durationMS);
+    } catch (error) { setOutput([error instanceof Error ? error.message : "Execution service is unavailable."]); setIsError(true); }
+    finally { setIsRunning(false); }
   };
 
   // Tab & File actions
   const handleAddFile = () => {
     const newId = String(Date.now());
-    const ext = activeFile.language === "python" ? "py" : activeFile.language === "javascript" ? "js" : "py";
+    const ext = LANGUAGE_OPTIONS.find(option => option.lang === activeFile.language)?.ext || "txt";
     const newFile: FileTab = {
       id: newId,
       name: `file_${files.length + 1}.${ext}`,
       language: activeFile.language,
-      code: activeFile.language === "python" ? `# New Python script\nprint("Hello World!")\n` : `// New JavaScript script\nconsole.log("Hello World!");\n`,
+      code: activeFile.language === "javascript" ? `// New JavaScript file\nconsole.log("Hello World!");\n` : "",
     };
     setFiles((prev) => [...prev, newFile]);
     setActiveFileId(newId);
@@ -354,6 +283,7 @@ export function PlaygroundPage() {
         onClose={() => setShareModalOpen(false)}
         fileName={activeFile.name}
         code={activeFile.code}
+        language={activeFile.language}
       />
 
       <AuthRequiredModal

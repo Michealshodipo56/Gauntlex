@@ -12,6 +12,8 @@ import {
   Zap,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useUser } from "@clerk/clerk-react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import type { ReactNode } from "react";
 import { AppShell } from "../components/platform/AppShell";
@@ -24,6 +26,9 @@ import {
 } from "../components/landing/Doodles";
 import { calculateStreak, curriculum, formatCodingTime, subjectStatus } from "../lib/curriculum";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
+import { useApi } from "../lib/useApi";
+
+type SpecialEvent = { id:string; title:string; description:string; difficulty:string; rewardXp:number; endsAt?:string };
 
 const Card = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
   <section
@@ -102,6 +107,10 @@ function DonutProgress({ completed, total }: { completed: number; total: number 
 }
 
 export function Dashboard() {
+  const { user } = useUser();
+  const api = useApi();
+  const [specialEvent,setSpecialEvent]=useState<SpecialEvent|null>(null);
+  useEffect(()=>{api<{event:SpecialEvent|null}>("/api/special-events/active").then(data=>setSpecialEvent(data.event)).catch(()=>setSpecialEvent(null));},[api]);
   const progress = useCurriculumProgress();
   const streak = calculateStreak(progress);
   const completedPercent = curriculum.length ? progress.completed.length / curriculum.length * 100 : 0;
@@ -131,7 +140,7 @@ export function Dashboard() {
             >
               <div>
                 <h1 className="text-4xl sm:text-[38px] sm:leading-[1.05] font-black tracking-tight text-slate-900 flex items-center gap-2">
-                  <span>Welcome back, Alex!</span>
+                  <span>Welcome back, {user?.firstName || user?.username || "Learner"}!</span>
                   <LimeSparks className="w-7 h-7 shrink-0 select-none" />
                 </h1>
                 <p className="mt-2 text-base font-medium text-slate-500">
@@ -310,7 +319,7 @@ export function Dashboard() {
                 </div>
               </Card>
 
-              {/* AI Guide Card */}
+              {/* Special task / bonus event */}
               <Card className="p-6 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between">
@@ -320,9 +329,9 @@ export function Dashboard() {
                       </span>
                       <div>
                         <div className="flex items-center gap-2">
-                          <h2 className="text-base font-extrabold text-slate-900">AI Guide</h2>
+                          <h2 className="text-base font-extrabold text-slate-900">Special Task</h2>
                           <span className="rounded-md bg-[#EEE9FF] px-2 py-0.5 text-[11px] font-bold text-[#6A30FF]">
-                            Beta
+                            Bonus
                           </span>
                         </div>
                       </div>
@@ -332,38 +341,9 @@ export function Dashboard() {
                     </button>
                   </div>
 
-                  <p className="mt-3 text-xs text-slate-500 font-medium leading-relaxed">
-                    Stuck? Get hints, explanations, and guidance without spoiling the solution.
-                  </p>
-
-                  <div className="mt-4 space-y-2">
-                    <div className="flex items-center gap-2 rounded-xl bg-[#F8F7FC] p-3 text-xs font-semibold text-slate-600">
-                      <span className="grid h-5 w-5 place-items-center rounded-full bg-[#11121B] text-white text-[10px] font-bold">
-                        ?
-                      </span>
-                      <span>How can I help you today?</span>
-                    </div>
-
-                    <div className="space-y-1.5 pt-1">
-                      <button className="w-full text-left rounded-xl border border-slate-200/80 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-[#F3EFFF] hover:border-[#6A30FF]/30 transition-all">
-                        Give me a hint about {currentSubject.title}
-                      </button>
-                      <button className="w-full text-left rounded-xl border border-slate-200/80 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-[#F3EFFF] hover:border-[#6A30FF]/30 transition-all">
-                        Explain this error message
-                      </button>
-                      <button className="w-full text-left rounded-xl border border-slate-200/80 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-[#F3EFFF] hover:border-[#6A30FF]/30 transition-all">
-                        Help me understand MiniLibX
-                      </button>
-                    </div>
-                  </div>
+                  {specialEvent ? <div className="mt-4"><h3 className="font-black text-slate-900">{specialEvent.title}</h3><p className="mt-2 text-xs leading-5 text-slate-500">{specialEvent.description}</p><div className="mt-4 flex gap-2"><span className="rounded-full bg-violet-soft px-3 py-1 text-[10px] font-bold text-violet-strong">{specialEvent.difficulty}</span><span className="rounded-full bg-lime-soft px-3 py-1 text-[10px] font-bold">+{specialEvent.rewardXp} XP</span></div></div> : <div className="mt-4 rounded-2xl border border-dashed border-slate-200 bg-[#F8F7FC] p-5 text-center"><p className="text-sm font-bold text-slate-700">No active challenge</p><p className="mt-2 text-xs leading-5 text-slate-400">New optional challenges will appear here when they are published.</p></div>}
                 </div>
-
-                <div className="mt-4 flex items-center justify-between rounded-xl border border-slate-200/80 bg-[#F8F7FC] px-3.5 py-2 text-xs font-medium text-slate-400">
-                  <span>Ask a question...</span>
-                  <span className="grid h-7 w-7 place-items-center rounded-lg bg-[#6A30FF] text-white">
-                    <ChevronRight size={16} />
-                  </span>
-                </div>
+                {specialEvent && <Link to={`/special-events/${specialEvent.id}`} className="mt-4 flex items-center justify-between rounded-xl bg-violet-bright px-4 py-3 text-xs font-bold text-white">View challenge <ChevronRight size={16}/></Link>}
               </Card>
             </div>
           </div>

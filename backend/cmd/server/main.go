@@ -11,6 +11,7 @@ import (
 	"github.com/Michealshodipo56/gauntlex/backend/internal/ai"
 	"github.com/Michealshodipo56/gauntlex/backend/internal/config"
 	"github.com/Michealshodipo56/gauntlex/backend/internal/httpserver"
+	"github.com/Michealshodipo56/gauntlex/backend/internal/sandbox"
 	"github.com/Michealshodipo56/gauntlex/backend/internal/store"
 )
 
@@ -41,7 +42,7 @@ func main() {
 		log.Fatalf("ai client error: %v", err)
 	}
 
-	srv := httpserver.New(st, aiClient, cfg.FrontendOrigin)
+	srv := httpserver.New(st, aiClient, sandbox.NewDockerRunner(), cfg.FrontendOrigin)
 
 	log.Printf("gauntlex backend listening on :%s (ai provider: %s)", cfg.Port, cfg.AIProvider)
 	if err := http.ListenAndServe(":"+cfg.Port, srv); err != nil {

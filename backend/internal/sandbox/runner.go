@@ -21,6 +21,7 @@ const (
 
 type SubmitRequest struct {
 	Language Language
+	Mode     string // "run" for playground execution, "test" for formal evaluation
 	// Files maps a relative path within the submission to its contents,
 	// e.g. {"main.go": "package main\n..."}.
 	Files map[string]string
@@ -33,7 +34,8 @@ type Result struct {
 	ExitCode int
 	// TimedOut is true if the run was killed for exceeding the sandbox's
 	// time budget rather than finishing on its own.
-	TimedOut bool
+	TimedOut   bool
+	DurationMS int64
 }
 
 // Runner executes one submission and returns its outcome. The Docker-backed

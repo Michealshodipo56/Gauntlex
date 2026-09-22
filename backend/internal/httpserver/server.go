@@ -10,6 +10,7 @@ import (
 	"github.com/go-chi/cors"
 
 	"github.com/Michealshodipo56/gauntlex/backend/internal/ai"
+	"github.com/Michealshodipo56/gauntlex/backend/internal/sandbox"
 	"github.com/Michealshodipo56/gauntlex/backend/internal/store"
 )
 
@@ -17,13 +18,15 @@ type Server struct {
 	router *chi.Mux
 	store  *store.Store
 	ai     ai.Client
+	runner sandbox.Runner
 }
 
-func New(st *store.Store, aiClient ai.Client, frontendOrigin string) *Server {
+func New(st *store.Store, aiClient ai.Client, runner sandbox.Runner, frontendOrigin string) *Server {
 	s := &Server{
 		router: chi.NewRouter(),
 		store:  st,
 		ai:     aiClient,
+		runner: runner,
 	}
 
 	s.router.Use(middleware.Logger)
@@ -45,6 +48,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) routes() {
 	s.router.Get("/health", s.handleHealth)
+	s.router.Get("/api/shares/{shareID}", s.handleGetShare)
 
 	s.router.Route("/api", func(r chi.Router) {
 		r.Use(requireAuth)
@@ -55,6 +59,7 @@ func (s *Server) routes() {
 		r.Put("/me/platform-state", s.handleSavePlatformState)
 		r.Get("/me/profile", s.handleProfile)
 		r.Put("/me/profile", s.handleSaveProfile)
+		r.Delete("/me", s.handleDeleteMe)
 		r.Get("/me/preferences", s.handlePreferences)
 		r.Put("/me/preferences", s.handleSavePreferences)
 		r.Get("/notes", s.handleNotes)
@@ -64,6 +69,9 @@ func (s *Server) routes() {
 		r.Put("/notifications/read-all", s.handleReadAllNotifications)
 		r.Put("/notifications/{notificationID}/read", s.handleReadNotification)
 		r.Get("/community/leaderboard", s.handleLeaderboard)
+		r.Get("/special-events/active", s.handleSpecialEvent)
+		r.Post("/execute", s.handleExecute)
+		r.Post("/shares", s.handleCreateShare)
 	})
 }
 
