@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeft, ArrowRight, Bell, Check, ChevronDown, Circle, Clipboard,
-  FileText, Lightbulb, Menu, Moon, Play, Plus,
+  FileText, Lightbulb, Menu, Play, Plus,
   Send, Settings, Sparkles, Trash2, X,
 } from "lucide-react";
 import { Logo } from "../components/landing/Logo";
@@ -11,6 +11,7 @@ import { addCodingSeconds, curriculum, getSubject, loadSubjectDetails, markAttem
 import { useApi } from "../lib/useApi";
 import Editor from "@monaco-editor/react";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
+import { SelectMenu } from "../components/platform/SelectMenu";
 
 const C_STARTER = `#include <unistd.h>
 
@@ -20,6 +21,38 @@ int main(void)
 
     return 0;
 }`;
+
+type WorkspaceLanguage = "c" | "go" | "javascript" | "rust" | "shell";
+interface WorkspaceFile { id: string; name: string; content: string; }
+
+const LANGUAGE_OPTIONS: Array<{ value: WorkspaceLanguage; label: string; extension: string }> = [
+  { value: "c", label: "C (GCC)", extension: "c" },
+  { value: "go", label: "Go", extension: "go" },
+  { value: "javascript", label: "JavaScript", extension: "js" },
+  { value: "rust", label: "Rust", extension: "rs" },
+  { value: "shell", label: "Shell", extension: "sh" },
+];
+
+function normalizedWorkspaceLanguage(language: string): WorkspaceLanguage {
+  if (language === "go" || language === "javascript" || language === "rust" || language === "shell") return language;
+  return "c";
+}
+
+function mainFileName(language: WorkspaceLanguage) {
+  return language === "javascript" ? "main.js" : language === "go" ? "main.go" : language === "rust" ? "main.rs" : language === "shell" ? "main.sh" : "main.c";
+}
+
+function initialWorkspace(subject: ReturnType<typeof getSubject>) {
+  const language = normalizedWorkspaceLanguage(subject.language === "web" ? "javascript" : subject.language);
+  try {
+    const saved = JSON.parse(localStorage.getItem(`gauntlex-files-${subject.slug}`) || "null") as { language?: WorkspaceLanguage; files?: WorkspaceFile[]; activeFileId?: string } | null;
+    if (saved?.files?.length && LANGUAGE_OPTIONS.some(option => option.value === saved.language)) {
+      return { language: saved.language!, files: saved.files, activeFileId: saved.files.some(file => file.id === saved.activeFileId) ? saved.activeFileId! : saved.files[0].id };
+    }
+  } catch { /* fall back to the legacy single-file workspace */ }
+  const file = { id: "main", name: mainFileName(language), content: localStorage.getItem(`gauntlex-code-${subject.slug}`) || starterFor(language) };
+  return { language, files: [file], activeFileId: file.id };
+}
 
 function starterFor(language: string) {
   if (language === "javascript" || language === "web") return `// Write your solution here\n\nfunction solution() {\n  \n}\n\nconsole.log(solution());`;
@@ -59,8 +92,19 @@ export function TaskWorkspace() {
   const [mobileNav, setMobileNav] = useState(false);
   const [activeInfo, setActiveInfo] = useState("Description");
   const [rightTab, setRightTab] = useState<"guide" | "notes">("guide");
-  const [code, setCode] = useState(() => localStorage.getItem(`gauntlex-code-${subject.slug}`) || starterFor(subject.language));
+  const initialEditor = useMemo(() => initialWorkspace(subject), [subject]);
+  const [workspaceLanguage, setWorkspaceLanguage] = useState<WorkspaceLanguage>(initialEditor.language);
+  const [files, setFiles] = useState<WorkspaceFile[]>(initialEditor.files);
+  const [activeFileId, setActiveFileId] = useState(initialEditor.activeFileId);
   const [terminal, setTerminal] = useState(["Ready. Run your program to see its output."]);
+  const [programOutput, setProgramOutput] = useState<string[]>([]);
+  const [terminalTab, setTerminalTab] = useState<"terminal" | "output">("terminal");
+  const [showTerminalSettings, setShowTerminalSettings] = useState(false);
+  const [editorFontSize, setEditorFontSize] = useState(13);
+  const [wordWrap, setWordWrap] = useState(false);
+  const [showNewFile, setShowNewFile] = useState(false);
+  const [newFileName, setNewFileName] = useState("");
+  const [newFileError, setNewFileError] = useState("");
   const [running, setRunning] = useState(false);
   const [guideInput, setGuideInput] = useState("");
   const [guideMessages, setGuideMessages] = useState<string[]>([]);
@@ -75,17 +119,89 @@ export function TaskWorkspace() {
   const [auditFeedback, setAuditFeedback] = useState("");
   const [auditPassed, setAuditPassed] = useState(() => readProgress().completed.includes(subject.slug));
   const [submitError, setSubmitError] = useState("");
+  const activeFile = files.find(file => file.id === activeFileId) || files[0];
+  const code = activeFile?.content || "";
+  const auditSource = files.map(file => `// ${file.name}\n${file.content}`).join("\n\n");
+
+  const persistWorkspace = (nextFiles: WorkspaceFile[], language = workspaceLanguage, nextActiveFileId = activeFileId) => {
+    localStorage.setItem(`gauntlex-files-${subject.slug}`, JSON.stringify({ language, files: nextFiles, activeFileId: nextActiveFileId }));
+    const primary = nextFiles.find(file => file.id === "main") || nextFiles[0];
+    if (primary) localStorage.setItem(`gauntlex-code-${subject.slug}`, primary.content);
+  };
+
+  const updateActiveFile = (content: string) => {
+    const next = files.map(file => file.id === activeFileId ? { ...file, content } : file);
+    setFiles(next);
+    persistWorkspace(next);
+  };
+
+  const openNewFileDialog = () => {
+    const extension = LANGUAGE_OPTIONS.find(option => option.value === workspaceLanguage)?.extension || "txt";
+    setNewFileName(`untitled-${files.length + 1}.${extension}`);
+    setNewFileError("");
+    setShowNewFile(true);
+  };
+
+  const addFile = () => {
+    const requested = newFileName.trim();
+    if (!requested) { setNewFileError("Enter a file name to continue."); return; }
+    const extension = LANGUAGE_OPTIONS.find(option => option.value === workspaceLanguage)?.extension || "txt";
+    const sanitized = requested.replace(/[^a-zA-Z0-9._-]/g, "-");
+    const safeName = sanitized.includes(".") ? sanitized : `${sanitized}.${extension}`;
+    if (files.some(file => file.name === safeName)) {
+      setNewFileError(`A file named ${safeName} already exists.`);
+      return;
+    }
+    const initialContent = workspaceLanguage === "go" ? "package main\n" : workspaceLanguage === "shell" ? "#!/bin/sh\n" : "";
+    const newFile = { id: `${Date.now()}-${safeName}`, name: safeName, content: initialContent };
+    const next = [...files, newFile];
+    setFiles(next); setActiveFileId(newFile.id); persistWorkspace(next, workspaceLanguage, newFile.id);
+    setShowNewFile(false); setNewFileName(""); setNewFileError("");
+  };
+
+  const closeFile = (fileId: string) => {
+    if (files.length === 1) {
+      setTerminal(items => [...items, "The workspace must keep at least one source file open."]);
+      setTerminalTab("terminal");
+      return;
+    }
+    const closingIndex = files.findIndex(file => file.id === fileId);
+    const closingFile = files[closingIndex];
+    const next = files.filter(file => file.id !== fileId);
+    if (closingFile?.name === mainFileName(workspaceLanguage) && next[0]) next[0] = { ...next[0], name: mainFileName(workspaceLanguage) };
+    const nextActive = fileId === activeFileId ? next[Math.max(0, closingIndex - 1)]?.id || next[0].id : activeFileId;
+    setFiles(next); setActiveFileId(nextActive); persistWorkspace(next, workspaceLanguage, nextActive);
+  };
+
+  const changeLanguage = (language: WorkspaceLanguage) => {
+    const nextMainName = mainFileName(language);
+    const nextExtension = LANGUAGE_OPTIONS.find(option => option.value === language)?.extension || "txt";
+    const next = files.map((file, index) => {
+      if (file.id === "main" || index === 0) return { ...file, name: nextMainName };
+      return { ...file, name: `${file.name.replace(/\.[^.]+$/, "")}.${nextExtension}` };
+    });
+    setWorkspaceLanguage(language); setFiles(next); persistWorkspace(next, language);
+    setTerminal([`Language changed to ${LANGUAGE_OPTIONS.find(option => option.value === language)?.label}.`]);
+    setProgramOutput([]); setTerminalTab("terminal");
+  };
 
   useEffect(() => {
     let active = true;
     // The route reuses this workspace component; reset its task-scoped UI when the subject changes.
     setDetails({ content: "", auditContent: "" });
     void loadSubjectDetails(subject).then(value => { if (active) setDetails(value); });
-    setCode(localStorage.getItem(`gauntlex-code-${subject.slug}`) || starterFor(subject.language));
+    const workspace = initialWorkspace(subject);
+    setWorkspaceLanguage(workspace.language);
+    setFiles(workspace.files);
+    setActiveFileId(workspace.activeFileId);
     setNotes(localStorage.getItem(`gauntlex-notes-${subject.slug}`) || "");
     setSubmitted(readProgress().submitted.includes(subject.slug));
     setAuditPassed(readProgress().completed.includes(subject.slug));
     setTerminal(["Ready. Run your program to see its output."]);
+    setProgramOutput([]);
+    setTerminalTab("terminal");
+    setShowTerminalSettings(false);
+    setShowNewFile(false);
     setGuideMessages([]);
     setAuditStep(0);
     setAuditAnswers(["", "", ""]);
@@ -114,13 +230,20 @@ export function TaskWorkspace() {
     };
   }, []);
 
-  const normalizedLanguage = subject.language === "general" ? "c" : subject.language;
-  const executionLanguage = (["c","go","javascript","rust","shell"] as const).find(language => language === normalizedLanguage);
-  const sourceName = normalizedLanguage === "go" ? "main.go" : normalizedLanguage === "javascript" ? "main.js" : normalizedLanguage === "rust" ? "main.rs" : normalizedLanguage === "c" ? "main.c" : "main.sh";
+  const executionLanguage = workspaceLanguage;
+  const sourceName = files.find(file => file.id === "main")?.name || files[0]?.name || mainFileName(workspaceLanguage);
   const runCode = async () => {
-    if (!executionLanguage) { setTerminal([`Secure execution for ${subject.language.toUpperCase()} is not configured on this deployment.`]); setSubmitError("This language needs a configured sandbox image before code can run."); return false; }
-    setRunning(true);setSubmitError("");setTerminal(["gauntlex@workspace$ running in isolated sandbox…"]);
-    try { const result=await api<{stdout:string;stderr:string;exitCode:number;timedOut:boolean;durationMS:number}>("/api/execute",{method:"POST",body:JSON.stringify({language:executionLanguage,files:{[sourceName]:code}})});const output=[result.stdout,result.stderr].filter(Boolean).join("\n").split("\n").filter(Boolean);setTerminal([`gauntlex@workspace$ ${executionLanguage} ${sourceName}`,...(output.length?output:["Program finished with no output."]),`Process finished with exit code ${result.exitCode} (${result.durationMS}ms)`]);return result.exitCode===0&&!result.timedOut;}catch(error){setTerminal([error instanceof Error?error.message:"Execution service is unavailable."]);return false;}finally{setRunning(false);}
+    setRunning(true); setSubmitError(""); setTerminalTab("terminal"); setProgramOutput([]); setTerminal(["gauntlex@workspace$ running in isolated sandbox…"]);
+    try {
+      const result = await api<{stdout:string;stderr:string;exitCode:number;timedOut:boolean;durationMS:number}>("/api/execute", { method: "POST", body: JSON.stringify({ language: executionLanguage, files: Object.fromEntries(files.map(file => [file.name, file.content])) }) });
+      const output = [result.stdout, result.stderr].filter(Boolean).join("\n").split("\n").filter(Boolean);
+      setProgramOutput(output.length ? output : ["Program finished with no output."]);
+      setTerminal([`gauntlex@workspace$ ${executionLanguage} ${sourceName}`, ...(output.length ? output : ["Program finished with no output."]), `Process finished with exit code ${result.exitCode} (${result.durationMS}ms)`]);
+      return result.exitCode === 0 && !result.timedOut;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Execution service is unavailable.";
+      setProgramOutput([message]); setTerminal([message]); return false;
+    } finally { setRunning(false); }
   };
   const submit = async () => {
     setSubmitError("");markAttempt(subject.slug);
@@ -145,7 +268,7 @@ export function TaskWorkspace() {
     if (auditAnswers.some(answer => answer.trim().length < 12)) return;
     setAuditChecking(true); setAuditFeedback("");
     try {
-      const result = await api<{passed: boolean; feedback: string}>("/api/audit", { method: "POST", body: JSON.stringify({ subjectSlug: subject.slug, subjectContent: details.content.slice(0, 12000), auditContent: details.auditContent.slice(0, 12000), code, questions: auditQuestions, answers: auditAnswers }) });
+      const result = await api<{passed: boolean; feedback: string}>("/api/audit", { method: "POST", body: JSON.stringify({ subjectSlug: subject.slug, subjectContent: details.content.slice(0, 12000), auditContent: details.auditContent.slice(0, 12000), code: auditSource, questions: auditQuestions, answers: auditAnswers }) });
       if (!result.passed) { setAuditFeedback(result.feedback.replace(/^FAIL\s*/i, "")); return; }
       markAuditPassed(subject.slug); setAuditPassed(true); setShowAudit(false); setAuditStep(0);
     } catch {
@@ -156,6 +279,23 @@ export function TaskWorkspace() {
   if (subjectStatus(subject,authoritativeProgress) === "locked") return <div className="grid min-h-screen place-items-center bg-[#080a12] p-6 text-center text-white"><div className="max-w-md"><div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-white/10"><Circle/></div><h1 className="mt-5 text-2xl font-black">This task is still locked</h1><p className="mt-3 text-sm leading-6 text-slate-400">Complete and pass the audit for the current task before opening this one.</p><Link to="/curriculum" className="mt-6 inline-flex rounded-xl bg-lime px-5 py-3 text-sm font-bold text-slate-950">Return to curriculum</Link></div></div>;
 
   return <div className="min-h-screen bg-[#080a12] text-slate-200 font-sans">
+    {showNewFile && <div className="fixed inset-0 z-[90] grid place-items-center bg-black/70 p-5 backdrop-blur-sm" role="presentation" onMouseDown={event => { if (event.currentTarget === event.target) setShowNewFile(false); }} onKeyDown={event => { if (event.key === "Escape") setShowNewFile(false); }}>
+      <form onSubmit={event => { event.preventDefault(); addFile(); }} role="dialog" aria-modal="true" aria-labelledby="new-file-title" className="w-full max-w-md overflow-hidden rounded-3xl border border-white/10 bg-[#111522] shadow-[0_28px_90px_rgba(0,0,0,.55)]">
+        <div className="border-b border-white/[.07] px-6 py-5">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-violet-500/15 text-violet-300"><FileText size={18}/></span><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#BDFB47]">Workspace</p><h2 id="new-file-title" className="mt-0.5 text-lg font-black text-white">Create a source file</h2></div></div>
+            <button type="button" onClick={() => setShowNewFile(false)} aria-label="Close" className="rounded-lg p-2 text-slate-500 hover:bg-white/10 hover:text-white"><X size={17}/></button>
+          </div>
+          <p className="mt-4 text-xs leading-5 text-slate-400">Add another {LANGUAGE_OPTIONS.find(option => option.value === workspaceLanguage)?.label} file to this task. It will be saved with your workspace.</p>
+        </div>
+        <div className="px-6 py-5">
+          <label htmlFor="new-source-file" className="text-[11px] font-bold text-slate-300">File name</label>
+          <div className={`mt-2 flex items-center rounded-xl border bg-[#090c14] px-3 ${newFileError ? "border-red-400/60" : "border-white/10 focus-within:border-violet-500"}`}><FileText size={15} className="mr-2 shrink-0 text-slate-600"/><input id="new-source-file" autoFocus value={newFileName} onFocus={event => event.currentTarget.select()} onChange={event => { setNewFileName(event.target.value); setNewFileError(""); }} className="min-w-0 flex-1 bg-transparent py-3 text-sm font-semibold text-white outline-none placeholder:text-slate-700" placeholder={mainFileName(workspaceLanguage)} /></div>
+          {newFileError ? <p className="mt-2 text-[11px] font-medium text-red-400">{newFileError}</p> : <p className="mt-2 text-[10px] text-slate-600">Letters, numbers, dots, underscores, and hyphens are supported.</p>}
+        </div>
+        <div className="flex justify-end gap-2 border-t border-white/[.07] bg-black/10 px-6 py-4"><button type="button" onClick={() => setShowNewFile(false)} className="rounded-xl border border-white/10 px-4 py-2.5 text-xs font-bold text-slate-300 hover:bg-white/[.06]">Cancel</button><button type="submit" className="rounded-xl bg-violet-bright px-5 py-2.5 text-xs font-black text-white shadow-[0_10px_30px_rgba(106,48,255,.25)] hover:bg-violet-500"><Plus size={14} className="mr-1.5 inline"/>Create file</button></div>
+      </form>
+    </div>}
     <header className="sticky top-0 z-40 flex h-[58px] items-center border-b border-white/10 bg-[#0b0d16]/95 px-4 backdrop-blur-xl lg:px-8">
       <button onClick={() => setMobileNav(true)} className="mr-3 lg:hidden"><Menu /></button>
       <Link to="/dashboard"><Logo size={30} showWordmark dark /></Link>
@@ -174,7 +314,7 @@ export function TaskWorkspace() {
       </aside>
 
       <main className="min-w-0 p-4 lg:p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4"><div><div className="flex items-center gap-3"><h1 className="text-2xl font-black text-white">{subject.title}</h1><span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-300">{subject.language}</span></div><p className="mt-3 max-w-2xl text-sm text-slate-400">{subject.description}</p></div><div className="flex gap-2">{subjectIndex > 0 && <Link to={`/tasks/${curriculum[subjectIndex - 1].slug}`} className="rounded-lg border border-white/20 px-4 py-2 text-sm"><ArrowLeft className="mr-2 inline" size={14}/>Previous</Link>}{auditPassed && nextSubject ? <Link to={`/tasks/${nextSubject.slug}`} className="rounded-lg bg-violet-bright px-4 py-2 text-sm font-bold">Next <ArrowRight className="ml-2 inline" size={14}/></Link> : <button disabled title="Pass the audit to unlock the next task" className="rounded-lg bg-white/10 px-4 py-2 text-sm font-bold text-slate-500">Next <ArrowRight className="ml-2 inline" size={14}/></button>}</div></div>
+        <div className="flex flex-wrap items-start justify-between gap-4"><div><div className="flex items-center gap-3"><h1 className="text-2xl font-black text-white">{subject.title}</h1><span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs uppercase text-emerald-300">{workspaceLanguage}</span></div><p className="mt-3 max-w-2xl text-sm text-slate-400">{subject.description}</p></div><div className="flex gap-2">{subjectIndex > 0 && <Link to={`/tasks/${curriculum[subjectIndex - 1].slug}`} className="rounded-lg border border-white/20 px-4 py-2 text-sm"><ArrowLeft className="mr-2 inline" size={14}/>Previous</Link>}{auditPassed && nextSubject ? <Link to={`/tasks/${nextSubject.slug}`} className="rounded-lg bg-violet-bright px-4 py-2 text-sm font-bold">Next <ArrowRight className="ml-2 inline" size={14}/></Link> : <button disabled title="Pass the audit to unlock the next task" className="rounded-lg bg-white/10 px-4 py-2 text-sm font-bold text-slate-500">Next <ArrowRight className="ml-2 inline" size={14}/></button>}</div></div>
 
         <div className="mt-6 flex border-b border-white/10">{["Description", "Examples", "Requirements", "Tips"].map(tab => <button key={tab} onClick={() => setActiveInfo(tab)} className={`px-6 py-3 text-sm ${activeInfo === tab ? "border-b-2 border-violet-400 bg-violet-500/10 text-white" : "text-slate-400"}`}>{tab}</button>)}</div>
         <section className="min-h-44 px-1 py-5 text-sm leading-6 text-slate-300">
@@ -184,12 +324,53 @@ export function TaskWorkspace() {
           {activeInfo === "Tips" && <p><Lightbulb className="mr-2 inline text-yellow" size={17}/>Break the problem into smaller pieces, test each piece independently, and ask the AI Guide for a Socratic hint when you are stuck.</p>}
         </section>
 
-        <section className="overflow-hidden rounded-xl border border-white/15 bg-[#0c0f18]">
-          <div className="flex items-center justify-between border-b border-white/10 bg-white/[.025] px-3 py-2"><div className="flex items-center gap-2"><span className="rounded-md bg-violet-500/10 px-3 py-2 text-xs font-bold"><FileText className="mr-2 inline" size={14}/>{subject.language === "javascript" ? "solution.js" : subject.language === "go" ? "main.go" : subject.language === "rust" ? "main.rs" : subject.language === "shell" ? "solution.sh" : "main.c"}</span><X size={14}/><Plus size={15}/></div><div className="flex items-center gap-2"><Moon size={16}/><button className="rounded-lg border border-white/15 px-3 py-2 text-xs">{subject.language.toUpperCase()} <ChevronDown className="ml-2 inline" size={13}/></button><button onClick={runCode} disabled={running} className="rounded-lg bg-violet-bright px-5 py-2 text-xs font-bold"><Play className="mr-2 inline" size={13} fill="currentColor"/>{running ? "Running..." : "Run"}</button></div></div>
-        <div className="h-[360px] overflow-hidden bg-[#0a0d15]"><Editor path={`${subject.slug}.${subject.language === "javascript" ? "js" : subject.language === "shell" ? "sh" : subject.language === "go" ? "go" : subject.language === "rust" ? "rs" : "c"}`} language={subject.language === "general" ? "c" : subject.language === "web" ? "javascript" : subject.language} value={code} onChange={value => {const next=value||"";setCode(next);localStorage.setItem(`gauntlex-code-${subject.slug}`,next);}} theme="vs-dark" options={{automaticLayout:true,fontFamily:"JetBrains Mono, monospace",fontSize:13,lineHeight:22,minimap:{enabled:false},bracketPairColorization:{enabled:true},tabSize:4,insertSpaces:true,scrollBeyondLastLine:false,padding:{top:14,bottom:14}}}/></div>
+        <section className="overflow-visible rounded-xl border border-white/15 bg-[#0c0f18]">
+          <div className="flex min-h-12 items-center justify-between gap-3 border-b border-white/10 bg-white/[.025] px-3 py-1.5">
+            <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-0.5">
+              {files.map(file => <div key={file.id} className={`group flex shrink-0 items-center rounded-lg border text-xs font-bold ${file.id === activeFileId ? "border-violet-500/30 bg-violet-500/10 text-white" : "border-transparent text-slate-500 hover:bg-white/5 hover:text-slate-300"}`}>
+                <button type="button" onClick={() => setActiveFileId(file.id)} className="flex items-center gap-2 py-2 pl-3"><FileText size={14} className={file.id === activeFileId ? "text-violet-300" : "text-slate-600"}/><span>{file.name}</span></button>
+                <button type="button" aria-label={`Close ${file.name}`} title={files.length === 1 ? "At least one file must remain open" : `Close ${file.name}`} onClick={() => closeFile(file.id)} className="mx-1.5 rounded p-0.5 text-slate-500 hover:bg-white/10 hover:text-white"><X size={12}/></button>
+              </div>)}
+              <button type="button" onClick={openNewFileDialog} title="Add source file" aria-label="Add source file" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-white/10 hover:text-white"><Plus size={15}/></button>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <SelectMenu value={workspaceLanguage} options={LANGUAGE_OPTIONS} onChange={changeLanguage} ariaLabel="Execution language" dark align="right" className="w-36" />
+              <button type="button" onClick={() => void runCode()} disabled={running} title="Run code" className="rounded-lg bg-violet-bright px-5 py-2 text-xs font-bold text-white hover:bg-violet-500 disabled:cursor-wait disabled:opacity-60"><Play className="mr-2 inline" size={13} fill="currentColor"/>{running ? "Running…" : "Run"}</button>
+            </div>
+          </div>
+          <div className="h-[360px] overflow-hidden rounded-b-xl bg-[#0a0d15]">
+            <Editor
+              path={`${subject.slug}/${activeFile?.name || mainFileName(workspaceLanguage)}`}
+              language={workspaceLanguage === "shell" ? "shell" : workspaceLanguage}
+              value={code}
+              onChange={value => updateActiveFile(value || "")}
+              theme="vs-dark"
+              options={{automaticLayout:true,fontFamily:"JetBrains Mono, monospace",fontSize:editorFontSize,lineHeight:Math.round(editorFontSize * 1.7),wordWrap:wordWrap?"on":"off",minimap:{enabled:false},bracketPairColorization:{enabled:true},tabSize:4,insertSpaces:true,scrollBeyondLastLine:false,padding:{top:14,bottom:14}}}
+            />
+          </div>
         </section>
 
-        <section className="mt-3 overflow-hidden rounded-xl border border-white/15 bg-[#050811]"><div className="flex items-center justify-between border-b border-white/10 px-3"><div className="flex"><button className="border-b-2 border-violet-400 px-4 py-3 text-xs font-bold text-white">Terminal</button><button className="px-4 py-3 text-xs text-slate-500">Output</button></div><div className="flex gap-4"><Settings size={16}/><button onClick={() => setTerminal([])} className="flex items-center gap-2 text-xs"><Trash2 size={14}/>Clear</button></div></div><div className="h-40 overflow-y-auto p-4 font-mono text-xs leading-6">{terminal.map((line, i) => <div key={i} className={line.includes("success") || (expected && line.includes(expected)) || line.includes("exit code 0") ? "text-lime" : "text-slate-300"}>{line}</div>)}</div></section>
+        <section className="mt-3 overflow-visible rounded-xl border border-white/15 bg-[#050811]">
+          <div className="relative flex items-center justify-between border-b border-white/10 px-3">
+            <div className="flex">
+              <button type="button" onClick={() => setTerminalTab("terminal")} className={`px-4 py-3 text-xs font-bold ${terminalTab === "terminal" ? "border-b-2 border-violet-400 text-white" : "text-slate-500 hover:text-slate-300"}`}>Terminal</button>
+              <button type="button" onClick={() => setTerminalTab("output")} className={`px-4 py-3 text-xs font-bold ${terminalTab === "output" ? "border-b-2 border-violet-400 text-white" : "text-slate-500 hover:text-slate-300"}`}>Output {programOutput.length > 0 && <span className="ml-1 rounded-full bg-violet-500/20 px-1.5 py-0.5 text-[9px] text-violet-200">{programOutput.length}</span>}</button>
+            </div>
+            <div className="flex items-center gap-2">
+              <button type="button" onClick={() => setShowTerminalSettings(value => !value)} aria-expanded={showTerminalSettings} title="Editor settings" className={`rounded-lg p-2 ${showTerminalSettings ? "bg-violet-500/20 text-violet-200" : "text-slate-500 hover:bg-white/10 hover:text-white"}`}><Settings size={16}/></button>
+              <button type="button" onClick={() => { setTerminal([]); setProgramOutput([]); }} className="flex items-center gap-2 rounded-lg px-2 py-2 text-xs text-slate-400 hover:bg-white/10 hover:text-white"><Trash2 size={14}/>Clear</button>
+            </div>
+            {showTerminalSettings && <div className="absolute right-3 top-12 z-30 w-56 rounded-xl border border-white/10 bg-[#111522] p-4 shadow-2xl">
+              <div className="flex items-center justify-between"><span className="text-xs font-bold text-white">Editor settings</span><button type="button" onClick={() => setShowTerminalSettings(false)} className="text-slate-500 hover:text-white"><X size={14}/></button></div>
+              <div className="mt-4 flex items-center justify-between text-[11px] text-slate-400"><span>Word wrap</span><button type="button" role="switch" aria-checked={wordWrap} onClick={() => setWordWrap(value => !value)} className={`relative h-5 w-9 rounded-full transition-colors ${wordWrap ? "bg-violet-500" : "bg-white/10"}`}><span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${wordWrap ? "translate-x-[18px]" : "translate-x-0.5"}`} /></button></div>
+              <div className="mt-3 flex items-center justify-between gap-3 text-[11px] text-slate-400"><span>Font size</span><SelectMenu value={String(editorFontSize)} options={[12,13,14,15,16].map(size => ({ value: String(size), label: `${size}px` }))} onChange={value => setEditorFontSize(Number(value))} ariaLabel="Editor font size" dark align="right" className="w-20" /></div>
+              <p className="mt-4 border-t border-white/10 pt-3 text-[10px] leading-4 text-slate-600">Settings apply immediately to every open file.</p>
+            </div>}
+          </div>
+          <div className="h-40 overflow-y-auto rounded-b-xl p-4 font-mono text-xs leading-6">
+            {(terminalTab === "terminal" ? terminal : programOutput).length > 0 ? (terminalTab === "terminal" ? terminal : programOutput).map((line, i) => <div key={`${terminalTab}-${i}`} className={line.includes("success") || (expected && line.includes(expected)) || line.includes("exit code 0") ? "text-lime" : /error|failed|unavailable/i.test(line) ? "text-red-400" : "text-slate-300"}>{line}</div>) : <div className="grid h-full place-items-center text-slate-600">{terminalTab === "terminal" ? "Terminal cleared." : "Run your program to see its output."}</div>}
+          </div>
+        </section>
       </main>
 
       <aside className="border-l border-white/10 bg-[#0b0d16] p-4">
