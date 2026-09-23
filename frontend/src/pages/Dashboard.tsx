@@ -19,7 +19,6 @@ import type { ReactNode } from "react";
 import { AppShell } from "../components/platform/AppShell";
 import { SoLongGameGraphic } from "../components/platform/SoLongGameGraphic";
 import {
-  CrownDoodle,
   CurvedArrowDown,
   LimeAngledSparks,
   LimeSparks,
@@ -362,24 +361,8 @@ export function Dashboard() {
                 </Link>
               </div>
 
-              {/* Progress Donut & Doodle note */}
-              <div className="relative flex items-center justify-between">
+              <div className="relative flex items-center">
                 <DonutProgress completed={progress.completed.length} total={curriculum.length} />
-
-                {/* Hand-drawn note: Progress compounds keep going */}
-                <div className="relative select-none text-right pr-1">
-                  <CrownDoodle className="w-5 h-4 text-[#11121B] ml-auto mb-0.5 rotate-[12deg]" />
-                  <p className="font-hand font-extrabold text-base leading-tight text-slate-900 rotate-[3deg]">
-                    Progress
-                    <br />
-                    compounds
-                    <br />
-                    keep going.
-                  </p>
-                  <div className="absolute -bottom-2 right-1 text-[#BDFB47] text-xs font-bold">
-                    \ | /
-                  </div>
-                </div>
               </div>
 
               {/* Next Unlock Section */}

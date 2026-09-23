@@ -1,10 +1,15 @@
 import { SignedIn, SignedOut, UserButton } from "@clerk/clerk-react";
-import { Menu, Search, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Logo } from "./Logo";
 
-const NAV_LINKS = ["Curriculum", "Playground", "For Programs", "About"];
+const NAV_LINKS = [
+  { label: "Curriculum", href: "#curriculum" },
+  { label: "Playground", href: "#playground" },
+  { label: "For Programs", href: "#" },
+  { label: "About", href: "/about" },
+] as const;
 
 export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -20,44 +25,28 @@ export function Header() {
 
           {/* Nav Links */}
           <nav className="hidden items-center gap-6 md:flex lg:gap-7">
-            {NAV_LINKS.map((link) => {
-              if (link === "Playground") {
-                return (
-                  <Link
-                    key={link}
-                    to="/playground"
-                    className="text-[13px] font-medium text-slate-500 transition-colors hover:text-slate-900"
-                  >
-                    {link}
-                  </Link>
-                );
-              }
-              return (
-                <a
-                  key={link}
-                  href="#"
-                  className="text-[13px] font-medium text-slate-500 transition-colors hover:text-slate-900"
-                >
-                  {link}
+            {NAV_LINKS.map((link) =>
+              link.href.startsWith("/") ? (
+                <Link key={link.label} to={link.href} className="text-[13px] font-medium text-slate-500 transition-colors hover:text-slate-900">
+                  {link.label}
+                </Link>
+              ) : (
+                <a key={link.label} href={link.href} className="text-[13px] font-medium text-slate-500 transition-colors hover:text-slate-900">
+                  {link.label}
                 </a>
-              );
-            })}
+              ),
+            )}
           </nav>
         </div>
 
         {/* Right Side: Search Bar + Auth Buttons */}
         <div className="flex items-center gap-2.5 sm:gap-3">
-          {/* Search Bar */}
-          <div className="hidden sm:flex items-center w-52 md:w-60 lg:w-72">
-            <label className="flex w-full items-center gap-2 rounded-xl bg-bg px-3.5 py-1.5 text-xs text-muted transition-colors focus-within:bg-surface focus-within:ring-1 focus-within:ring-border">
-              <Search size={14} className="shrink-0 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Search tasks, languages, topics..."
-                className="w-full bg-transparent text-xs text-slate-800 outline-none placeholder:text-slate-400"
-              />
-            </label>
-          </div>
+          <Link
+            to="/curriculum"
+            className="hidden rounded-xl bg-lime px-3.5 py-1.5 text-xs font-bold text-ink shadow-[0_6px_16px_-8px_rgba(189,251,71,0.8)] transition-colors hover:bg-lime-bright sm:inline-flex"
+          >
+            Explore
+          </Link>
 
           {/* Auth Buttons */}
           <div className="flex items-center gap-2">
@@ -101,24 +90,17 @@ export function Header() {
       {menuOpen && (
         <div className="border-t border-gray-200 px-4 pb-4 sm:hidden bg-white">
           <div className="flex flex-col gap-1 pt-3">
-            {NAV_LINKS.map((link) => {
-              if (link === "Playground") {
-                return (
-                  <Link
-                    key={link}
-                    to="/playground"
-                    className="rounded-lg px-2 py-2 text-sm font-semibold text-gray-800"
-                  >
-                    {link}
-                  </Link>
-                );
-              }
-              return (
-                <a key={link} href="#" className="rounded-lg px-2 py-2 text-sm font-semibold text-gray-800">
-                  {link}
+            {NAV_LINKS.map((link) =>
+              link.href.startsWith("/") ? (
+                <Link key={link.label} to={link.href} onClick={() => setMenuOpen(false)} className="rounded-lg px-2 py-2 text-sm font-semibold text-gray-800">
+                  {link.label}
+                </Link>
+              ) : (
+                <a key={link.label} href={link.href} onClick={() => setMenuOpen(false)} className="rounded-lg px-2 py-2 text-sm font-semibold text-gray-800">
+                  {link.label}
                 </a>
-              );
-            })}
+              ),
+            )}
           </div>
           <SignedOut>
             <div className="mt-3 flex gap-3">
@@ -152,4 +134,3 @@ export function Header() {
     </header>
   );
 }
-

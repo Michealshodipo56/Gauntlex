@@ -158,7 +158,7 @@ function PlaygroundEditor() {
 
 export function Playground() {
   return (
-    <section className="relative mx-auto max-w-7xl px-5 py-20 lg:px-8">
+    <section id="playground" className="relative mx-auto max-w-7xl scroll-mt-20 px-5 py-20 lg:px-8">
       <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-2">
         <PlaygroundEditor />
 

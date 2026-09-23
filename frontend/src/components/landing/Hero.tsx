@@ -1,3 +1,4 @@
+import { useUser } from "@clerk/clerk-react";
 import { motion } from "framer-motion";
 import { ArrowRight, Box, Star, Users } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -10,6 +11,8 @@ const fadeUp = {
 };
 
 export function Hero() {
+  const { isSignedIn } = useUser();
+
   return (
     <section id="top" className="relative overflow-hidden pt-6 pb-16 lg:pt-8">
       <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-5 lg:grid-cols-2 lg:gap-8 lg:px-8">
@@ -101,10 +104,10 @@ export function Hero() {
           <motion.div variants={fadeUp} transition={{ duration: 0.6 }} className="mt-8 flex flex-wrap items-center gap-5">
             <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
               <Link
-                to="/sign-up"
+                to={isSignedIn ? "/dashboard" : "/sign-up"}
                 className="flex items-center gap-2.5 rounded-xl bg-lime px-7 py-3.5 font-extrabold text-ink shadow-[0_8px_20px_-6px_rgba(189,251,71,0.75)] transition-all hover:bg-lime-bright"
               >
-                Get Started Free
+                {isSignedIn ? "Go to Dashboard" : "Get Started Free"}
                 <ArrowRight size={18} strokeWidth={2.5} />
               </Link>
             </motion.div>

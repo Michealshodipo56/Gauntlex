@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { Check, ChevronRight, Lock, Play } from "lucide-react";
+import { Link } from "react-router-dom";
 import progressBack from "../../assets/progress-back.webp";
 
 const CHECKLIST = [
@@ -38,9 +39,9 @@ function CurriculumListCard() {
     <div className="relative z-10 w-full rounded-2xl border border-border bg-surface p-5 shadow-[0_18px_40px_-18px_rgba(17,18,27,0.28)]">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h3 className="text-sm font-bold text-ink">Curriculum Preview</h3>
-        <a href="#" className="flex shrink-0 items-center gap-0.5 text-xs font-semibold text-violet-bright hover:underline">
+        <Link to="/curriculum" className="flex shrink-0 items-center gap-0.5 text-xs font-semibold text-violet-bright hover:underline">
           View full curriculum <ChevronRight size={13} />
-        </a>
+        </Link>
       </div>
       <div className="space-y-0.5">
         {TASKS.map((task) => (
@@ -117,7 +118,7 @@ function CurrentProgressCard() {
 
 export function CurriculumPreview() {
   return (
-    <section className="relative mx-auto max-w-7xl overflow-hidden px-5 py-20 lg:px-8">
+    <section id="curriculum" className="relative mx-auto max-w-7xl overflow-hidden scroll-mt-20 px-5 py-20 lg:px-8">
       <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.05fr_0.95fr_0.75fr] lg:gap-8">
         {/* Left copy */}
         <div className="relative max-w-lg">
@@ -146,14 +147,14 @@ export function CurriculumPreview() {
           </div>
 
           <div className="relative mt-8 inline-flex items-end gap-5">
-            <motion.a
-              href="#"
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.97 }}
-              className="inline-flex items-center gap-2 rounded-xl bg-lime px-7 py-3.5 font-extrabold text-ink shadow-[0_8px_20px_-6px_rgba(189,251,71,0.75)] hover:bg-lime-bright transition-all"
-            >
-              Explore the curriculum <span aria-hidden>→</span>
-            </motion.a>
+            <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
+              <Link
+                to="/curriculum"
+                className="inline-flex items-center gap-2 rounded-xl bg-lime px-7 py-3.5 font-extrabold text-ink shadow-[0_8px_20px_-6px_rgba(189,251,71,0.75)] hover:bg-lime-bright transition-all"
+              >
+                Explore the curriculum <span aria-hidden>→</span>
+              </Link>
+            </motion.div>
 
             {/* Hand-drawn Build Think Solve Grow */}
             <div className="absolute -right-16 bottom-0 hidden select-none sm:flex flex-col items-start rotate-2 lg:-right-24">

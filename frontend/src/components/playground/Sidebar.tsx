@@ -14,6 +14,7 @@ import { Logo } from "../landing/Logo";
 import { CrownDoodle } from "../landing/Doodles";
 import { useClerk, useUser } from "@clerk/clerk-react";
 import boyAvatar from "../../assets/boy.webp";
+import { getProfileImage } from "../../lib/userProfile";
 
 interface SidebarProps {
   onSignOut?: () => void;
@@ -40,7 +41,7 @@ export function Sidebar({ className = "" }: SidebarProps) {
   const userHandle = user?.primaryEmailAddress?.emailAddress
     ? `@${user.primaryEmailAddress.emailAddress.split("@")[0]}`
     : "@alex";
-  const userAvatar = user?.imageUrl || boyAvatar;
+  const userAvatar = getProfileImage(user) || boyAvatar;
 
   return (
     <aside className={`sticky top-0 h-dvh max-h-dvh w-[208px] shrink-0 flex flex-col justify-between gap-6 overscroll-contain border-r border-slate-200/80 bg-white px-4 py-5 font-sans overflow-y-auto z-30 ${className}`}>
@@ -109,6 +110,7 @@ export function Sidebar({ className = "" }: SidebarProps) {
             <img
               src={userAvatar}
               alt={userName}
+              referrerPolicy="no-referrer"
               className="h-8 w-8 shrink-0 rounded-full object-cover border border-slate-200 shadow-2xs"
             />
             <div className="min-w-0 flex-1">

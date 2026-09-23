@@ -22,23 +22,22 @@ export function CategoryPills() {
       transition={{ duration: 0.6 }}
       className="mx-auto max-w-7xl"
     >
-      {/* Outer pill shell */}
       <div
-        className="border border-[#E5E5EA] bg-white shadow-[0_10px_28px_-14px_rgba(17,18,27,0.22)]"
-        style={{ borderRadius: "9999px", overflow: "hidden" }}
+        className="relative border border-[#E5E5EA] bg-white shadow-[0_10px_28px_-14px_rgba(17,18,27,0.22)]"
+        style={{ borderRadius: "9999px" }}
       >
-        <div className="flex h-[58px] w-full min-w-[900px] items-center gap-5 overflow-x-auto px-2 pr-5 [-ms-overflow-style:none] [scrollbar-width:none] sm:justify-between sm:gap-3 lg:min-w-0 lg:gap-4 [&::-webkit-scrollbar]:hidden">
+        <div className="flex h-[48px] w-full items-center gap-4 overflow-x-auto overscroll-x-contain px-1.5 pr-4 [-ms-overflow-style:none] [scrollbar-width:none] sm:h-[58px] sm:gap-5 sm:px-2 sm:pr-5 lg:justify-between lg:gap-4 [&::-webkit-scrollbar]:hidden">
           <span
-            className="flex h-[42px] shrink-0 items-center gap-2.5 bg-[#BDFB47] pr-5 pl-1.5 text-[15px] font-bold leading-none text-[#11121B]"
+            className="flex h-[34px] shrink-0 items-center gap-2 bg-[#BDFB47] pr-3.5 pl-1 text-[13px] font-bold leading-none text-[#11121B] sm:h-[42px] sm:gap-2.5 sm:pr-5 sm:pl-1.5 sm:text-[15px]"
             style={{ borderRadius: "9999px" }}
           >
             <span
-              className="flex h-8 w-8 shrink-0 items-center justify-center bg-[#11121B] text-[11px] font-extrabold tracking-tight text-white"
-              style={{ borderRadius: "10px" }}
+              className="flex h-6 w-6 shrink-0 items-center justify-center bg-[#11121B] text-[10px] font-extrabold tracking-tight text-white sm:h-8 sm:w-8 sm:text-[11px]"
+              style={{ borderRadius: "8px" }}
             >
               01
             </span>
-            <span className="leading-none">01 Curriculum</span>
+            <span className="leading-none whitespace-nowrap">01 Curriculum</span>
           </span>
 
           {ITEMS.map((item) => {
@@ -46,14 +45,15 @@ export function CategoryPills() {
             return (
               <span
                 key={item.name}
-                className="flex h-full shrink-0 items-center gap-2 text-[15px] font-medium leading-none text-[#11121B]"
+                className="flex h-full shrink-0 items-center gap-1.5 text-[13px] font-medium leading-none text-[#11121B] sm:gap-2 sm:text-[15px]"
               >
-                <Icon size={20} color={item.color} className="shrink-0" />
+                <Icon size={18} color={item.color} className="shrink-0 sm:h-5 sm:w-5" />
                 <span className="leading-none whitespace-nowrap">{item.name}</span>
               </span>
             );
           })}
         </div>
+        <div className="pointer-events-none absolute inset-y-0 right-0 w-10 rounded-r-full bg-gradient-to-l from-white to-transparent sm:hidden" />
       </div>
     </motion.div>
   );

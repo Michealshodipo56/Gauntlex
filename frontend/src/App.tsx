@@ -14,11 +14,13 @@ import { NotificationsPage } from "./pages/NotificationsPage";
 import { NotebookPage } from "./pages/NotebookPage";
 import { CommunityPage } from "./pages/CommunityPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { AboutPage } from "./pages/AboutPage";
 
 function App() {
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
+      <Route path="/about" element={<AboutPage />} />
       <Route path="/playground" element={<PlaygroundPage />} />
       <Route path="/sign-in/*" element={<SignInPage />} />
       <Route path="/sign-up/*" element={<SignUpPage />} />
