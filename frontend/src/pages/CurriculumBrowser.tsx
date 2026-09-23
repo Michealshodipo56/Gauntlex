@@ -9,18 +9,19 @@ import {
   GraduationCap,
   LayoutGrid,
   Lock,
-  Map,
+  Map as MapIcon,
   Play,
   Search,
   Trophy,
   Zap,
 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Logo } from "../components/landing/Logo";
-import { curriculum, curriculumTracks, subjectStatus, type CurriculumSubject } from "../lib/curriculum";
+import { curriculumTracks, getCurriculumStages, specialTasks, subjectStatus } from "../lib/curriculum";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
-import { useUser, UserButton } from "@clerk/clerk-react";
+import { useUser } from "@clerk/clerk-react";
+import { AccountMenu } from "../components/platform/AccountMenu";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 type ModStatus = "completed" | "current" | "locked";
@@ -29,106 +30,55 @@ interface Mod {
   title: string;
   tasks: number;
   status: ModStatus;
+  description: string;
 }
 
-// ── Data ───────────────────────────────────────────────────────────────────
-const MODULE_DEFINITIONS: Omit<Mod, "status">[] = [
-  { id: 1, title: "Shell & Basics",      tasks: 6 },
-  { id: 2, title: "Functions",           tasks: 5 },
-  { id: 3, title: "Loops & Logic",       tasks: 6 },
-  { id: 4, title: "Arrays & Strings",    tasks: 7 },
-  { id: 5, title: "Memory & Pointers",   tasks: 6 },
-  { id: 6, title: "Structs & Files",     tasks: 6 },
-  { id: 7, title: "Algorithms",          tasks: 6 },
-  { id: 8, title: "Final Projects",      tasks: 4 },
-];
+// ── Node geometry ─────────────────────────────────────────────────────────
+type NodeKey = number | "start" | "complete";
+type NodePosition = { x: number; y: number };
+const NW = 156;
+const NH = 82;
 
-const COURSE_TASK_COUNT = MODULE_DEFINITIONS.reduce((total, mod) => total + mod.tasks, 0);
-
-function arrangeModuleTasks(subjects: CurriculumSubject[]) {
-  let offset = 0;
-  return MODULE_DEFINITIONS.map(mod => {
-    const tasks = subjects.slice(offset, offset + mod.tasks);
-    offset += mod.tasks;
-    return { mod, tasks };
+function buildNodePositions(moduleCount: number) {
+  const positions = new Map<NodeKey, NodePosition>();
+  positions.set("start", { x: 172, y: 8 });
+  Array.from({ length: moduleCount }, (_, index) => {
+    const x = index === 0 ? 172 : index % 2 === 1 ? 48 : 297;
+    positions.set(index + 1, { x, y: 126 + index * 124 });
   });
+  positions.set("complete", { x: 172, y: 126 + moduleCount * 124 });
+  return positions;
 }
-
-// ── Node geometry (SVG viewBox 0 0 500 960) ───────────────────────────────
-// Each node is 155 × 82 px. Positions are top-left corners.
-const NODE_POS: Record<number | "start" | "complete", { x: number; y: number }> = {
-  start:    { x: 172, y:   8 },
-  1:        { x: 172, y: 138 },
-  2:        { x:  48, y: 315 },
-  3:        { x: 297, y: 315 },
-  4:        { x:  48, y: 470 },
-  5:        { x: 297, y: 470 },
-  6:        { x:  48, y: 610 },
-  7:        { x: 297, y: 610 },
-  8:        { x: 172, y: 755 },
-  complete: { x: 172, y: 878 },
-};
-const NW = 156; // node width
-const NH = 82;  // node height
-const cx  = (key: number | "start" | "complete") => NODE_POS[key].x + NW / 2;
-const top = (key: number | "start" | "complete") => NODE_POS[key].y;
-const bot = (key: number | "start" | "complete") => NODE_POS[key].y + NH;
 
 // ── SVG Map Connections ────────────────────────────────────────────────────
-function MapConnectors({ modules }: { modules: Mod[] }) {
+function MapConnectors({ modules, positions, height }: { modules: Mod[]; positions: Map<NodeKey, NodePosition>; height: number }) {
   const lime   = "#BDFB47";
   const purple = "#6A30FF";
   const dim    = "rgba(255,255,255,0.15)";
+  const centerX = (key: NodeKey) => (positions.get(key)?.x || 0) + NW / 2;
+  const top = (key: NodeKey) => positions.get(key)?.y || 0;
+  const bottom = (key: NodeKey) => top(key) + (key === "start" ? 58 : NH);
+  const keys: NodeKey[] = ["start", ...modules.map(module => module.id), "complete"];
 
   return (
     <svg
       className="absolute inset-0 w-full h-full pointer-events-none"
-      viewBox="0 0 500 960"
+      viewBox={`0 0 500 ${height}`}
       preserveAspectRatio="none"
     >
-      {/* Start → Module 1 (lime, solid) */}
-      <line x1={cx("start")} y1={bot("start")} x2={cx(1)} y2={top(1)}
-            stroke={lime} strokeWidth="2" opacity="0.8" strokeDasharray="5 3" />
-
-      {/* Module 1 → Module 2 (lime, curve left) */}
-      <path d={`M${cx(1)} ${bot(1)} C${cx(1)} ${bot(1)+45} ${cx(2)} ${top(2)-40} ${cx(2)} ${top(2)}`}
-            stroke={lime} strokeWidth="2" fill="none" opacity="0.7" strokeDasharray="5 3" />
-
-      {/* Module 1 → Module 3 (purple, curve right) */}
-      <path d={`M${cx(1)} ${bot(1)} C${cx(1)} ${bot(1)+45} ${cx(3)} ${top(3)-40} ${cx(3)} ${top(3)}`}
-            stroke={purple} strokeWidth="2" fill="none" opacity="0.85" strokeDasharray="5 3" />
-
-      {/* Module 2 → Module 4 (lime, straight down) */}
-      <line x1={cx(2)} y1={bot(2)} x2={cx(4)} y2={top(4)}
-            stroke={lime} strokeWidth="1.5" opacity="0.4" strokeDasharray="4 4" />
-
-      {/* Module 3 → Module 5 (dim white, straight down) */}
-      <line x1={cx(3)} y1={bot(3)} x2={cx(5)} y2={top(5)}
-            stroke={dim} strokeWidth="1.5" opacity="1" strokeDasharray="4 4" />
-
-      {/* Module 4 → Module 6 */}
-      <line x1={cx(4)} y1={bot(4)} x2={cx(6)} y2={top(6)}
-            stroke={dim} strokeWidth="1.5" opacity="1" strokeDasharray="4 4" />
-
-      {/* Module 5 → Module 7 */}
-      <line x1={cx(5)} y1={bot(5)} x2={cx(7)} y2={top(7)}
-            stroke={dim} strokeWidth="1.5" opacity="1" strokeDasharray="4 4" />
-
-      {/* Module 6 → Module 8 (curve right-down) */}
-      <path d={`M${cx(6)} ${bot(6)} C${cx(6)} ${bot(6)+50} ${cx(8)} ${top(8)-40} ${cx(8)} ${top(8)}`}
-            stroke={dim} strokeWidth="1.5" fill="none" opacity="1" strokeDasharray="4 4" />
-
-      {/* Module 7 → Module 8 (curve left-down) */}
-      <path d={`M${cx(7)} ${bot(7)} C${cx(7)} ${bot(7)+50} ${cx(8)} ${top(8)-40} ${cx(8)} ${top(8)}`}
-            stroke={dim} strokeWidth="1.5" fill="none" opacity="1" strokeDasharray="4 4" />
-
-      {/* Module 8 → Complete */}
-      <line x1={cx(8)} y1={bot(8)} x2={cx("complete")} y2={top("complete")}
-            stroke={dim} strokeWidth="1.5" opacity="1" strokeDasharray="4 4" />
+      {keys.slice(0, -1).map((key, index) => {
+        const next = keys[index + 1];
+        const completed = key === "start" || (typeof key === "number" && modules[key - 1]?.status === "completed");
+        const current = typeof next === "number" && modules[next - 1]?.status === "current";
+        return <path key={`${key}-${next}`}
+          d={`M${centerX(key)} ${bottom(key)} C${centerX(key)} ${bottom(key) + 28} ${centerX(next)} ${top(next) - 28} ${centerX(next)} ${top(next)}`}
+          stroke={completed ? lime : current ? purple : dim} strokeWidth={completed || current ? 2 : 1.5}
+          fill="none" opacity={completed || current ? .8 : 1} strokeDasharray="5 4" />;
+      })}
 
       {/* Connector dots */}
       {modules.map(mod => (
-        <circle key={mod.id} cx={cx(mod.id)} cy={top(mod.id)} r="4"
+        <circle key={mod.id} cx={centerX(mod.id)} cy={top(mod.id)} r="4"
           fill={mod.status === "completed" ? lime : mod.status === "current" ? purple : "#2a2d3e"}
           stroke={mod.status === "completed" ? lime : mod.status === "current" ? purple : "#444"}
           strokeWidth="1.5" />
@@ -139,9 +89,8 @@ function MapConnectors({ modules }: { modules: Mod[] }) {
 
 // ── Module Node ────────────────────────────────────────────────────────────
 function ModuleNode({
-  mod, isSelected, onClick,
-}: { mod: Mod; isSelected: boolean; onClick: () => void }) {
-  const pos = NODE_POS[mod.id];
+  mod, pos, isSelected, onClick,
+}: { mod: Mod; pos: NodePosition; isSelected: boolean; onClick: () => void }) {
   const s   = mod.status;
 
   const borderCls =
@@ -193,8 +142,7 @@ function ModuleNode({
 }
 
 // ── Start / Complete nodes ─────────────────────────────────────────────────
-function StartNode() {
-  const pos = NODE_POS["start"];
+function StartNode({ pos }: { pos: NodePosition }) {
   return (
     <div
       style={{ left: pos.x, top: pos.y, width: NW }}
@@ -211,8 +159,7 @@ function StartNode() {
   );
 }
 
-function CompleteNode() {
-  const pos = NODE_POS["complete"];
+function CompleteNode({ pos }: { pos: NodePosition }) {
   return (
     <div
       style={{ left: pos.x, top: pos.y, width: NW }}
@@ -279,7 +226,7 @@ function TopBar() {
           <Bell size={14} />
           <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[#6A30FF]" />
         </Link>
-        {isSignedIn && <UserButton afterSignOutUrl="/" />}
+        {isSignedIn && <AccountMenu dark />}
       </div>
     </header>
   );
@@ -287,13 +234,18 @@ function TopBar() {
 
 // ── Main Page ──────────────────────────────────────────────────────────────
 export function CurriculumBrowser() {
+  const navigate = useNavigate();
+  const location = useLocation();
   const progress     = useCurriculumProgress();
-  const [track, setTrack] = useState(curriculumTracks[0]);
+  const [track, setTrack] = useState(curriculumTracks.includes("Go Piscine") ? "Go Piscine" : curriculumTracks[0]);
   const [selMod, setSelMod] = useState(1);
   const [activeNav, setActiveNav] = useState<"map"|"modules"|"resources"|"certificates">("map");
 
-  const courseTasks = useMemo(() => curriculum.slice(0, COURSE_TASK_COUNT), []);
-  const arrangedModules = useMemo(() => arrangeModuleTasks(courseTasks), [courseTasks]);
+  const arrangedModules = useMemo(() => getCurriculumStages(track).map(stage => ({
+    mod: { id: stage.id, title: stage.title, tasks: stage.tasks.length, description: stage.description },
+    tasks: stage.tasks,
+  })), [track]);
+  const courseTasks = useMemo(() => arrangedModules.flatMap(stage => stage.tasks), [arrangedModules]);
   const modules = arrangedModules.map(({ mod, tasks }) => {
     const statuses = tasks.map(task => subjectStatus(task, progress));
     const status: ModStatus = tasks.length > 0 && statuses.every(value => value === "completed")
@@ -308,12 +260,18 @@ export function CurriculumBrowser() {
   const pct = totalInTrack > 0 ? Math.round((completedCount / totalInTrack) * 100) : 0;
 
   const activeMod = modules.find(m => m.id === selMod) || modules[0];
-  const tasks = arrangedModules.find(item => item.mod.id === selMod)?.tasks || [];
+  const selectedModuleId = activeMod?.id || 1;
+  const tasks = arrangedModules.find(item => item.mod.id === selectedModuleId)?.tasks || [];
   const completedInModule = tasks.filter(task => progress.completed.includes(task.slug)).length;
   const modulePct = tasks.length ? Math.round(completedInModule / tasks.length * 100) : 0;
+  const nodePositions = buildNodePositions(modules.length);
+  const mapHeight = 126 + modules.length * 124 + 100;
+  const nextTask = tasks.find(task => subjectStatus(task, progress) !== "completed" && subjectStatus(task, progress) !== "locked")
+    || tasks.find(task => subjectStatus(task, progress) !== "locked")
+    || tasks[0];
 
   const NAV_ITEMS = [
-    { key: "map"          as const, Icon: Map,          label: "Learning Map"  },
+    { key: "map"          as const, Icon: MapIcon,      label: "Learning Map"  },
     { key: "modules"      as const, Icon: LayoutGrid,   label: "Modules"       },
     { key: "resources"    as const, Icon: BookOpen,     label: "Resources"     },
     { key: "certificates" as const, Icon: GraduationCap, label: "Certificates" },
@@ -328,16 +286,20 @@ export function CurriculumBrowser() {
 
         {/* ── LEFT SIDEBAR ──────────────────────────────── */}
         <aside className="flex flex-col border-r border-white/[0.07] bg-[#0a0c15] px-4 py-5 overflow-y-auto shrink-0">
-          <Link
-            to="/dashboard"
+          <button
+            type="button"
+            onClick={() => {
+              if (location.key !== "default") navigate(-1);
+              else navigate("/dashboard");
+            }}
             className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-white transition-colors mb-6"
           >
-            <ChevronLeft size={13} /> All Curriculums
-          </Link>
+            <ChevronLeft size={13} /> back
+          </button>
 
           {/* Curriculum Info */}
           <div className="mb-5">
-            <h1 className="text-lg font-black text-white">C Piscine</h1>
+            <h1 className="text-lg font-black text-white">{track}</h1>
             <p className="mt-1 text-[11px] text-slate-500 leading-relaxed">
               Master the fundamentals. Build real problem-solving skills.
             </p>
@@ -380,7 +342,7 @@ export function CurriculumBrowser() {
               {curriculumTracks.slice(0, 6).map(name => (
                 <button
                   key={name}
-                  onClick={() => setTrack(name)}
+                  onClick={() => { setTrack(name); setSelMod(1); }}
                   className={`w-full text-left truncate rounded-lg px-3 py-1.5 text-[11px] font-medium transition-all ${
                     track === name
                       ? "bg-[#6A30FF]/20 text-[#b89fff]"
@@ -390,6 +352,15 @@ export function CurriculumBrowser() {
                   {name}
                 </button>
               ))}
+            </div>
+          </div>
+
+          <div className="mt-4 border-t border-white/[0.07] pt-4">
+            <p className="mb-2 px-1 text-[9px] font-bold uppercase tracking-widest text-slate-600">Special Tasks</p>
+            <div className="rounded-xl border border-violet-500/20 bg-violet-500/[.07] p-3">
+              <div className="flex items-center justify-between"><span className="text-[11px] font-bold text-violet-200">Shell challenges</span><span className="rounded-full bg-violet-500/20 px-2 py-0.5 text-[9px] font-bold text-violet-200">{specialTasks.length}</span></div>
+              <p className="mt-1 text-[10px] leading-4 text-slate-500">Optional command-line practice. These tasks do not block your Go path.</p>
+              {specialTasks.slice(0, 2).map(task => <Link key={task.slug} to={`/tasks/${task.slug}`} className="mt-2 flex items-center gap-2 rounded-lg bg-white/[.04] px-2.5 py-2 text-[10px] text-slate-300 hover:bg-white/[.08]"><Zap size={11} className="text-violet-300"/><span className="truncate">{task.title}</span></Link>)}
             </div>
           </div>
 
@@ -409,7 +380,7 @@ export function CurriculumBrowser() {
           {/* Header strip */}
           <div className="px-8 pt-6 pb-4 shrink-0">
             <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-0.5">01-edu</p>
-            <h2 className="text-3xl font-black text-white leading-tight">C Piscine</h2>
+            <h2 className="text-3xl font-black text-white leading-tight">{track}</h2>
             <p className="mt-0.5 text-xs text-slate-400">A hands-on journey to make you a better developer.</p>
 
             {/* Legend */}
@@ -429,11 +400,11 @@ export function CurriculumBrowser() {
 
           {/* Map viewport */}
           <div className="flex-1 flex items-start justify-center px-4 pb-8">
-            <div className="relative" style={{ width: 500, height: 975 }}>
-              <MapConnectors modules={modules} />
+            <div className="relative" style={{ width: 500, height: mapHeight }}>
+              <MapConnectors modules={modules} positions={nodePositions} height={mapHeight} />
 
               {/* Start */}
-              <StartNode />
+              <StartNode pos={nodePositions.get("start")!} />
 
               {/* Doodle: "Small steps. Real progress." */}
               <div
@@ -454,7 +425,7 @@ export function CurriculumBrowser() {
               {/* "A brighter you." */}
               <div
                 className="absolute select-none pointer-events-none"
-                style={{ left: 348, top: 890, fontFamily: "'Caveat', cursive", fontSize: 13, color: "rgba(255,255,255,0.3)", transform: "rotate(2deg)", lineHeight: 1.4 }}
+                style={{ right: 3, bottom: 18, fontFamily: "'Caveat', cursive", fontSize: 13, color: "rgba(255,255,255,0.3)", transform: "rotate(2deg)", lineHeight: 1.4 }}
               >
                 A brighter<br />you.
               </div>
@@ -464,13 +435,14 @@ export function CurriculumBrowser() {
                 <ModuleNode
                   key={mod.id}
                   mod={mod}
+                  pos={nodePositions.get(mod.id)!}
                   isSelected={selMod === mod.id}
                   onClick={() => setSelMod(mod.id)}
                 />
               ))}
 
               {/* Complete */}
-              <CompleteNode />
+              <CompleteNode pos={nodePositions.get("complete")!} />
             </div>
           </div>
         </section>
@@ -481,31 +453,35 @@ export function CurriculumBrowser() {
           <div className="p-5 border-b border-white/[0.07] shrink-0">
             <div className="flex items-center gap-3 mb-3">
               <div className="h-11 w-11 rounded-xl bg-[#6A30FF]/20 flex items-center justify-center shrink-0">
-                {activeMod.status === "completed"
+                {activeMod?.status === "completed"
                   ? <div className="h-6 w-6 rounded-full bg-[#BDFB47] flex items-center justify-center">
                       <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 6l3 3 5-6" stroke="#11121B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/></svg>
                     </div>
-                  : activeMod.status === "current"
+                  : activeMod?.status === "current"
                   ? <Play size={18} fill="#a47fff" className="text-[#a47fff] ml-0.5" />
                   : <Lock size={18} className="text-[#7a6a9e]" />
                 }
               </div>
               <div>
-                <p className="text-[10px] text-slate-500 font-semibold tracking-wide">Module {activeMod.id}</p>
-                <h3 className="font-extrabold text-sm text-white leading-tight">{activeMod.title}</h3>
+                <p className="text-[10px] text-slate-500 font-semibold tracking-wide">Stage {activeMod?.id}</p>
+                <h3 className="font-extrabold text-sm text-white leading-tight">{activeMod?.title}</h3>
               </div>
             </div>
             <p className="text-[11px] text-slate-400 leading-relaxed">
-              Master loops, conditionals and logical thinking to solve complex problems.
+              {activeMod?.description}
             </p>
             <div className="mt-3 flex justify-between text-[10px] text-slate-500 mb-1">
-              <span>{completedInModule} / {activeMod.tasks} tasks</span>
+              <span>{completedInModule} / {activeMod?.tasks || 0} tasks</span>
               <span>{modulePct}%</span>
             </div>
             <div className="h-1 w-full rounded-full bg-white/10">
               <div className="h-full rounded-full bg-[#6A30FF]/70 transition-all" style={{ width: `${modulePct}%` }} />
             </div>
-            <button className="mt-4 w-full flex items-center justify-center gap-2 rounded-xl bg-[#6A30FF] py-2.5 text-xs font-extrabold text-white hover:bg-[#7c42ff] transition-all">
+            <button
+              disabled={!nextTask || subjectStatus(nextTask, progress) === "locked"}
+              onClick={() => nextTask && navigate(`/tasks/${nextTask.slug}`)}
+              className="mt-4 w-full flex items-center justify-center gap-2 rounded-xl bg-[#6A30FF] py-2.5 text-xs font-extrabold text-white hover:bg-[#7c42ff] transition-all disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-slate-500"
+            >
               Continue Module <ArrowRight size={13} />
             </button>
           </div>
@@ -540,7 +516,7 @@ export function CurriculumBrowser() {
                 );
               })
             ) : (
-              Array.from({ length: activeMod.tasks }).map((_, i) => (
+              Array.from({ length: activeMod?.tasks || 0 }).map((_, i) => (
                 <div
                   key={i}
                   className="flex items-center gap-2.5 rounded-xl px-3 py-2 border border-white/[0.06] bg-white/[0.025] text-[11px] text-slate-500"

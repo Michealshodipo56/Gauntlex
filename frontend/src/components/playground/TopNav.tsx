@@ -1,11 +1,11 @@
 import { Link } from "react-router-dom";
-import { Search, Bell, Menu, X } from "lucide-react";
-import { useState } from "react";
+import { Search, Bell, Menu } from "lucide-react";
 import { Logo } from "../landing/Logo";
-import { useUser, UserButton } from "@clerk/clerk-react";
+import { useUser } from "@clerk/clerk-react";
 import { calculateStreak } from "../../lib/curriculum";
 import { useCurriculumProgress } from "../../lib/useCurriculumProgress";
 import { getProfileImage } from "../../lib/userProfile";
+import { AccountMenu } from "../platform/AccountMenu";
 
 interface TopNavProps {
   showSidebar: boolean;
@@ -16,7 +16,6 @@ interface TopNavProps {
 
 export function TopNav({ showSidebar, onToggleSidebar, isSimulatedLoggedIn, streakDays }: TopNavProps) {
   const { isSignedIn, user } = useUser();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const progress = useCurriculumProgress();
 
   const loggedIn = isSignedIn || isSimulatedLoggedIn;
@@ -108,7 +107,7 @@ export function TopNav({ showSidebar, onToggleSidebar, isSimulatedLoggedIn, stre
             {loggedIn ? (
               <div className="flex items-center gap-2">
                 {isSignedIn ? (
-                  <UserButton afterSignOutUrl="/" />
+                  <AccountMenu />
                 ) : (
                   <img
                     src={profileImage || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80"}
@@ -136,49 +135,8 @@ export function TopNav({ showSidebar, onToggleSidebar, isSimulatedLoggedIn, stre
             )}
           </div>
 
-          {/* Mobile Menu Button */}
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((v) => !v)}
-            className="rounded-lg p-1.5 text-slate-700 md:hidden"
-          >
-            {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
-          </button>
         </div>
       </div>
-
-      {/* Mobile Drawer Navigation */}
-      {mobileMenuOpen && (
-        <div className="border-t border-slate-200 bg-surface px-4 py-3 md:hidden space-y-2">
-          <nav className="flex flex-col gap-1">
-            {NAV_ITEMS.map((item) => (
-              <Link
-                key={item}
-                to={navTarget(item)}
-                className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100"
-              >
-                {item}
-              </Link>
-            ))}
-          </nav>
-          {!loggedIn && (
-            <div className="flex gap-2 pt-2 border-t border-slate-100">
-              <Link
-                to="/sign-in"
-                className="flex-1 rounded-xl border border-slate-300 py-2 text-center text-xs font-semibold text-slate-800"
-              >
-                Log in
-              </Link>
-              <Link
-                to="/sign-up"
-                className="flex-1 rounded-xl bg-[#6A30FF] py-2 text-center text-xs font-semibold text-white"
-              >
-                Sign Up
-              </Link>
-            </div>
-          )}
-        </div>
-      )}
     </header>
   );
 }

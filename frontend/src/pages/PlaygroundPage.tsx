@@ -57,6 +57,7 @@ export function PlaygroundPage() {
   // Modals
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const activeFile = files.find((f) => f.id === activeFileId) || files[0];
 
@@ -124,13 +125,36 @@ export function PlaygroundPage() {
   return (
     <div className="min-h-screen bg-bg text-ink flex flex-col font-sans">
       <div className="flex flex-1 min-h-screen">
-        {/* Left Sidebar (Only visible when user IS LOGGED IN) */}
-        {isLoggedIn && <Sidebar />}
+        {isLoggedIn && (
+          <>
+            <div className="fixed inset-y-0 left-0 z-30 hidden w-[208px] border-r border-slate-200/80 bg-white lg:block">
+              <Sidebar className="!w-[208px]" />
+            </div>
+            {sidebarOpen && (
+              <div className="fixed inset-0 z-50 lg:hidden">
+                <button
+                  type="button"
+                  aria-label="Close navigation"
+                  onClick={() => setSidebarOpen(false)}
+                  className="absolute inset-0 bg-slate-950/40 backdrop-blur-xs"
+                />
+                <div className="relative h-dvh max-h-dvh w-64 overflow-y-auto overscroll-contain bg-white">
+                  <Sidebar
+                    className="!static !h-dvh !max-h-dvh !w-64 !pb-8"
+                    onNavigate={() => setSidebarOpen(false)}
+                  />
+                </div>
+              </div>
+            )}
+          </>
+        )}
 
-        {/* Main Content Area */}
-        <div className="flex-1 flex flex-col min-w-0">
-          {/* Top Header Navbar */}
-          <TopNav showSidebar={isLoggedIn} isSimulatedLoggedIn={isLoggedIn} />
+        <div className={`flex min-w-0 flex-1 flex-col ${isLoggedIn ? "lg:ml-[208px]" : ""}`}>
+          <TopNav
+            showSidebar={isLoggedIn}
+            isSimulatedLoggedIn={isLoggedIn}
+            onToggleSidebar={() => setSidebarOpen((open) => !open)}
+          />
 
           {/* Main Container */}
           <main className="gauntlex-page flex-1 mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">

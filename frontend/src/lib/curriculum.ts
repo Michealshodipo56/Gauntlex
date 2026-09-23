@@ -25,17 +25,90 @@ const auditReadmes = import.meta.glob("../../../01/subjects/**/audit/README.md",
 }) as Record<string, () => Promise<string>>;
 
 const PRIORITY = [
-  "cl", "cl-camp1", "cl-camp2", "cl-camp3", "cl-camp5", "cl-camp6", "cl-camp7", "cl-camp8", "cl-camp4",
-  "explain", "to-git-or-not-to-git", "who-are-you", "now-get-to-work",
   "hello", "displayp", "displays", "only1", "onlya", "onlyb", "onlyf", "onlyz", "printalphabet", "printreversealphabet",
   "printnbr", "printstr", "strlen", "swap", "divmod", "iterativefactorial", "recursivefactorial", "fibonacci", "isprime",
   "go-reloaded", "ascii-art", "ascii-art-web", "groupie-tracker", "lem-in", "forum",
 ];
 
+const SHELL_TASK_PRIORITY = [
+  "cl", "cl-camp1", "cl-camp2", "cl-camp3", "cl-camp5", "cl-camp6", "cl-camp7", "cl-camp8", "cl-camp4",
+  "explain", "to-git-or-not-to-git", "who-are-you", "now-get-to-work",
+];
+
+const GO_FOUNDATION_TASKS = new Set([
+  "hello", "displayp", "displays", "only1", "onlya", "onlyb", "onlyf", "onlyz", "displayfirstparam",
+  "displaylastparam", "printparams", "printprogramname", "printstr", "printnbr", "printif", "printifnot",
+  "frontback", "tabmult", "stringtobool", "alphamirror", "jumpover", "thirdtimeisacharm", "loafofbread",
+  "repeatalpha", "rostring", "rotargn", "argrot1", "rot13", "rot14", "returna", "union", "inter",
+  "wdmatch", "weareunique", "zipstring", "balancedstring", "comcheck", "cleanstr", "expandstr",
+  "nbrconvertalpha", "printrot", "isalpha", "isnumeric", "isprintable", "sumthemall", "boolean",
+  "alphaposition", "disclaimer", "printalphabet", "printreversealphabet",
+]);
+
+const GO_ALGORITHM_TASKS = new Set([
+  "addprimesum", "advancedsortwordarr", "bezero", "chunk", "compact", "descendcomb", "printcomb",
+  "printcomb2", "printcombn", "printrevcomb", "fibonacci", "findnextprime", "findprevprime", "fprime",
+  "gcd", "lcm", "isprime", "iterativefactorial", "recursivefactorial", "recursivepower", "pointone",
+  "ultimatepointone", "reduceint", "searchreplace", "shoppinglistsort", "sortintegertable", "sortparams",
+  "sortwordarr", "twosum",
+]);
+
+const GO_DATA_STRUCTURE_TASKS = new Set([
+  "listlast", "listpushback", "listpushfront", "listpushpara", "listpushparams", "listreverse", "listsize",
+  "sortlist", "sortll", "reverse", "btreeapplybylevel", "btreeapplyinorder", "btreeapplypostorder",
+  "btreeapplypreorder", "btreedeletenode", "btreeisbinary", "btreelevelcount", "btreemax", "btreemin",
+  "btreeprintroot", "btreetransplant", "activebits", "reversebits", "swapbits", "printbits", "printmemory",
+  "collatzcountdown", "dealapackofcards", "eightqueens", "sudoku",
+]);
+
+const GO_PROJECTS = [
+  { key: "go-reloaded", title: "Go Reloaded", description: "Apply Go fundamentals in a complete text-processing project.", children: [] },
+  { key: "ascii-art", title: "ASCII Art", description: "Build the renderer, then complete its related feature tasks.", children: ["color", "fs", "justify", "output", "reverse", "examples"] },
+  { key: "ascii-art-web", title: "ASCII Art Web", description: "Take ASCII Art to the web and complete its extensions.", children: ["dockerize", "export-file", "stylize"] },
+  { key: "groupie-tracker", title: "Groupie Tracker", description: "Work with APIs, data relationships, search, and visualization.", children: ["filters", "geolocalization", "search-bar", "visualizations"] },
+  { key: "lem-in", title: "Lem-in", description: "Solve pathfinding and graph-flow problems in a larger Go system.", children: ["examples"] },
+  { key: "forum", title: "Forum", description: "Complete the Go path with a production-style community application.", children: ["advanced-features", "authentication", "image-upload", "moderation", "security"] },
+] as const;
+
+function projectKey(subject: CurriculumSubject) {
+  const relative = subject.sourcePath.replace("01/subjects/", "");
+  return GO_PROJECTS.find(project => relative === `${project.key}/README.md` || relative.startsWith(`${project.key}/`))?.key;
+}
+
+function goStageRank(subject: CurriculumSubject) {
+  const project = projectKey(subject);
+  if (project) return 4 + GO_PROJECTS.findIndex(item => item.key === project);
+  if (GO_FOUNDATION_TASKS.has(subject.slug)) return 0;
+  if (GO_ALGORITHM_TASKS.has(subject.slug)) return 2;
+  if (GO_DATA_STRUCTURE_TASKS.has(subject.slug)) return 3;
+  return 1;
+}
+
+function projectTaskRank(subject: CurriculumSubject) {
+  const key = projectKey(subject);
+  const project = GO_PROJECTS.find(item => item.key === key);
+  if (!project) return 0;
+  if (subject.sourcePath === `01/subjects/${project.key}/README.md`) return 0;
+  const relative = subject.sourcePath.replace(`01/subjects/${project.key}/`, "").replace(/\/README\.md$/, "");
+  const childIndex = project.children.findIndex(child => child === relative);
+  return childIndex < 0 ? project.children.length + 2 : childIndex + 1;
+}
+
 function buildCurriculum(): CurriculumSubject[] {
-  const items = [...manifest] as CurriculumSubject[];
+  const items = ([...manifest] as CurriculumSubject[]).map(subject => {
+    const isKnownGoTask = GO_FOUNDATION_TASKS.has(subject.slug) || GO_ALGORITHM_TASKS.has(subject.slug) || GO_DATA_STRUCTURE_TASKS.has(subject.slug);
+    return projectKey(subject) || isKnownGoTask ? { ...subject, track: "Go Piscine" } : subject;
+  });
 
   return items.sort((a, b) => {
+    if (a.track === "Go Piscine" && b.track !== "Go Piscine") return -1;
+    if (b.track === "Go Piscine" && a.track !== "Go Piscine") return 1;
+    if (a.track === "Go Piscine" && b.track === "Go Piscine") {
+      const stageDifference = goStageRank(a) - goStageRank(b);
+      if (stageDifference) return stageDifference;
+      const projectDifference = projectTaskRank(a) - projectTaskRank(b);
+      if (projectDifference) return projectDifference;
+    }
     const aPriority = PRIORITY.indexOf(a.slug);
     const bPriority = PRIORITY.indexOf(b.slug);
     if (aPriority >= 0 || bPriority >= 0) {
@@ -47,11 +120,65 @@ function buildCurriculum(): CurriculumSubject[] {
   });
 }
 
-export const curriculum = buildCurriculum();
-export const curriculumTracks = Array.from(new Set(curriculum.map(subject => subject.track)));
+const sortedManifest = buildCurriculum();
+const isShellTask = (subject: CurriculumSubject) => SHELL_TASK_PRIORITY.includes(subject.slug) || subject.language === "shell" || subject.track === "Shell & CLI";
+
+/** Optional command-line exercises live outside the sequential learning path. */
+export const specialTasks = sortedManifest.filter(isShellTask).sort((a, b) => {
+  const aPriority = SHELL_TASK_PRIORITY.indexOf(a.slug);
+  const bPriority = SHELL_TASK_PRIORITY.indexOf(b.slug);
+  if (aPriority >= 0 || bPriority >= 0) {
+    if (aPriority < 0) return 1;
+    if (bPriority < 0) return -1;
+    return aPriority - bPriority;
+  }
+  return a.title.localeCompare(b.title);
+});
+/** The required curriculum starts with the Go Piscine and excludes optional Shell tasks. */
+export const curriculum = sortedManifest.filter(subject => !isShellTask(subject));
+export const curriculumTracks = Array.from(new Set(curriculum.map(subject => subject.track))).sort((a, b) => {
+  if (a === "Go Piscine") return -1;
+  if (b === "Go Piscine") return 1;
+  return a.localeCompare(b);
+});
+
+export interface CurriculumStage {
+  id: number;
+  title: string;
+  description: string;
+  tasks: CurriculumSubject[];
+}
+
+/** Build the visual learning path from the checked-in curriculum map, without dropping tasks. */
+export function getCurriculumStages(track: string): CurriculumStage[] {
+  const tasks = curriculum.filter(subject => subject.track === track);
+  if (track === "Go Piscine") {
+    const definitions = [
+      { title: "Go Foundations", description: "Printing, parameters, strings, and first-day Go fundamentals.", rank: 0 },
+      { title: "Core Go", description: "Conditionals, loops, strings, slices, ranges, and functions.", rank: 1 },
+      { title: "Algorithms & Recursion", description: "Recursion, sorting, primes, combinatorics, and pointers.", rank: 2 },
+      { title: "Data Structures", description: "Linked lists, trees, bits, and backtracking challenges.", rank: 3 },
+      ...GO_PROJECTS.map((project, index) => ({ title: project.title, description: project.description, rank: index + 4 })),
+    ];
+    return definitions.map((definition, index) => ({
+      id: index + 1,
+      title: definition.title,
+      description: definition.description,
+      tasks: tasks.filter(subject => goStageRank(subject) === definition.rank),
+    })).filter(stage => stage.tasks.length > 0);
+  }
+
+  const stageSize = 24;
+  return Array.from({ length: Math.ceil(tasks.length / stageSize) }, (_, index) => ({
+    id: index + 1,
+    title: `${track} · Stage ${index + 1}`,
+    description: `Tasks ${index * stageSize + 1}–${Math.min((index + 1) * stageSize, tasks.length)} in the required sequence.`,
+    tasks: tasks.slice(index * stageSize, (index + 1) * stageSize),
+  }));
+}
 
 export function getSubject(slug: string | undefined) {
-  return curriculum.find(subject => subject.slug === slug) || curriculum[0];
+  return curriculum.find(subject => subject.slug === slug) || specialTasks.find(subject => subject.slug === slug) || curriculum[0];
 }
 
 export async function loadSubjectDetails(subject: CurriculumSubject) {
@@ -98,6 +225,7 @@ export function subjectStatus(subject: CurriculumSubject, progress = readProgres
   if (progress.completed.includes(subject.slug)) return "completed";
   if (progress.auditPassed.includes(subject.slug)) return "completed";
   if (progress.submitted.includes(subject.slug)) return "auditing";
+  if (specialTasks.some(item => item.slug === subject.slug)) return "current";
   const currentIndex = curriculum.findIndex(item => !progress.completed.includes(item.slug));
   return curriculum[currentIndex]?.slug === subject.slug ? "current" : "locked";
 }

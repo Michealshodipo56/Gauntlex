@@ -18,10 +18,11 @@ import { getProfileImage } from "../../lib/userProfile";
 
 interface SidebarProps {
   onSignOut?: () => void;
+  onNavigate?: () => void;
   className?: string;
 }
 
-export function Sidebar({ className = "" }: SidebarProps) {
+export function Sidebar({ className = "", onNavigate }: SidebarProps) {
   const location = useLocation();
   const { user } = useUser();
   const { signOut } = useClerk();
@@ -48,8 +49,8 @@ export function Sidebar({ className = "" }: SidebarProps) {
       <div className="space-y-5">
         {/* Top Logo */}
         <div className="px-1">
-          <Link to="/">
-            <Logo size={28} showWordmark showTagline />
+          <Link to="/" onClick={onNavigate} className="block min-w-0">
+            <Logo size={28} showWordmark showTagline className="max-w-full" />
           </Link>
         </div>
 
@@ -63,6 +64,7 @@ export function Sidebar({ className = "" }: SidebarProps) {
               <Link
                 key={item.name}
                 to={item.path}
+                onClick={onNavigate}
                 className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold transition-all ${
                   isActive
                     ? "bg-[#BDFB47] text-[#11121B] font-bold shadow-2xs"

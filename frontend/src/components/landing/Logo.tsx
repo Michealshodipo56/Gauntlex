@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 interface LogoProps {
   size?: number;
   showWordmark?: boolean;
@@ -14,8 +16,7 @@ interface LogoProps {
  * (See /logo_overview.png)
  */
 export function LogoMark({ size = 32 }: { size?: number }) {
-  // Unique id prefix to avoid svg clipPath collisions if rendered multiple times
-  const clipId = "gauntlex-mark-clip";
+  const clipId = `gauntlex-mark-clip-${useId().replace(/:/g, "")}`;
 
   return (
     <svg

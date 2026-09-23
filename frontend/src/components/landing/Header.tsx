@@ -1,8 +1,9 @@
-import { SignedIn, SignedOut, UserButton, useUser } from "@clerk/clerk-react";
+import { SignedIn, SignedOut, useUser } from "@clerk/clerk-react";
 import { Menu, X } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Logo } from "./Logo";
+import { AccountMenu } from "../platform/AccountMenu";
 
 export function Header() {
   const { isSignedIn } = useUser();
@@ -71,7 +72,7 @@ export function Header() {
               >
                 Dashboard
               </Link>
-              <UserButton afterSignOutUrl="/" />
+              <AccountMenu />
             </SignedIn>
           </div>
 
@@ -126,7 +127,7 @@ export function Header() {
               >
                 Dashboard
               </Link>
-              <UserButton afterSignOutUrl="/" />
+              <AccountMenu onNavigate={() => setMenuOpen(false)} />
             </div>
           </SignedIn>
         </div>

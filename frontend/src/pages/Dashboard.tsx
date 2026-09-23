@@ -23,7 +23,7 @@ import {
   LimeAngledSparks,
   LimeSparks,
 } from "../components/landing/Doodles";
-import { calculateStreak, curriculum, formatCodingTime, subjectStatus } from "../lib/curriculum";
+import { calculateStreak, curriculum, formatCodingTime, specialTasks, subjectStatus } from "../lib/curriculum";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
 import { useApi } from "../lib/useApi";
 
@@ -119,8 +119,10 @@ export function Dashboard() {
   useEffect(()=>{api<{event:SpecialEvent|null}>("/api/special-events/active").then(data=>setSpecialEvent(data.event)).catch(()=>setSpecialEvent(null));},[api]);
   const progress = useCurriculumProgress();
   const streak = calculateStreak(progress);
-  const completedPercent = curriculum.length ? progress.completed.length / curriculum.length * 100 : 0;
-  const auditPercent = curriculum.length ? progress.auditPassed.length / curriculum.length * 100 : 0;
+  const completedCount = curriculum.filter(subject => progress.completed.includes(subject.slug)).length;
+  const auditCount = curriculum.filter(subject => progress.auditPassed.includes(subject.slug)).length;
+  const completedPercent = curriculum.length ? completedCount / curriculum.length * 100 : 0;
+  const auditPercent = curriculum.length ? auditCount / curriculum.length * 100 : 0;
   const codingPercent = Math.min(100, progress.codingSeconds / (40 * 3600) * 100);
   const currentSubject = curriculum.find(subject => subjectStatus(subject, progress) === "current") || curriculum[0];
   const currentIndex = Math.max(0, curriculum.indexOf(currentSubject));
@@ -131,6 +133,7 @@ export function Dashboard() {
     status: subjectStatus(subject, progress) === "completed" ? "done" : subject.slug === currentSubject.slug ? "current" : "locked",
   }));
   const nextSubject = curriculum[currentIndex + 1];
+  const featuredSpecialTask = specialTasks[0];
 
   return (
     <AppShell>
@@ -173,7 +176,7 @@ export function Dashboard() {
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <MetricCard
                 icon={<BookOpen size={22} className="text-[#11121B]" />}
-                value={`${progress.completed.length} / ${curriculum.length}`}
+                value={`${completedCount} / ${curriculum.length}`}
                 label="Projects completed"
                 tone="bg-[#EAFFA9]"
                 progressColor="bg-[#BDFB47]"
@@ -189,7 +192,7 @@ export function Dashboard() {
               />
               <MetricCard
                 icon={<BarChart3 size={22} className="text-[#6A30FF]" />}
-                value={String(progress.auditPassed.length)}
+                value={String(auditCount)}
                 label="Audits passed"
                 tone="bg-[#EEE9FF]"
                 progressColor="bg-[#6A30FF]"
@@ -347,9 +350,9 @@ export function Dashboard() {
                     </button>
                   </div>
 
-                  {specialEvent ? <div className="mt-4"><h3 className="font-black text-slate-900">{specialEvent.title}</h3><p className="mt-2 text-xs leading-5 text-slate-500">{specialEvent.description}</p><div className="mt-4 flex gap-2"><span className="rounded-full bg-violet-soft px-3 py-1 text-[10px] font-bold text-violet-strong">{specialEvent.difficulty}</span><span className="rounded-full bg-lime-soft px-3 py-1 text-[10px] font-bold">+{specialEvent.rewardXp} XP</span></div></div> : <div className="mt-4 rounded-2xl border border-dashed border-slate-200 bg-[#F8F7FC] p-5 text-center"><p className="text-sm font-bold text-slate-700">No active challenge</p><p className="mt-2 text-xs leading-5 text-slate-400">New optional challenges will appear here when they are published.</p></div>}
+                  {specialEvent ? <div className="mt-4"><h3 className="font-black text-slate-900">{specialEvent.title}</h3><p className="mt-2 text-xs leading-5 text-slate-500">{specialEvent.description}</p><div className="mt-4 flex gap-2"><span className="rounded-full bg-violet-soft px-3 py-1 text-[10px] font-bold text-violet-strong">{specialEvent.difficulty}</span><span className="rounded-full bg-lime-soft px-3 py-1 text-[10px] font-bold">+{specialEvent.rewardXp} XP</span></div></div> : featuredSpecialTask ? <div className="mt-4"><h3 className="font-black text-slate-900">{featuredSpecialTask.title}</h3><p className="mt-2 text-xs leading-5 text-slate-500">{featuredSpecialTask.description}</p><div className="mt-4 flex gap-2"><span className="rounded-full bg-violet-soft px-3 py-1 text-[10px] font-bold text-violet-strong">Shell</span><span className="rounded-full bg-lime-soft px-3 py-1 text-[10px] font-bold">Optional</span></div></div> : <div className="mt-4 rounded-2xl border border-dashed border-slate-200 bg-[#F8F7FC] p-5 text-center"><p className="text-sm font-bold text-slate-700">No active challenge</p><p className="mt-2 text-xs leading-5 text-slate-400">New optional challenges will appear here when they are published.</p></div>}
                 </div>
-                {specialEvent && <Link to={`/special-events/${specialEvent.id}`} className="mt-4 flex items-center justify-between rounded-xl bg-violet-bright px-4 py-3 text-xs font-bold text-white">View challenge <ChevronRight size={16}/></Link>}
+                {specialEvent ? <Link to={`/special-events/${specialEvent.id}`} className="mt-4 flex items-center justify-between rounded-xl bg-violet-bright px-4 py-3 text-xs font-bold text-white">View challenge <ChevronRight size={16}/></Link> : featuredSpecialTask && <Link to={`/tasks/${featuredSpecialTask.slug}`} className="mt-4 flex items-center justify-between rounded-xl bg-violet-bright px-4 py-3 text-xs font-bold text-white">Open Shell challenge <ChevronRight size={16}/></Link>}
               </Card>
             </div>
           </div>
@@ -369,7 +372,7 @@ export function Dashboard() {
               </div>
 
               <div className="relative flex items-center">
-                <DonutProgress completed={progress.completed.length} total={curriculum.length} />
+                <DonutProgress completed={completedCount} total={curriculum.length} />
               </div>
 
               {/* Next Unlock Section */}

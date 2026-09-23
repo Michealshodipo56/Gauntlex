@@ -7,7 +7,7 @@ import {
   Send, Settings, Sparkles, Trash2, X,
 } from "lucide-react";
 import { Logo } from "../components/landing/Logo";
-import { addCodingSeconds, curriculum, getSubject, loadSubjectDetails, markAttempt, markAuditPassed, readProgress, subjectStatus } from "../lib/curriculum";
+import { addCodingSeconds, curriculum, getSubject, loadSubjectDetails, markAttempt, markAuditPassed, readProgress, specialTasks, subjectStatus } from "../lib/curriculum";
 import { useApi } from "../lib/useApi";
 import Editor from "@monaco-editor/react";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
@@ -43,9 +43,11 @@ export function TaskWorkspace() {
   const authoritativeProgress = useCurriculumProgress();
   const { taskSlug } = useParams();
   const subject = getSubject(taskSlug);
-  const subjectIndex = curriculum.findIndex(item => item.slug === subject.slug);
-  const nextSubject = curriculum[subjectIndex + 1];
-  const trackTasks = curriculum.filter(item => item.track === subject.track);
+  const isSpecialTask = specialTasks.some(item => item.slug === subject.slug);
+  const taskPool = isSpecialTask ? specialTasks : curriculum;
+  const subjectIndex = taskPool.findIndex(item => item.slug === subject.slug);
+  const nextSubject = taskPool[subjectIndex + 1];
+  const trackTasks = taskPool.filter(item => item.track === subject.track);
   const expected = subject.slug === "printreversealphabet" ? "zyxwvutsrqponmlkjihgfedcba" : "";
   const [details, setDetails] = useState({ content: "", auditContent: "" });
   const extractedQuestions = details.auditContent.split("\n").map(line => line.replace(/^[-*#\d.()\s]+/, "").trim()).filter(line => line.endsWith("?") && line.length > 18).slice(0, 3);
@@ -165,7 +167,7 @@ export function TaskWorkspace() {
       <aside className={`${mobileNav ? "fixed inset-y-0 left-0 z-50 flex w-[260px] flex-col" : "hidden"} border-r border-white/10 bg-[#0d0f1a] p-5 lg:sticky lg:top-[58px] lg:flex lg:h-[calc(100vh-58px)] lg:flex-col`}>
         <button onClick={() => setMobileNav(false)} className="absolute right-4 top-4 lg:hidden"><X/></button>
         <Link to="/curriculum" className="flex items-center gap-3 text-sm text-slate-300"><ArrowLeft size={17}/> Back to curriculum</Link>
-        <p className="mt-8 text-sm text-violet-300">01 Curriculum</p><h2 className="mt-2 text-xl font-black">{subject.track}</h2>
+        <p className="mt-8 text-sm text-violet-300">{isSpecialTask ? "Special Task" : "01 Curriculum"}</p><h2 className="mt-2 text-xl font-black">{subject.track}</h2>
         <div className="mt-5 flex items-center gap-3 text-xs"><span>{readProgress().completed.length} completed</span><div className="h-2 flex-1 rounded-full bg-white/10"><div className="h-full rounded-full bg-lime" style={{width: `${Math.max(1, readProgress().completed.length / curriculum.length * 100)}%`}}/></div></div>
         <div className="mt-7 min-h-0 flex-1 space-y-1 overflow-y-auto pr-1">{trackTasks.map((task, index) => { const status = subjectStatus(task); return <Link to={status === "locked" ? "#" : `/tasks/${task.slug}`} key={task.slug} className={`flex items-center gap-3 rounded-lg px-2 py-2.5 text-xs ${task.slug === subject.slug ? "border-l-2 border-violet-400 bg-violet-500/15 pl-3 text-white" : "text-slate-400"}`}>{status === "completed" ? <span className="grid h-5 w-5 place-items-center rounded-full bg-emerald-400 text-[#08120c]"><Check size={12}/></span> : task.slug === subject.slug ? <span className="grid h-5 w-5 place-items-center rounded-full bg-violet-bright"><Circle size={7} fill="white"/></span> : <Circle size={20}/>}<span className="w-6 text-[10px] text-slate-600">{String(index + 1).padStart(2, "0")}</span><span className="truncate">{task.title}</span></Link>;})}</div>
         <div className="mt-4 shrink-0 rounded-xl border border-white/10 bg-white/[.03] p-4"><p className="font-bold">Keep going!</p><p className="mt-1 text-xs text-slate-500">You’re making great progress.</p></div>

@@ -7,7 +7,7 @@ import { useCurriculumProgress } from "../lib/useCurriculumProgress";
 
 export function ProgressDashboard() {
   const progress = useCurriculumProgress();
-  const completed = progress.completed.length;
+  const completed = curriculum.filter(subject => progress.completed.includes(subject.slug)).length;
   const current = curriculum.find(subject => subjectStatus(subject, progress) === "current");
   const auditing = curriculum.filter(subject => subjectStatus(subject, progress) === "auditing");
   const percent = curriculum.length ? Math.round(completed / curriculum.length * 100) : 0;

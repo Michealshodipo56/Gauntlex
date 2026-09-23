@@ -16,6 +16,7 @@ import { NotebookPage } from "./pages/NotebookPage";
 import { CommunityPage } from "./pages/CommunityPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { AboutPage } from "./pages/AboutPage";
+import { PageLoader } from "./components/platform/PageLoader";
 
 function App() {
   const location = useLocation();
@@ -36,7 +37,7 @@ function App() {
       <Route path="/playground" element={<PlaygroundPage />} />
       <Route path="/sign-in/*" element={<SignInPage />} />
       <Route path="/sign-up/*" element={<SignUpPage />} />
-      <Route path="/sso-callback" element={<AuthenticateWithRedirectCallback />} />
+      <Route path="/sso-callback" element={<><AuthenticateWithRedirectCallback /><PageLoader message="Signing you into Gauntlex…" /></>} />
       <Route
         path="/dashboard"
         element={
