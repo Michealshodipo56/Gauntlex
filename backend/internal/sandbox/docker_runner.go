@@ -1,13 +1,13 @@
 package sandbox
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -31,8 +31,23 @@ func NewDockerRunner() *DockerRunner {
 	return &DockerRunner{MemoryLimit: defaultMemoryLimit, CPULimit: defaultCPULimit}
 }
 
+func ValidateDockerRuntime(ctx context.Context) error {
+	if output, err := exec.CommandContext(ctx, "docker", "info", "--format", "{{.ServerVersion}}").CombinedOutput(); err != nil {
+		return fmt.Errorf("docker daemon unavailable: %w (%s)", err, strings.TrimSpace(string(output)))
+	}
+	for _, cfg := range languageImages {
+		if output, err := exec.CommandContext(ctx, "docker", "image", "inspect", cfg.image).CombinedOutput(); err != nil {
+			return fmt.Errorf("sandbox image %s unavailable: %w (%s)", cfg.image, err, strings.TrimSpace(string(output)))
+		}
+	}
+	return nil
+}
+
 func (d *DockerRunner) Run(ctx context.Context, req SubmitRequest) (*Result, error) {
 	started := time.Now()
+	if err := ValidateRequest(req); err != nil {
+		return nil, err
+	}
 	cfg, err := configFor(req.Language)
 	if err != nil {
 		return nil, err
@@ -64,9 +79,9 @@ func (d *DockerRunner) Run(ctx context.Context, req SubmitRequest) (*Result, err
 	args = append(args, command...)
 
 	cmd := exec.CommandContext(ctx, "docker", args...)
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
+	stdout, stderr := &limitedBuffer{limit: MaxOutputBytes}, &limitedBuffer{limit: MaxOutputBytes}
+	cmd.Stdout = stdout
+	cmd.Stderr = stderr
 
 	runErr := cmd.Run()
 
@@ -97,6 +112,33 @@ func (d *DockerRunner) Run(ctx context.Context, req SubmitRequest) (*Result, err
 	return result, nil
 }
 
+type limitedBuffer struct {
+	data      []byte
+	limit     int
+	truncated bool
+}
+
+func (b *limitedBuffer) Write(p []byte) (int, error) {
+	original := len(p)
+	remaining := b.limit - len(b.data)
+	if remaining > 0 {
+		if len(p) > remaining {
+			p = p[:remaining]
+			b.truncated = true
+		}
+		b.data = append(b.data, p...)
+	} else {
+		b.truncated = true
+	}
+	return original, nil
+}
+func (b *limitedBuffer) String() string {
+	if b.truncated {
+		return string(b.data) + "\n[output truncated]"
+	}
+	return string(b.data)
+}
+
 func writeSubmission(files map[string]string) (string, error) {
 	dir, err := os.MkdirTemp("", "gauntlex-submission-*")
 	if err != nil {
@@ -104,7 +146,11 @@ func writeSubmission(files map[string]string) (string, error) {
 	}
 
 	for relPath, content := range files {
-		fullPath := filepath.Join(dir, relPath)
+		clean := filepath.Clean(relPath)
+		if filepath.IsAbs(relPath) || clean == ".." || strings.HasPrefix(clean, ".."+string(filepath.Separator)) {
+			return "", fmt.Errorf("invalid source file path")
+		}
+		fullPath := filepath.Join(dir, clean)
 		if err := os.MkdirAll(filepath.Dir(fullPath), 0o755); err != nil {
 			return "", err
 		}

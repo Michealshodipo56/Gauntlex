@@ -1,18 +1,18 @@
-import { SignedIn, SignedOut, UserButton } from "@clerk/clerk-react";
+import { SignedIn, SignedOut, UserButton, useUser } from "@clerk/clerk-react";
 import { Menu, X } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Logo } from "./Logo";
 
-const NAV_LINKS = [
-  { label: "Curriculum", href: "#curriculum" },
-  { label: "Playground", href: "#playground" },
-  { label: "For Programs", href: "#" },
-  { label: "About", href: "/about" },
-] as const;
-
 export function Header() {
+  const { isSignedIn } = useUser();
   const [menuOpen, setMenuOpen] = useState(false);
+  const navLinks = [
+    { label: "Curriculum", href: "#curriculum" },
+    { label: "Playground", href: isSignedIn ? "/playground" : "#playground" },
+    { label: "For Programs", href: "#" },
+    { label: "About", href: "/about" },
+  ] as const;
 
   return (
     <header className="sticky top-0 z-50 border-b border-border-soft bg-surface/95 backdrop-blur-md">
@@ -25,7 +25,7 @@ export function Header() {
 
           {/* Nav Links */}
           <nav className="hidden items-center gap-6 md:flex lg:gap-7">
-            {NAV_LINKS.map((link) =>
+            {navLinks.map((link) =>
               link.href.startsWith("/") ? (
                 <Link key={link.label} to={link.href} className="text-[13px] font-medium text-slate-500 transition-colors hover:text-slate-900">
                   {link.label}
@@ -90,7 +90,7 @@ export function Header() {
       {menuOpen && (
         <div className="border-t border-gray-200 px-4 pb-4 sm:hidden bg-white">
           <div className="flex flex-col gap-1 pt-3">
-            {NAV_LINKS.map((link) =>
+            {navLinks.map((link) =>
               link.href.startsWith("/") ? (
                 <Link key={link.label} to={link.href} onClick={() => setMenuOpen(false)} className="rounded-lg px-2 py-2 text-sm font-semibold text-gray-800">
                   {link.label}

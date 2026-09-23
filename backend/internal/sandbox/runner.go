@@ -4,7 +4,12 @@
 // user's own "it works locally" claim is never trusted.
 package sandbox
 
-import "context"
+import (
+	"context"
+	"fmt"
+	"path/filepath"
+	"strings"
+)
 
 // Language identifies which sandbox image + test-run convention to use.
 // Every 01-edu subject is tagged with one of these based on its curriculum
@@ -21,22 +26,56 @@ const (
 )
 
 type SubmitRequest struct {
-	Language Language
-	Mode     string // "run" for playground execution, "test" for formal evaluation
+	Language Language `json:"language"`
+	Mode     string   `json:"mode"` // "run" for playground execution, "test" for formal evaluation
 	// Files maps a relative path within the submission to its contents,
 	// e.g. {"main.go": "package main\n..."}.
-	Files map[string]string
+	Files map[string]string `json:"files"`
 }
 
 type Result struct {
-	Passed   bool
-	Stdout   string
-	Stderr   string
-	ExitCode int
+	Passed   bool   `json:"passed"`
+	Stdout   string `json:"stdout"`
+	Stderr   string `json:"stderr"`
+	ExitCode int    `json:"exitCode"`
 	// TimedOut is true if the run was killed for exceeding the sandbox's
 	// time budget rather than finishing on its own.
-	TimedOut   bool
-	DurationMS int64
+	TimedOut   bool  `json:"timedOut"`
+	DurationMS int64 `json:"durationMS"`
+}
+
+const (
+	MaxFiles        = 20
+	MaxFileBytes    = 100_000
+	MaxRequestBytes = 200_000
+	MaxOutputBytes  = 128_000
+)
+
+func ValidateRequest(req SubmitRequest) error {
+	if _, err := configFor(req.Language); err != nil {
+		return err
+	}
+	if req.Mode != "run" && req.Mode != "test" {
+		return fmt.Errorf("mode must be run or test")
+	}
+	if len(req.Files) == 0 || len(req.Files) > MaxFiles {
+		return fmt.Errorf("submission must contain 1-%d files", MaxFiles)
+	}
+	total := 0
+	for name, content := range req.Files {
+		clean := filepath.Clean(name)
+		if name == "" || len(name) > 120 || filepath.IsAbs(name) || clean == "." || clean == ".." || strings.HasPrefix(clean, ".."+string(filepath.Separator)) || strings.ContainsRune(name, '\x00') {
+			return fmt.Errorf("invalid source file path")
+		}
+		if len(content) > MaxFileBytes {
+			return fmt.Errorf("source file is too large")
+		}
+		total += len(content)
+	}
+	if total > MaxRequestBytes {
+		return fmt.Errorf("submission is too large")
+	}
+	return nil
 }
 
 // Runner executes one submission and returns its outcome. The Docker-backed

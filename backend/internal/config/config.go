@@ -6,6 +6,7 @@ import (
 )
 
 type Config struct {
+	Environment           string
 	Port                  string
 	DatabaseURL           string
 	ClerkSecretKey        string
@@ -20,6 +21,7 @@ type Config struct {
 
 func Load() (*Config, error) {
 	cfg := &Config{
+		Environment:           getEnv("APP_ENV", "development"),
 		Port:                  getEnv("PORT", "8080"),
 		DatabaseURL:           os.Getenv("DATABASE_URL"),
 		ClerkSecretKey:        os.Getenv("CLERK_SECRET_KEY"),
@@ -37,6 +39,12 @@ func Load() (*Config, error) {
 	}
 	if cfg.ClerkSecretKey == "" {
 		return nil, fmt.Errorf("CLERK_SECRET_KEY is required")
+	}
+	if cfg.ExecutionServiceURL != "" && len(cfg.ExecutionServiceToken) < 32 {
+		return nil, fmt.Errorf("EXECUTION_SERVICE_TOKEN must contain at least 32 characters when EXECUTION_SERVICE_URL is set")
+	}
+	if cfg.Environment == "production" && cfg.ExecutionServiceURL == "" {
+		return nil, fmt.Errorf("EXECUTION_SERVICE_URL is required in production")
 	}
 	switch cfg.AIProvider {
 	case "anthropic":

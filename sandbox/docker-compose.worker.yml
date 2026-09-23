@@ -1,0 +1,37 @@
+services:
+  worker:
+    build:
+      context: ..
+      dockerfile: sandbox/worker.Dockerfile
+    restart: unless-stopped
+    expose:
+      - "8090"
+    environment:
+      PORT: "8090"
+      EXECUTION_SERVICE_TOKEN: "${EXECUTION_SERVICE_TOKEN:?set EXECUTION_SERVICE_TOKEN}"
+      MAX_CONCURRENT_EXECUTIONS: "${MAX_CONCURRENT_EXECUTIONS:-2}"
+      TMPDIR: /var/lib/gauntlex/submissions
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /var/lib/gauntlex/submissions:/var/lib/gauntlex/submissions
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    depends_on:
+      - worker
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      WORKER_DOMAIN: "${WORKER_DOMAIN:?set WORKER_DOMAIN}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

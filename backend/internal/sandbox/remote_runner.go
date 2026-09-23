@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 )
 
 // RemoteRunner delegates execution to a separately isolated worker service.
@@ -18,7 +19,7 @@ type RemoteRunner struct {
 }
 
 func NewRemoteRunner(url, token string) *RemoteRunner {
-	return &RemoteRunner{URL: strings.TrimRight(url, "/"), Token: token, Client: http.DefaultClient}
+	return &RemoteRunner{URL: strings.TrimRight(url, "/"), Token: token, Client: &http.Client{Timeout: 15 * time.Second}}
 }
 func (r *RemoteRunner) Run(ctx context.Context, input SubmitRequest) (*Result, error) {
 	body, err := json.Marshal(input)

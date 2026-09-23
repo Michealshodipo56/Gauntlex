@@ -3,9 +3,9 @@ name: backend-ci
 on:
   push:
     branches: [main]
-    paths: ["backend/**", ".github/workflows/backend-ci.yml"]
+    paths: ["backend/**", "sandbox/**", ".github/workflows/backend-ci.yml"]
   pull_request:
-    paths: ["backend/**", ".github/workflows/backend-ci.yml"]
+    paths: ["backend/**", "sandbox/**", ".github/workflows/backend-ci.yml"]
 
 defaults:
   run:
@@ -23,3 +23,6 @@ jobs:
       - run: go build ./...
       - run: go vet ./...
       - run: go test ./...
+      - name: Build execution worker image
+        working-directory: .
+        run: docker build -f sandbox/worker.Dockerfile -t gauntlex-worker:ci .

@@ -41,3 +41,37 @@ new language by:
 2. Registering it in `backend/internal/sandbox/languages.go`'s
    `languageImages` map.
 3. Adding it to `build-all.sh`.
+
+## Production execution worker
+
+Render does not provide a Docker daemon to the application service. Run the
+execution worker on a **dedicated Docker-capable Linux host** (do not place
+unrelated workloads on this host). Point a DNS record such as
+`runner.gauntlex.com` at the host, then run:
+
+```bash
+git clone https://github.com/Michealshodipo56/Gauntlex.git
+cd Gauntlex
+./sandbox/images/build-all.sh
+sudo mkdir -p /var/lib/gauntlex/submissions
+sudo chmod 700 /var/lib/gauntlex/submissions
+export WORKER_DOMAIN=runner.gauntlex.com
+export EXECUTION_SERVICE_TOKEN="$(openssl rand -hex 32)"
+docker compose -f sandbox/docker-compose.worker.yml up -d --build
+```
+
+Caddy obtains and renews HTTPS automatically. Keep the generated token in a
+password manager. Add the same value to Render as `EXECUTION_SERVICE_TOKEN`
+and set `EXECUTION_SERVICE_URL=https://runner.gauntlex.com`. The worker only
+accepts authenticated requests, caps request/output sizes and concurrency,
+and executes submissions in network-disabled containers with CPU, memory,
+process, and time limits.
+
+Verify deployment without exposing the token:
+
+```bash
+curl https://runner.gauntlex.com/health
+```
+
+The expected response is `{"status":"ok"}`. Rotate the token by changing it
+on both the worker and Render, then restarting both services.

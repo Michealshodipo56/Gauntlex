@@ -71,8 +71,9 @@ the backend's `/api/me/current-subject` (Clerk JWT verified server-side).
 
 - Frontend → Vercel, config in `frontend/vercel.json`, target
   `gauntlex.vercel.app` per `Gauntlex.md`.
-- Backend → Render, config in `render.yaml` (Docker runtime, builds
-  `backend/Dockerfile`). Set the same env vars from `backend/.env.example` in
+- Backend → Render, config in `render.yaml` (Docker runtime, builds the root
+  `Dockerfile`). In the service settings, Dockerfile Path should be `./Dockerfile`
+  and Docker Context `.`. Set the same env vars from `backend/.env.example` in
   Render's dashboard — `sync: false` vars in `render.yaml` are secrets not
   committed anywhere.
 
@@ -94,3 +95,9 @@ platforms without a Docker daemon must configure `EXECUTION_SERVICE_URL` and
 `EXECUTION_SERVICE_TOKEN` for a compatible isolated worker. Formal curriculum
 submission requires that worker to receive the server-owned test bundle; the
 browser never supplies hidden tests.
+
+The repository includes the authenticated worker, automatic HTTPS proxy, and
+production Docker Compose deployment in `sandbox/`. See the production worker
+section of `sandbox/README.md` for setup. A production backend intentionally
+refuses to start when the worker URL or a strong token is missing, preventing
+a deployment whose Run button can never work.

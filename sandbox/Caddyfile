@@ -1,0 +1,8 @@
+{$WORKER_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy worker:8090
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+}
