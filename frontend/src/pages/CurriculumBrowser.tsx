@@ -1,24 +1,38 @@
 import {
   ArrowRight,
   Bell,
+  Blocks,
   BookOpen,
+  BrainCircuit,
+  Calculator,
+  CheckCircle2,
   ChevronLeft,
+  Code2,
+  Database,
   ExternalLink,
   FileCode2,
   FileText,
+  Globe2,
   GraduationCap,
   LayoutGrid,
   Lock,
   Map as MapIcon,
   Play,
+  Puzzle,
   Search,
+  ShieldCheck,
+  Sparkles,
+  TerminalSquare,
   Trophy,
+  Type,
+  Wrench,
   Zap,
+  type LucideIcon,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Logo } from "../components/landing/Logo";
-import { curriculumTracks, getCurriculumStages, specialTasks, subjectStatus } from "../lib/curriculum";
+import { curriculumTracks, getCurriculumStages, specialTasks, subjectStatus, type CurriculumSubject } from "../lib/curriculum";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
 import { useUser } from "@clerk/clerk-react";
 import { AccountMenu } from "../components/platform/AccountMenu";
@@ -31,6 +45,47 @@ interface Mod {
   tasks: number;
   status: ModStatus;
   description: string;
+}
+
+interface TaskCategory {
+  id: string;
+  title: string;
+  description: string;
+  Icon: LucideIcon;
+  accent: string;
+  tasks: CurriculumSubject[];
+  status: ModStatus;
+}
+
+const CATEGORY_DEFINITIONS: Array<Omit<TaskCategory, "tasks" | "status"> & { matches: RegExp }> = [
+  { id: "algorithms", title: "Algorithms", description: "Search, sort, recursion, optimization, and step-by-step solutions.", Icon: BrainCircuit, accent: "#BDFB47", matches: /algorithm|sort|search|recurs|path|range|optimizer|combin|fibonacci/ },
+  { id: "maths", title: "Maths & Numbers", description: "Arithmetic, primes, powers, statistics, and number transformations.", Icon: Calculator, accent: "#FFD928", matches: /math|number|nbr|digit|prime|factor|power|sqrt|square|sum|div|mod|gcd|lcm|stat/ },
+  { id: "logic", title: "Logic & Problem Solving", description: "Conditions, validation, puzzles, and reasoning challenges.", Icon: Puzzle, accent: "#A47FFF", matches: /logic|boolean|check|condition|bracket|sudoku|queen|collatz|match|compare|if|is[a-z]/ },
+  { id: "data", title: "Data Structures", description: "Arrays, slices, maps, linked lists, trees, stacks, and queues.", Icon: Database, accent: "#31D6B5", matches: /array|slice|map|list|tree|btree|stack|queue|node|data structure/ },
+  { id: "text", title: "Text & Strings", description: "Strings, runes, words, formatting, parsing, and text output.", Icon: Type, accent: "#60A5FA", matches: /string|rune|word|text|print|alpha|ascii|concat|split|case|character|letter/ },
+  { id: "web", title: "Web & APIs", description: "HTTP, APIs, servers, browser experiences, and full applications.", Icon: Globe2, accent: "#F472B6", matches: /web|api|http|server|forum|groupie|request|response|html|css|dom/ },
+  { id: "systems", title: "Systems & Tools", description: "Files, memory, bits, terminals, Git, and developer tooling.", Icon: TerminalSquare, accent: "#FB923C", matches: /file|memory|bit|terminal|shell|git|system|process|pointer|docker|tool/ },
+  { id: "foundations", title: "Programming Foundations", description: "Core syntax, functions, variables, loops, and essential practice.", Icon: Code2, accent: "#6A30FF", matches: /.*/ },
+];
+
+function buildTaskCategories(tasks: CurriculumSubject[], progress: ReturnType<typeof useCurriculumProgress>) {
+  const buckets = new Map(CATEGORY_DEFINITIONS.map(category => [category.id, [] as CurriculumSubject[]]));
+  tasks.forEach(task => {
+    const searchable = `${task.slug} ${task.title} ${task.description} ${task.sourcePath}`.toLowerCase();
+    const category = CATEGORY_DEFINITIONS.find(definition => definition.matches.test(searchable)) || CATEGORY_DEFINITIONS.at(-1)!;
+    buckets.get(category.id)!.push(task);
+  });
+
+  return CATEGORY_DEFINITIONS.map(definition => {
+    const categoryTasks = buckets.get(definition.id) || [];
+    const statuses = categoryTasks.map(task => subjectStatus(task, progress));
+    const status: ModStatus = categoryTasks.length > 0 && statuses.every(value => value === "completed")
+      ? "completed"
+      : statuses.some(value => value === "completed" || value === "current" || value === "submitted" || value === "auditing")
+        ? "current"
+        : "locked";
+    return { ...definition, tasks: categoryTasks, status };
+  }).filter(category => category.tasks.length > 0);
 }
 
 // ── Node geometry ─────────────────────────────────────────────────────────
@@ -176,6 +231,139 @@ function CompleteNode({ pos }: { pos: NodePosition }) {
   );
 }
 
+const CATEGORY_POSITIONS: NodePosition[] = [
+  { x: 172, y: 18 }, { x: 28, y: 160 }, { x: 316, y: 160 }, { x: 28, y: 330 },
+  { x: 316, y: 330 }, { x: 28, y: 500 }, { x: 316, y: 500 }, { x: 172, y: 650 },
+];
+
+function CategoryGraph({ categories, selected, onSelect }: { categories: TaskCategory[]; selected: string; onSelect: (id: string) => void }) {
+  const height = 760;
+  const hub = { x: 250, y: 408 };
+  return (
+    <div className="relative w-[500px] max-w-full" style={{ height }}>
+      <svg viewBox={`0 0 500 ${height}`} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
+        {categories.map((category, index) => {
+          const pos = CATEGORY_POSITIONS[index] || { x: index % 2 ? 28 : 316, y: 650 + index * 125 };
+          const endX = pos.x + NW / 2;
+          const endY = pos.y + NH / 2;
+          return <line key={category.id} x1={hub.x} y1={hub.y} x2={endX} y2={endY} stroke={category.status === "completed" ? "#BDFB47" : category.status === "current" ? "#6A30FF" : "rgba(255,255,255,.13)"} strokeWidth={category.status === "locked" ? 1.2 : 2} strokeDasharray="5 5" />;
+        })}
+      </svg>
+      <div className="absolute left-[214px] top-[372px] z-10 grid h-[72px] w-[72px] place-items-center rounded-full border border-[#6A30FF]/50 bg-[#12092e] shadow-[0_0_40px_rgba(106,48,255,.24)]">
+        <Blocks size={26} className="text-[#BDFB47]" />
+      </div>
+      {categories.map((category, index) => {
+        const pos = CATEGORY_POSITIONS[index] || { x: index % 2 ? 28 : 316, y: 650 + index * 125 };
+        const active = selected === category.id;
+        const { Icon } = category;
+        return (
+          <button
+            key={category.id}
+            onClick={() => onSelect(category.id)}
+            style={{ left: pos.x, top: pos.y, width: NW, height: NH, borderColor: active ? category.accent : undefined }}
+            className={`absolute z-20 rounded-2xl border p-3 text-left transition-all hover:-translate-y-1 ${active ? "bg-[#15102b] shadow-[0_0_0_3px_rgba(106,48,255,.2)]" : "border-white/10 bg-[#0e1220] hover:border-white/25"}`}
+          >
+            <div className="flex items-center justify-between">
+              <span className="grid h-7 w-7 place-items-center rounded-lg" style={{ color: category.accent, backgroundColor: `${category.accent}18` }}><Icon size={14} /></span>
+              {category.status === "completed" ? <CheckCircle2 size={15} className="text-[#BDFB47]" /> : category.status === "current" ? <Play size={14} fill="#A47FFF" className="text-[#A47FFF]" /> : <Lock size={13} className="text-slate-600" />}
+            </div>
+            <p className="mt-2 truncate text-xs font-extrabold text-white">{category.title}</p>
+            <p className="text-[10px] text-slate-500">{category.tasks.length} tasks</p>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+const RESOURCE_GROUPS: Array<{ title: string; description: string; Icon: LucideIcon; accent: string; items: Array<{ name: string; detail: string; href?: string }> }> = [
+  {
+    title: "Learning resources", description: "Everything provided with each curriculum task.", Icon: BookOpen, accent: "#BDFB47",
+    items: [
+      { name: "01-edu subject briefs", detail: "The official task description, examples, and expected behavior." },
+      { name: "Audit checklists", detail: "The verification criteria used by Gauntlex AI Auditor." },
+      { name: "Automated test suites", detail: "Available for supported JavaScript, DOM, and shell exercises." },
+      { name: "AI Guide", detail: "Contextual hints and explanations without revealing the complete answer." },
+      { name: "AI Auditor", detail: "Audit questions and evidence checks required before the next task unlocks." },
+    ],
+  },
+  {
+    title: "Workspace tools", description: "The tools available while learning and building.", Icon: Wrench, accent: "#A47FFF",
+    items: [
+      { name: "Monaco code editor", detail: "Syntax highlighting, language support, and familiar editor controls.", href: "https://microsoft.github.io/monaco-editor/" },
+      { name: "Secure execution sandbox", detail: "Runs supported code away from the browser in an isolated environment." },
+      { name: "Integrated terminal", detail: "Shows compiler output, program output, test results, and execution time." },
+      { name: "Notebook", detail: "Save course notes, snippets, questions, and key takeaways." },
+      { name: "Git & GitHub workflow", detail: "Version and share project work using the standard developer workflow.", href: "https://docs.github.com/en/get-started/start-your-journey/about-github-and-git" },
+    ],
+  },
+  {
+    title: "Platform services", description: "Services that keep identity, learning history, and collaboration connected.", Icon: Sparkles, accent: "#F472B6",
+    items: [
+      { name: "Account and social sign-in", detail: "Secure email, Google, and GitHub authentication with synced profile details." },
+      { name: "Progress and streak tracking", detail: "Completed work, audits, coding time, XP, and active learning days." },
+      { name: "Notifications", detail: "Task, audit, progress, mention, and platform updates." },
+      { name: "Community and achievements", detail: "Leaderboard progress, earned achievements, and learner discovery." },
+    ],
+  },
+  {
+    title: "Developer references", description: "Primary documentation for the technologies used in the curriculum.", Icon: FileCode2, accent: "#60A5FA",
+    items: [
+      { name: "Go documentation", detail: "Language tour, packages, standard library, and tooling.", href: "https://go.dev/doc/" },
+      { name: "MDN Web Docs", detail: "JavaScript, browser APIs, HTML, and CSS references.", href: "https://developer.mozilla.org/" },
+      { name: "Git documentation", detail: "Version control concepts, commands, and reference material.", href: "https://git-scm.com/doc" },
+      { name: "Rust documentation", detail: "The Rust Book, standard library, and Cargo guidance.", href: "https://www.rust-lang.org/learn" },
+    ],
+  },
+  {
+    title: "Platform requirements", description: "What learners need for the best experience.", Icon: ShieldCheck, accent: "#31D6B5",
+    items: [
+      { name: "Modern browser", detail: "Latest Chrome, Firefox, Edge, or Safari with JavaScript enabled." },
+      { name: "Stable internet", detail: "Required for sign-in, saving progress, AI guidance, and code execution." },
+      { name: "Gauntlex account", detail: "Required to sync progress, notes, submissions, and audit history." },
+      { name: "No local compiler required", detail: "Supported languages run through the hosted secure execution service." },
+    ],
+  },
+];
+
+function ResourceLibrary() {
+  return (
+    <div className="grid gap-4 px-8 pb-10 md:grid-cols-2">
+      {RESOURCE_GROUPS.map(group => {
+        const { Icon } = group;
+        return <article key={group.title} className="rounded-2xl border border-white/[.08] bg-[#0d111b] p-5">
+          <div className="flex items-start gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style={{ color: group.accent, backgroundColor: `${group.accent}18` }}><Icon size={19} /></span>
+            <div><h3 className="text-sm font-black text-white">{group.title}</h3><p className="mt-1 text-[11px] leading-5 text-slate-500">{group.description}</p></div>
+          </div>
+          <div className="mt-4 space-y-2">
+            {group.items.map(item => {
+              const content = <><span><span className="block text-xs font-bold text-slate-200">{item.name}</span><span className="mt-0.5 block text-[10px] leading-4 text-slate-500">{item.detail}</span></span>{item.href && <ExternalLink size={13} className="shrink-0 text-slate-600" />}</>;
+              return item.href ? <a key={item.name} href={item.href} target="_blank" rel="noreferrer" className="flex items-start justify-between gap-3 rounded-xl border border-white/[.06] bg-white/[.025] p-3 hover:border-white/15 hover:bg-white/[.05]">{content}</a> : <div key={item.name} className="flex items-start justify-between gap-3 rounded-xl border border-white/[.06] bg-white/[.025] p-3">{content}</div>;
+            })}
+          </div>
+        </article>;
+      })}
+    </div>
+  );
+}
+
+function CertificateComingSoon() {
+  return <div className="flex flex-1 items-center justify-center px-8 pb-12">
+    <div className="relative w-full max-w-xl overflow-hidden rounded-3xl border border-[#6A30FF]/30 bg-gradient-to-br from-[#17102f] via-[#0e1220] to-[#10170f] p-9 text-center shadow-[0_30px_90px_rgba(0,0,0,.35)]">
+      <div className="absolute -right-14 -top-14 h-40 w-40 rounded-full bg-[#BDFB47]/10 blur-3xl" />
+      <div className="absolute -bottom-16 -left-12 h-44 w-44 rounded-full bg-[#6A30FF]/20 blur-3xl" />
+      <span className="relative mx-auto grid h-16 w-16 place-items-center rounded-2xl border border-[#BDFB47]/25 bg-[#BDFB47]/10"><GraduationCap size={30} className="text-[#BDFB47]" /></span>
+      <p className="relative mt-6 text-[10px] font-bold uppercase tracking-[.28em] text-[#BDFB47]">Coming soon</p>
+      <h3 className="relative mt-2 text-3xl font-black">Gauntlex Certificates</h3>
+      <p className="relative mx-auto mt-3 max-w-md text-sm leading-6 text-slate-400">Verified certificates will recognize completed learning paths, successful submissions, and passed AI audits.</p>
+      <div className="relative mt-7 grid gap-2 text-left sm:grid-cols-3">
+        {["Finish the path", "Pass every audit", "Verify your skills"].map((label, index) => <div key={label} className="rounded-xl border border-white/[.07] bg-white/[.035] p-3"><span className="text-[10px] font-black text-[#A47FFF]">0{index + 1}</span><p className="mt-1 text-[11px] font-bold text-slate-300">{label}</p></div>)}
+      </div>
+    </div>
+  </div>;
+}
+
 // ── Top Nav ────────────────────────────────────────────────────────────────
 function TopBar() {
   const { isSignedIn } = useUser();
@@ -239,6 +427,7 @@ export function CurriculumBrowser() {
   const progress     = useCurriculumProgress();
   const [track, setTrack] = useState(curriculumTracks.includes("Go Piscine") ? "Go Piscine" : curriculumTracks[0]);
   const [selMod, setSelMod] = useState(1);
+  const [selCategory, setSelCategory] = useState("algorithms");
   const [activeNav, setActiveNav] = useState<"map"|"modules"|"resources"|"certificates">("map");
 
   const arrangedModules = useMemo(() => getCurriculumStages(track).map(stage => ({
@@ -269,6 +458,11 @@ export function CurriculumBrowser() {
   const nextTask = tasks.find(task => subjectStatus(task, progress) !== "completed" && subjectStatus(task, progress) !== "locked")
     || tasks.find(task => subjectStatus(task, progress) !== "locked")
     || tasks[0];
+  const categories = buildTaskCategories(courseTasks, progress);
+  const activeCategory = categories.find(category => category.id === selCategory) || categories[0];
+  const categoryTasks = activeCategory?.tasks || [];
+  const completedInCategory = categoryTasks.filter(task => subjectStatus(task, progress) === "completed").length;
+  const availableInCategory = categoryTasks.filter(task => subjectStatus(task, progress) !== "locked").length;
 
   const NAV_ITEMS = [
     { key: "map"          as const, Icon: MapIcon,      label: "Learning Map"  },
@@ -377,6 +571,7 @@ export function CurriculumBrowser() {
 
         {/* ── CENTER: MAP ───────────────────────────────── */}
         <section className="relative bg-[#080b12] overflow-y-auto flex flex-col">
+          {activeNav === "map" ? <>
           {/* Header strip */}
           <div className="px-8 pt-6 pb-4 shrink-0">
             <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-0.5">01-edu</p>
@@ -445,10 +640,38 @@ export function CurriculumBrowser() {
               <CompleteNode pos={nodePositions.get("complete")!} />
             </div>
           </div>
+          </> : activeNav === "modules" ? <>
+            <div className="px-8 pb-4 pt-6">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-[#A47FFF]">Skill categories</p>
+              <h2 className="mt-1 text-3xl font-black text-white">Explore by concept.</h2>
+              <p className="mt-1 text-xs text-slate-400">See how every {track} task builds algorithms, maths, logic, and practical engineering skills.</p>
+              <div className="mt-4 flex items-center gap-5">
+                {[{ color: "bg-[#BDFB47]", label: "Completed" }, { color: "bg-[#6A30FF]", label: "In progress" }, { color: "bg-white/20", label: "Not reached" }].map(item => <div key={item.label} className="flex items-center gap-1.5 text-[11px] text-slate-400"><span className={`h-2 w-2 rounded-full ${item.color}`} />{item.label}</div>)}
+              </div>
+            </div>
+            <div className="flex flex-1 items-start justify-center px-4 pb-10">
+              <CategoryGraph categories={categories} selected={activeCategory?.id || ""} onSelect={setSelCategory} />
+            </div>
+          </> : activeNav === "resources" ? <>
+            <div className="px-8 pb-6 pt-6">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-[#BDFB47]">Gauntlex toolkit</p>
+              <h2 className="mt-1 text-3xl font-black text-white">Resources, tools & requirements.</h2>
+              <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-400">Everything learners use to understand tasks, write code, test solutions, complete audits, and keep their work moving.</p>
+            </div>
+            <ResourceLibrary />
+          </> : <>
+            <div className="px-8 pb-6 pt-6">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-[#A47FFF]">Recognition</p>
+              <h2 className="mt-1 text-3xl font-black text-white">Certificates.</h2>
+              <p className="mt-1 text-xs text-slate-400">Proof of the skills you build and demonstrate on Gauntlex.</p>
+            </div>
+            <CertificateComingSoon />
+          </>}
         </section>
 
         {/* ── RIGHT PANEL ───────────────────────────────── */}
         <aside className="border-l border-white/[0.07] bg-[#0a0c15] flex flex-col overflow-y-auto shrink-0">
+          {activeNav === "map" ? <>
           {/* Module header */}
           <div className="p-5 border-b border-white/[0.07] shrink-0">
             <div className="flex items-center gap-3 mb-3">
@@ -560,6 +783,51 @@ export function CurriculumBrowser() {
               </p>
             </div>
           </div>
+          </> : activeNav === "modules" ? <>
+            <div className="border-b border-white/[0.07] p-5">
+              <div className="flex items-center gap-3">
+                {activeCategory && <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl" style={{ color: activeCategory.accent, backgroundColor: `${activeCategory.accent}18` }}><activeCategory.Icon size={20} /></span>}
+                <div><p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Skill category</p><h3 className="text-sm font-extrabold text-white">{activeCategory?.title}</h3></div>
+              </div>
+              <p className="mt-3 text-[11px] leading-5 text-slate-400">{activeCategory?.description}</p>
+              <div className="mt-4 flex items-center justify-between text-[10px] text-slate-500"><span>{completedInCategory} completed</span><span>{availableInCategory} available</span></div>
+              <div className="mt-1.5 h-1.5 rounded-full bg-white/10"><div className="h-full rounded-full bg-[#6A30FF] transition-all" style={{ width: `${categoryTasks.length ? completedInCategory / categoryTasks.length * 100 : 0}%` }} /></div>
+            </div>
+            <div className="p-4">
+              <div className="mb-3 flex items-center justify-between"><h4 className="text-xs font-extrabold text-white">Tasks</h4><span className="rounded-full bg-white/5 px-2 py-1 text-[9px] font-bold text-slate-500">{categoryTasks.length}</span></div>
+              <div className="space-y-1.5">
+                {categoryTasks.map((task, index) => {
+                  const status = subjectStatus(task, progress);
+                  const available = status !== "locked";
+                  const item = <>{status === "completed" ? <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#BDFB47] text-[10px] font-black text-[#11121B]">✓</span> : available ? <Play size={12} fill="#A47FFF" className="shrink-0 text-[#A47FFF]" /> : <Lock size={12} className="shrink-0 text-slate-600" />}<span className="min-w-0 flex-1"><span className="block truncate">{String(index + 1).padStart(2, "0")} · {task.title}</span><span className="mt-0.5 block text-[9px] font-normal text-slate-600">{status === "completed" ? "Completed · open to review" : available ? "Current task · open workspace" : "Complete earlier tasks to unlock"}</span></span></>;
+                  return available
+                    ? <Link key={task.slug} to={`/tasks/${task.slug}`} className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-[11px] font-semibold ${status === "completed" ? "border-[#BDFB47]/15 bg-[#BDFB47]/[.04] text-slate-300 hover:border-[#BDFB47]/35" : "border-[#6A30FF]/40 bg-[#6A30FF]/10 text-white hover:bg-[#6A30FF]/20"}`}>{item}</Link>
+                    : <div key={task.slug} aria-disabled="true" className="flex cursor-not-allowed items-center gap-2.5 rounded-xl border border-white/[.05] bg-white/[.02] px-3 py-2.5 text-[11px] font-semibold text-slate-600">{item}</div>;
+                })}
+              </div>
+            </div>
+          </> : activeNav === "resources" ? <>
+            <div className="border-b border-white/[.07] p-5">
+              <span className="grid h-11 w-11 place-items-center rounded-xl bg-[#BDFB47]/10 text-[#BDFB47]"><BookOpen size={20} /></span>
+              <h3 className="mt-4 text-base font-black text-white">Everything in one place.</h3>
+              <p className="mt-2 text-[11px] leading-5 text-slate-400">Resources are organized around what you need before, during, and after each task.</p>
+            </div>
+            <div className="space-y-3 p-4">
+              {[{ label: "Resource groups", value: RESOURCE_GROUPS.length, Icon: LayoutGrid }, { label: "Reference libraries", value: RESOURCE_GROUPS.flatMap(group => group.items).filter(item => item.href).length, Icon: ExternalLink }, { label: "Local compiler", value: "Not required", Icon: CheckCircle2 }].map(stat => <div key={stat.label} className="flex items-center gap-3 rounded-xl border border-white/[.06] bg-white/[.025] p-3"><span className="grid h-9 w-9 place-items-center rounded-lg bg-[#6A30FF]/10 text-[#A47FFF]"><stat.Icon size={15} /></span><div><p className="text-[10px] text-slate-500">{stat.label}</p><p className="text-xs font-extrabold text-white">{stat.value}</p></div></div>)}
+            </div>
+            <div className="mx-4 rounded-2xl border border-[#31D6B5]/15 bg-[#31D6B5]/[.05] p-4"><ShieldCheck size={18} className="text-[#31D6B5]" /><p className="mt-2 text-xs font-extrabold text-white">Safe execution</p><p className="mt-1 text-[10px] leading-4 text-slate-500">Learner code runs through the configured execution service, not directly in the browser.</p></div>
+          </> : <>
+            <div className="border-b border-white/[.07] p-5">
+              <span className="grid h-11 w-11 place-items-center rounded-xl bg-[#6A30FF]/15 text-[#A47FFF]"><GraduationCap size={21} /></span>
+              <p className="mt-4 text-[10px] font-bold uppercase tracking-widest text-[#BDFB47]">Coming soon</p>
+              <h3 className="mt-1 text-base font-black text-white">Certification is being prepared.</h3>
+              <p className="mt-2 text-[11px] leading-5 text-slate-400">Your existing progress and audit results will be used when certificates launch.</p>
+            </div>
+            <div className="space-y-2 p-4">
+              {["Path completion verification", "Audit-backed skill evidence", "Shareable certificate profile"].map(item => <div key={item} className="flex items-center gap-3 rounded-xl border border-white/[.05] bg-white/[.02] p-3 text-[11px] font-semibold text-slate-400"><Sparkles size={13} className="shrink-0 text-[#A47FFF]" />{item}</div>)}
+              <button disabled className="mt-3 flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-white/[.06] py-3 text-xs font-extrabold text-slate-500"><Lock size={13} /> Not available yet</button>
+            </div>
+          </>}
         </aside>
       </div>
     </div>
