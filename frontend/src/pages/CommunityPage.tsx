@@ -40,7 +40,7 @@ export function CommunityPage() {
     { name: "Project Builder", detail: "Complete 5 projects", earned: progress.completed.length >= 5, icon: Award },
   ];
 
-  return <AppShell><main className="mx-auto max-w-[1500px] px-4 py-6 sm:px-7">
+  return <AppShell><main className="gauntlex-page mx-auto max-w-[1500px] px-4 py-6 sm:px-7">
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_330px]">
       <section className="min-w-0">
         <div><p className="text-[11px] font-bold uppercase tracking-[0.25em] text-violet-strong">Community</p><h1 className="mt-2 text-4xl font-black tracking-tight text-slate-950 sm:text-5xl">Learners. Builders. Doers.</h1><p className="mt-2 text-slate-500">See how you rank, celebrate progress, and be part of something bigger.</p></div>

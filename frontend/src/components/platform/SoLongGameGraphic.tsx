@@ -2,7 +2,7 @@ import { LimeSparks } from "../landing/Doodles";
 
 export function SoLongGameGraphic() {
   return (
-    <div className="relative w-full aspect-[4/3] max-w-[320px] mx-auto select-none">
+    <div className="gauntlex-float relative w-full aspect-[4/3] max-w-[320px] mx-auto select-none">
       {/* Framed game screen */}
       <div className="w-full h-full rounded-2xl border-2 border-[#252A3B] bg-[#11141F] overflow-hidden p-2 shadow-2xl flex flex-col justify-between">
         {/* Top window bar */}

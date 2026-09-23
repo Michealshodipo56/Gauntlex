@@ -9,7 +9,7 @@ import { Playground } from "../components/landing/Playground";
 
 export function Landing() {
   return (
-    <main className="overflow-x-hidden bg-bg">
+    <main className="gauntlex-page overflow-x-hidden bg-bg">
       <Header />
       <Hero />
       <div className="relative z-10 -mt-4 mb-10 px-4 sm:px-6 lg:px-8">

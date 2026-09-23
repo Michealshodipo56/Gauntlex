@@ -30,13 +30,15 @@ import { useApi } from "../lib/useApi";
 type SpecialEvent = { id:string; title:string; description:string; difficulty:string; rewardXp:number; endsAt?:string };
 
 const Card = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
-  <section
-    className={`rounded-3xl border border-slate-200/80 shadow-2xs ${
+  <motion.section
+    whileHover={{ y: -3 }}
+    transition={{ duration: 0.2, ease: "easeOut" }}
+    className={`rounded-3xl border border-slate-200/80 shadow-2xs transition-shadow hover:shadow-lg ${
       className.includes("bg-") ? "" : "bg-white"
     } ${className}`}
   >
     {children}
-  </section>
+  </motion.section>
 );
 
 function MetricCard({
@@ -66,7 +68,12 @@ function MetricCard({
         </div>
       </div>
       <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-        <div className={`h-full rounded-full ${progressColor}`} style={{ width: progressWidth }} />
+        <motion.div
+          className={`h-full rounded-full ${progressColor}`}
+          initial={{ width: 0 }}
+          animate={{ width: progressWidth }}
+          transition={{ duration: 0.85, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
+        />
       </div>
     </Card>
   );
@@ -127,7 +134,7 @@ export function Dashboard() {
 
   return (
     <AppShell>
-      <main className="mx-auto max-w-[1600px] p-4 sm:px-[26px] sm:pt-[22px] sm:pb-7">
+      <main className="gauntlex-page mx-auto max-w-[1600px] p-4 sm:px-[26px] sm:pt-[22px] sm:pb-7">
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_280px]">
           {/* Main Left Column */}
           <div className="space-y-5">

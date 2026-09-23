@@ -133,7 +133,7 @@ export function PlaygroundPage() {
           <TopNav showSidebar={isLoggedIn} isSimulatedLoggedIn={isLoggedIn} />
 
           {/* Main Container */}
-          <main className="flex-1 mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
+          <main className="gauntlex-page flex-1 mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
             {/* Banner / Title Header */}
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
               <div className="max-w-3xl lg:max-w-4xl space-y-2">

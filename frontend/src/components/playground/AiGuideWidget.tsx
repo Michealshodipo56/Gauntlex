@@ -73,7 +73,7 @@ export function AiGuideWidget({
   };
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-surface p-5 shadow-xs transition-all font-sans relative overflow-hidden">
+    <div className="gauntlex-lift rounded-2xl border border-slate-200 bg-surface p-5 shadow-xs transition-all font-sans relative overflow-hidden">
       {!isLoggedIn && (
         <div className="absolute top-3 right-3 flex items-center gap-1 rounded-full bg-[#6A30FF]/10 px-2.5 py-1 text-[11px] font-bold text-[#6A30FF]">
           <Lock size={11} /> Auth Required

@@ -1,4 +1,5 @@
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes, useLocation } from "react-router-dom";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { AuthenticateWithRedirectCallback } from "@clerk/clerk-react";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { Dashboard } from "./pages/Dashboard";
@@ -17,8 +18,19 @@ import { SettingsPage } from "./pages/SettingsPage";
 import { AboutPage } from "./pages/AboutPage";
 
 function App() {
+  const location = useLocation();
+  const reduceMotion = useReducedMotion();
+
   return (
-    <Routes>
+    <AnimatePresence mode="wait" initial={false}>
+      <motion.div
+        key={location.pathname}
+        initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={reduceMotion ? { opacity: 1 } : { opacity: 0, y: -4 }}
+        transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+      >
+      <Routes location={location}>
       <Route path="/" element={<Landing />} />
       <Route path="/about" element={<AboutPage />} />
       <Route path="/playground" element={<PlaygroundPage />} />
@@ -42,7 +54,9 @@ function App() {
       <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
       <Route path="/notebook" element={<ProtectedRoute><NotebookPage /></ProtectedRoute>} />
       <Route path="/tasks/:taskSlug" element={<ProtectedRoute><TaskWorkspace /></ProtectedRoute>} />
-    </Routes>
+      </Routes>
+      </motion.div>
+    </AnimatePresence>
   );
 }
 

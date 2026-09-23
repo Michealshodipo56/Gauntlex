@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useClerk, useUser } from "@clerk/clerk-react";
 import {
   Bell, ChevronRight, Download, Eye,
-  KeyRound, Lock, LogOut,
+  KeyRound, Lock, LogOut, Plus,
   Settings, Shield, Trash2, Trophy, User,
 } from "lucide-react";
 import { AppShell } from "../components/platform/AppShell";
@@ -30,17 +30,35 @@ function PreferenceToggle({ checked, onChange }: { checked: boolean; onChange: (
   return <button type="button" role="switch" aria-checked={checked} onClick={onChange} className={`h-6 w-11 rounded-full p-1 transition ${checked ? "bg-violet-bright" : "bg-slate-300"}`}><span className={`block h-4 w-4 rounded-full bg-white shadow transition ${checked ? "translate-x-5" : ""}`}/></button>;
 }
 
+function SettingsCard({ icon: Icon, title, detail, children }: { icon: typeof User; title: string; detail: string; children: ReactNode }) {
+  return (
+    <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-2xs sm:p-6">
+      <div className="flex items-start gap-3">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-violet-soft text-violet-strong">
+          <Icon size={18} />
+        </span>
+        <div>
+          <h2 className="text-lg font-black">{title}</h2>
+          <p className="text-xs text-slate-500">{detail}</p>
+        </div>
+      </div>
+      <div className="mt-6">{children}</div>
+    </section>
+  );
+}
+
 export function SettingsPage() {
   const { user } = useUser();
   const { signOut, openUserProfile } = useClerk();
   const progress = useCurriculumProgress();
   const api = useApi();
   const [prefs, setPrefs] = useState<Preferences>(loadSettings);
-  const [active, setActive] = useState("profile");
   const [saved, setSaved] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteText, setDeleteText] = useState("");
   const [deleting, setDeleting] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const photoInputRef = useRef<HTMLInputElement>(null);
   const profileImage = getProfileImage(user);
 
   useEffect(() => {
@@ -75,6 +93,17 @@ export function SettingsPage() {
     const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
     const anchor = document.createElement("a"); anchor.href = url; anchor.download = "gauntlex-data.json"; anchor.click(); URL.revokeObjectURL(url);
   };
+  const changePhoto = async (file?: File) => {
+    if (!user || !file) return;
+    setUploadingPhoto(true);
+    try {
+      await user.setProfileImage({ file });
+      await api("/api/me/profile", { method: "PUT", body: JSON.stringify({ displayName: prefs.displayName, username: prefs.username, bio: prefs.bio, email: user.primaryEmailAddress?.emailAddress || "", avatarUrl: user.imageUrl, publicProfile: prefs.publicProfile, showProgress: prefs.showProgress }) }).catch(() => undefined);
+    } finally {
+      setUploadingPhoto(false);
+      if (photoInputRef.current) photoInputRef.current.value = "";
+    }
+  };
   const deleteAccount = async () => {
     if (!user || deleteText !== "DELETE") return;
     setDeleting(true);
@@ -84,24 +113,95 @@ export function SettingsPage() {
 
   const xp = progress.completed.length * 150 + progress.auditPassed.length * 50;
   const streak = calculateStreak(progress);
-  const menu = [
-    ["profile", "Profile", User], ["account", "Account", Settings],
-    ["notifications", "Notifications", Bell], ["privacy", "Privacy & Security", Shield],
-    ["delete", "Delete Account", Trash2],
-  ] as const;
-  return <AppShell><main className="mx-auto max-w-[1500px] px-4 py-6 sm:px-7">
+
+  return <AppShell><main className="gauntlex-page mx-auto max-w-[1500px] px-4 py-6 sm:px-7">
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
       <section className="min-w-0">
-        <div><p className="text-[11px] font-bold uppercase tracking-[0.25em] text-violet-strong">Settings</p><h1 className="mt-2 text-4xl font-black tracking-tight text-slate-950 sm:text-5xl">Make it yours.</h1><p className="mt-2 text-slate-500">Manage your account, preferences, and everything Gauntlex.</p></div>
-        <div className="mt-7 grid overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xs lg:grid-cols-[220px_minmax(0,1fr)]">
-          <aside className="border-b border-slate-200 bg-[#fbfbfd] p-3 lg:border-b-0 lg:border-r"><nav className="space-y-1">{menu.map(([id,label,Icon]) => <button key={id} onClick={() => setActive(id)} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-bold transition ${active === id ? "border-l-2 border-violet-bright bg-violet-soft text-violet-strong" : id === "delete" ? "text-red-500 hover:bg-red-50" : "text-slate-600 hover:bg-slate-100"}`}><Icon size={16}/>{label}</button>)}</nav></aside>
-          <div className="p-5 sm:p-6">
-            {active === "profile" && <div><div className="flex items-start justify-between"><div><h2 className="text-lg font-black">Profile Information</h2><p className="text-xs text-slate-500">This is how you appear on Gauntlex.</p></div><button onClick={() => void save()} className="rounded-xl bg-violet-bright px-4 py-2.5 text-xs font-bold text-white">{saved ? "✓ Saved" : "Save Changes"}</button></div><div className="mt-6 flex flex-col gap-6 sm:flex-row"><div className="shrink-0">{profileImage ? <img src={profileImage} alt="Profile" referrerPolicy="no-referrer" className="h-24 w-24 rounded-full bg-violet-soft object-cover ring-4 ring-violet-soft"/> : <span className="grid h-24 w-24 place-items-center rounded-full bg-violet-soft text-3xl font-black text-violet-strong ring-4 ring-violet-soft">{(prefs.displayName || "L").charAt(0).toUpperCase()}</span>}</div><div className="grid flex-1 gap-4 sm:grid-cols-2"><label className="text-xs font-bold text-slate-700 sm:col-span-2">Display Name<input value={prefs.displayName} onChange={event => set("displayName", event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal outline-none focus:border-violet-400"/></label><label className="text-xs font-bold text-slate-700">Username<input value={prefs.username} onChange={event => set("username", event.target.value.replace(/\s/g,""))} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal outline-none focus:border-violet-400"/></label><label className="text-xs font-bold text-slate-700">Email Address<input readOnly value={user?.primaryEmailAddress?.emailAddress || ""} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 font-normal text-slate-500 outline-none"/></label><label className="text-xs font-bold text-slate-700 sm:col-span-2">Bio<textarea maxLength={160} value={prefs.bio} onChange={event => set("bio", event.target.value)} className="mt-2 h-24 w-full resize-none rounded-xl border border-slate-200 p-4 font-normal outline-none focus:border-violet-400"/><span className="float-right mt-1 text-[10px] text-slate-400">{prefs.bio.length}/160</span></label></div></div></div>}
-            {active === "notifications" && <div><h2 className="text-lg font-black">Notifications</h2><p className="text-xs text-slate-500">Choose what you want to be notified about.</p><div className="mt-5 divide-y divide-slate-100">{[["learning","Learning progress","Updates when you complete a module or task."],["assignments","Assignments","Deadlines, submissions, and audit feedback."],["mentions","Mentions","When another learner mentions you."],["updates","Product updates","New features and improvements."]].map(([key,title,detail]) => { const setting = key as "learning" | "assignments" | "mentions" | "updates"; return <div key={key} className="flex items-center gap-4 py-4"><Bell size={17} className="text-slate-500"/><div className="flex-1"><p className="text-sm font-bold">{title}</p><p className="text-[11px] text-slate-400">{detail}</p></div><PreferenceToggle checked={prefs[setting]} onChange={() => set(setting, !prefs[setting])}/></div>; })}</div><button onClick={() => void save()} className="mt-5 rounded-xl bg-violet-bright px-5 py-3 text-sm font-bold text-white">Save preferences</button></div>}
-            {active === "privacy" && <div><h2 className="text-lg font-black">Privacy & Security</h2><p className="text-xs text-slate-500">Control what other learners can see.</p><div className="mt-5 space-y-3"><div className="flex items-center rounded-2xl border border-slate-200 p-4"><Eye className="mr-3 text-violet-strong"/><div className="flex-1"><b className="text-sm">Public profile</b><p className="text-xs text-slate-400">Allow learners to view your profile.</p></div><PreferenceToggle checked={prefs.publicProfile} onChange={() => set("publicProfile", !prefs.publicProfile)}/></div><div className="flex items-center rounded-2xl border border-slate-200 p-4"><Trophy className="mr-3 text-violet-strong"/><div className="flex-1"><b className="text-sm">Show progress</b><p className="text-xs text-slate-400">Display achievements and streak publicly.</p></div><PreferenceToggle checked={prefs.showProgress} onChange={() => set("showProgress", !prefs.showProgress)}/></div></div><button onClick={() => void save()} className="mt-5 rounded-xl bg-violet-bright px-5 py-3 text-sm font-bold text-white">Save privacy settings</button></div>}
-            {active === "delete" && <div><Trash2 className="text-red-500" size={32}/><h2 className="mt-4 text-lg font-black text-red-700">Delete Account</h2><p className="mt-2 text-sm leading-6 text-slate-500">Permanently delete your account, progress, and profile. This action cannot be undone.</p><button onClick={() => setDeleteOpen(true)} className="mt-6 rounded-xl bg-red-500 px-5 py-3 text-sm font-bold text-white">Delete My Account</button></div>}
-            {!["profile","notifications","privacy","delete"].includes(active) && <div className="grid min-h-72 place-items-center text-center"><div><Settings className="mx-auto text-violet-300" size={38}/><h2 className="mt-4 text-lg font-black">{menu.find(item => item[0] === active)?.[1]}</h2><p className="mt-2 text-sm text-slate-500">These settings are managed securely through your Gauntlex account.</p>{active === "account" && <button onClick={() => openUserProfile()} className="mt-5 rounded-xl bg-violet-bright px-5 py-3 text-sm font-bold text-white">Open account manager</button>}</div></div>}
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.25em] text-violet-strong">Settings</p>
+            <h1 className="mt-2 text-4xl font-black tracking-tight text-slate-950 sm:text-5xl">Make it yours.</h1>
+            <p className="mt-2 text-slate-500">Manage your account, preferences, and everything Gauntlex.</p>
           </div>
+          <button onClick={() => void save()} className="rounded-xl bg-violet-bright px-4 py-2.5 text-xs font-bold text-white">{saved ? "✓ Saved" : "Save Changes"}</button>
+        </div>
+
+        <div className="mt-7 space-y-5">
+          <SettingsCard icon={User} title="Profile" detail="This is how you appear on Gauntlex.">
+            <div className="flex flex-col gap-6 sm:flex-row">
+              <div className="relative h-24 w-24 shrink-0">
+                {profileImage ? <img src={profileImage} alt="Profile" referrerPolicy="no-referrer" className="h-24 w-24 rounded-full bg-violet-soft object-cover ring-4 ring-violet-soft"/> : <span className="grid h-24 w-24 place-items-center rounded-full bg-violet-soft text-3xl font-black text-violet-strong ring-4 ring-violet-soft">{(prefs.displayName || "L").charAt(0).toUpperCase()}</span>}
+                <input ref={photoInputRef} type="file" accept="image/*" className="sr-only" onChange={event => void changePhoto(event.target.files?.[0])}/>
+                <button
+                  type="button"
+                  onClick={() => photoInputRef.current?.click()}
+                  disabled={uploadingPhoto}
+                  aria-label="Change profile picture"
+                  className="absolute -right-1 -bottom-1 grid h-8 w-8 place-items-center rounded-full bg-violet-bright text-white shadow-md ring-2 ring-white transition hover:bg-violet-strong disabled:opacity-60"
+                >
+                  <Plus size={16} strokeWidth={2.75} />
+                </button>
+              </div>
+              <div className="grid flex-1 gap-4 sm:grid-cols-2">
+                <label className="text-xs font-bold text-slate-700 sm:col-span-2">Display Name<input value={prefs.displayName} onChange={event => set("displayName", event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal outline-none focus:border-violet-400"/></label>
+                <label className="text-xs font-bold text-slate-700">Username<input value={prefs.username} onChange={event => set("username", event.target.value.replace(/\s/g,""))} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal outline-none focus:border-violet-400"/></label>
+                <label className="text-xs font-bold text-slate-700">Email Address<input readOnly value={user?.primaryEmailAddress?.emailAddress || ""} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 font-normal text-slate-500 outline-none"/></label>
+                <label className="text-xs font-bold text-slate-700 sm:col-span-2">Bio<textarea maxLength={160} value={prefs.bio} onChange={event => set("bio", event.target.value)} className="mt-2 h-24 w-full resize-none rounded-xl border border-slate-200 p-4 font-normal outline-none focus:border-violet-400"/><span className="float-right mt-1 text-[10px] text-slate-400">{prefs.bio.length}/160</span></label>
+              </div>
+            </div>
+          </SettingsCard>
+
+          <SettingsCard icon={Settings} title="Account" detail="Password, email, and other account security settings.">
+            <div className="space-y-3">
+              <button onClick={() => openUserProfile()} className="flex w-full items-center rounded-2xl border border-slate-200 p-4 text-left">
+                <Lock className="mr-3 text-violet-strong" size={18}/>
+                <div className="flex-1"><b className="text-sm">Account manager</b><p className="text-xs text-slate-400">Change password, connected accounts, and sign-in methods.</p></div>
+                <ChevronRight size={16} className="text-slate-400"/>
+              </button>
+              <button onClick={exportData} className="flex w-full items-center rounded-2xl border border-slate-200 p-4 text-left">
+                <Download className="mr-3 text-violet-strong" size={18}/>
+                <div className="flex-1"><b className="text-sm">Download my data</b><p className="text-xs text-slate-400">Export your profile, progress, and notes as JSON.</p></div>
+                <ChevronRight size={16} className="text-slate-400"/>
+              </button>
+              <button onClick={() => signOut()} className="flex w-full items-center rounded-2xl border border-slate-200 p-4 text-left">
+                <LogOut className="mr-3 text-violet-strong" size={18}/>
+                <div className="flex-1"><b className="text-sm">Log out</b><p className="text-xs text-slate-400">Sign out of Gauntlex on this device.</p></div>
+                <ChevronRight size={16} className="text-slate-400"/>
+              </button>
+            </div>
+          </SettingsCard>
+
+          <SettingsCard icon={Bell} title="Notifications" detail="Choose what you want to be notified about.">
+            <div className="divide-y divide-slate-100">
+              {([["learning","Learning progress","Updates when you complete a module or task."],["assignments","Assignments","Deadlines, submissions, and audit feedback."],["mentions","Mentions","When another learner mentions you."],["updates","Product updates","New features and improvements."]] as const).map(([key,title,detail]) => (
+                <div key={key} className="flex items-center gap-4 py-4">
+                  <Bell size={17} className="text-slate-500"/>
+                  <div className="flex-1"><p className="text-sm font-bold">{title}</p><p className="text-[11px] text-slate-400">{detail}</p></div>
+                  <PreferenceToggle checked={prefs[key]} onChange={() => set(key, !prefs[key])}/>
+                </div>
+              ))}
+            </div>
+          </SettingsCard>
+
+          <SettingsCard icon={Shield} title="Privacy & Security" detail="Control what other learners can see.">
+            <div className="space-y-3">
+              <div className="flex items-center rounded-2xl border border-slate-200 p-4">
+                <Eye className="mr-3 text-violet-strong"/>
+                <div className="flex-1"><b className="text-sm">Public profile</b><p className="text-xs text-slate-400">Allow learners to view your profile.</p></div>
+                <PreferenceToggle checked={prefs.publicProfile} onChange={() => set("publicProfile", !prefs.publicProfile)}/>
+              </div>
+              <div className="flex items-center rounded-2xl border border-slate-200 p-4">
+                <Trophy className="mr-3 text-violet-strong"/>
+                <div className="flex-1"><b className="text-sm">Show progress</b><p className="text-xs text-slate-400">Display achievements and streak publicly.</p></div>
+                <PreferenceToggle checked={prefs.showProgress} onChange={() => set("showProgress", !prefs.showProgress)}/>
+              </div>
+            </div>
+          </SettingsCard>
+
+          <SettingsCard icon={Trash2} title="Delete Account" detail="Permanently delete your account, progress, and profile.">
+            <p className="text-sm leading-6 text-slate-500">This action cannot be undone. All of your Gauntlex data will be removed.</p>
+            <button onClick={() => setDeleteOpen(true)} className="mt-5 rounded-xl bg-red-500 px-5 py-3 text-sm font-bold text-white">Delete My Account</button>
+          </SettingsCard>
         </div>
       </section>
 

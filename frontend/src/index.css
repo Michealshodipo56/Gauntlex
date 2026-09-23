@@ -53,6 +53,120 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+html { scroll-behavior: smooth; }
+
+button, a, input, textarea, select { -webkit-tap-highlight-color: transparent; }
+
+button, a {
+  transition-property: color, background-color, border-color, opacity, box-shadow, filter, transform;
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(.22, 1, .36, 1);
+}
+
+button:not(:disabled):active, a:active { transform: scale(.975); }
+
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--color-violet-bright) 32%, transparent);
+  outline-offset: 3px;
+}
+
+@keyframes gauntlex-rise-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes gauntlex-soft-float {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-1deg); }
+  50% { transform: translate3d(0, -5px, 0) rotate(1deg); }
+}
+
+@keyframes gauntlex-glow-breathe {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(189 251 71 / 0); }
+  50% { box-shadow: 0 0 0 7px rgb(189 251 71 / .1); }
+}
+
+.gauntlex-page > * { animation: gauntlex-rise-in .52s cubic-bezier(.22, 1, .36, 1) both; }
+.gauntlex-page > :nth-child(2) { animation-delay: 55ms; }
+.gauntlex-page > :nth-child(3) { animation-delay: 105ms; }
+.gauntlex-page > :nth-child(4) { animation-delay: 155ms; }
+.gauntlex-page > :nth-child(n + 5) { animation-delay: 205ms; }
+
+main[class*="max-w-"] > *:not(.gauntlex-no-enter) {
+  animation: gauntlex-rise-in .52s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+main[class*="max-w-"] > *:nth-child(2) { animation-delay: 65ms; }
+main[class*="max-w-"] > *:nth-child(3) { animation-delay: 120ms; }
+
+main article[class*="rounded"],
+main button[class*="rounded-xl"],
+main a[class*="rounded-xl"] { will-change: transform; }
+
+main article[class*="rounded"]:hover { transform: translateY(-2px); }
+
+aside nav a svg { transition: transform 220ms cubic-bezier(.22, 1, .36, 1); }
+aside nav a:hover svg { transform: translateX(2px) scale(1.08); }
+
+main button[class*="bg-violet"],
+main a[class*="bg-violet"],
+main button[class*="bg-lime"],
+main a[class*="bg-lime"] {
+  box-shadow: 0 8px 20px -14px currentColor;
+}
+
+main button[class*="bg-violet"]:not(:disabled):hover,
+main a[class*="bg-violet"]:hover,
+main button[class*="bg-lime"]:not(:disabled):hover,
+main a[class*="bg-lime"]:hover {
+  transform: translateY(-2px);
+  filter: saturate(1.08) brightness(1.02);
+}
+
+[class*="shadow-2xl"][class*="top-12"],
+[class*="shadow-xl"][class*="top-full"] {
+  transform-origin: top right;
+  animation: gauntlex-menu-in .18s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+@keyframes gauntlex-menu-in {
+  from { opacity: 0; transform: translateY(-7px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.fixed.inset-0[class*="backdrop-blur"] > [class*="rounded-3xl"] {
+  animation: gauntlex-dialog-in .32s cubic-bezier(.2, 1.25, .35, 1) both;
+}
+
+@keyframes gauntlex-dialog-in {
+  from { opacity: 0; transform: translateY(20px) scale(.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.fixed.inset-0.z-50[class*="lg:hidden"] > div[class*="w-64"] {
+  animation: gauntlex-drawer-in .3s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+@keyframes gauntlex-drawer-in {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+.gauntlex-float {
+  animation: gauntlex-soft-float 5s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.gauntlex-live-dot { animation: gauntlex-glow-breathe 2s ease-in-out infinite; }
+
+.gauntlex-lift {
+  transition: transform 220ms cubic-bezier(.22, 1, .36, 1), box-shadow 220ms ease, border-color 220ms ease;
+}
+
+.gauntlex-lift:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 38px -24px rgb(25 15 55 / .4);
+}
+
 ::selection {
   background: var(--color-lime);
   color: var(--color-ink);
@@ -67,4 +181,17 @@ body {
   animation-name: gauntlex-confetti-fall;
   animation-timing-function: cubic-bezier(.2,.65,.35,1);
   animation-fill-mode: forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+  .gauntlex-page > * { opacity: 1; transform: none; }
+  main[class*="max-w-"] > * { opacity: 1; transform: none; }
+  .gauntlex-lift:hover { transform: none; }
 }
