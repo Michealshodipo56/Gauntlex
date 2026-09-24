@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
 import { useUser } from "@clerk/clerk-react";
 import { Sidebar } from "../components/playground/Sidebar";
@@ -40,6 +41,9 @@ export function PlaygroundPage() {
   const [isDarkTheme, setIsDarkTheme] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [langDropdownOpen, setLangDropdownOpen] = useState(false);
+  const [langMenuPosition, setLangMenuPosition] = useState<{ top: number; left: number } | null>(null);
+  const langButtonRef = useRef<HTMLButtonElement>(null);
+  const langMenuRef = useRef<HTMLDivElement>(null);
 
   // Execution & Terminal State
   const [output, setOutput] = useState<string[]>([
@@ -55,6 +59,29 @@ export function PlaygroundPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const activeFile = files.find((f) => f.id === activeFileId) || files[0];
+
+  const positionLanguageMenu = useCallback(() => {
+    const rect = langButtonRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    setLangMenuPosition({ top: rect.bottom + 6, left: Math.max(8, Math.min(window.innerWidth - 216, rect.right - 208)) });
+  }, []);
+
+  useEffect(() => {
+    if (!langDropdownOpen) return;
+    positionLanguageMenu();
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (!langButtonRef.current?.contains(target) && !langMenuRef.current?.contains(target)) setLangDropdownOpen(false);
+    };
+    window.addEventListener("resize", positionLanguageMenu);
+    window.addEventListener("scroll", positionLanguageMenu, true);
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    return () => {
+      window.removeEventListener("resize", positionLanguageMenu);
+      window.removeEventListener("scroll", positionLanguageMenu, true);
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+    };
+  }, [langDropdownOpen, positionLanguageMenu]);
 
   useEffect(()=>{const shareId=searchParams.get("share");if(!shareId)return;api<{language:string;code:string}>(`/api/shares/${shareId}`).then(share=>{const option=LANGUAGE_OPTIONS.find(item=>item.lang===share.language)||LANGUAGE_OPTIONS[0];setFiles([{id:"shared",name:`shared.${option.ext}`,language:share.language,code:share.code}]);setActiveFileId("shared");}).catch(()=>setOutput(["This shared playground is unavailable or has expired."]));},[api,searchParams]);
 
@@ -112,6 +139,7 @@ export function PlaygroundPage() {
 
   const handleSelectLanguageFromDropdown = (opt: typeof LANGUAGE_OPTIONS[0]) => {
     setLangDropdownOpen(false);
+    setLangMenuPosition(null);
     const baseName = activeFile.name.split(".")[0] || "main";
     const newFileName = opt.lang === "java" ? "Main.java" : `${baseName}.${opt.ext}`;
     handleRenameFile(activeFile.id, newFileName);
@@ -191,8 +219,9 @@ export function PlaygroundPage() {
                 {/* Language Selector Dropdown */}
                 <div className="relative">
                   <button
+                    ref={langButtonRef}
                     type="button"
-                    onClick={() => setLangDropdownOpen((v) => !v)}
+                    onClick={() => { positionLanguageMenu(); setLangDropdownOpen((v) => !v); }}
                     className="flex items-center gap-2 rounded-xl border border-slate-200 bg-surface px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 transition-all shadow-2xs"
                   >
                     {getLanguageIcon(activeFile.language)}
@@ -200,21 +229,6 @@ export function PlaygroundPage() {
                     <ChevronDown size={14} className="text-slate-400" />
                   </button>
 
-                  {langDropdownOpen && (
-                    <div className="absolute right-0 top-full z-[100] mt-1 max-h-80 w-52 space-y-1 overflow-y-auto rounded-xl border border-slate-200 bg-surface p-1.5 shadow-xl">
-                      {LANGUAGE_OPTIONS.map((opt) => (
-                        <button
-                          key={opt.ext}
-                          type="button"
-                          onClick={() => handleSelectLanguageFromDropdown(opt)}
-                          className="w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors text-left"
-                        >
-                          {getLanguageIcon(opt.lang)}
-                          <span>{opt.name}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
                 </div>
 
                 {/* New File Button */}
@@ -296,6 +310,18 @@ export function PlaygroundPage() {
           </main>
         </div>
       </div>
+
+      {langDropdownOpen && langMenuPosition && createPortal(
+        <div ref={langMenuRef} role="listbox" aria-label="Programming language" className="fixed z-[9999] max-h-80 w-52 space-y-1 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl" style={{ top: langMenuPosition.top, left: langMenuPosition.left }}>
+          {LANGUAGE_OPTIONS.map((opt) => (
+            <button key={opt.ext} type="button" role="option" aria-selected={activeFile.language === opt.lang} onClick={() => handleSelectLanguageFromDropdown(opt)} className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors ${activeFile.language === opt.lang ? "bg-violet-50 text-violet-700" : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"}`}>
+              {getLanguageIcon(opt.lang)}
+              <span>{opt.name}</span>
+            </button>
+          ))}
+        </div>,
+        document.body,
+      )}
 
       {/* Modals */}
       <ShareModal
