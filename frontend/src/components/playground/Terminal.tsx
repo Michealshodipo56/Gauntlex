@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { languageOption } from "../../lib/programmingLanguages";
 import { Trash2, CheckCircle2, Play } from "lucide-react";
 
 interface TerminalProps {
@@ -64,7 +65,7 @@ export function Terminal({
       case "html":
         return "HTML5 / DOM";
       default:
-        return "Runtime v1.0";
+        return languageOption(lang)?.label || "Gauntlex runtime";
     }
   };
 

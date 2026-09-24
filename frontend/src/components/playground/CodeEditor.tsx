@@ -11,6 +11,7 @@ import {
   SiHtml5,
   SiCss,
 } from "react-icons/si";
+import { languageFromExtension } from "../../lib/programmingLanguages";
 
 export interface FileTab {
   id: string;
@@ -36,33 +37,7 @@ interface CodeEditorProps {
 }
 
 export function detectLanguageFromExtension(filename: string): string {
-  const ext = filename.split(".").pop()?.toLowerCase();
-  switch (ext) {
-    case "py":
-      return "python";
-    case "js":
-    case "jsx":
-      return "javascript";
-    case "ts":
-    case "tsx":
-      return "typescript";
-    case "go":
-      return "go";
-    case "rs":
-      return "rust";
-    case "cpp":
-    case "cc":
-      return "cpp";
-    case "c":
-      return "c";
-    case "html":
-    case "htm":
-      return "html";
-    case "css":
-      return "css";
-    default:
-      return "python";
-  }
+  return languageFromExtension(filename);
 }
 
 export function getLanguageIcon(language: string) {

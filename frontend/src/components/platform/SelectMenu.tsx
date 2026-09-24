@@ -50,7 +50,7 @@ export function SelectMenu<T extends string>({ value, options, onChange, ariaLab
       <span className="truncate">{selected?.label}</span>
       <ChevronDown size={13} className={`shrink-0 transition-transform ${open ? "rotate-180 text-violet-400" : dark ? "text-slate-500" : "text-slate-400"}`} />
     </button>
-    {open && <div role="listbox" aria-label={ariaLabel} className={`absolute z-[70] mt-2 min-w-full overflow-hidden rounded-xl border p-1.5 shadow-2xl ${align === "right" ? "right-0" : "left-0"} ${dark ? "border-white/10 bg-[#151826] shadow-black/50" : "border-slate-200 bg-white shadow-slate-300/50"}`}>
+    {open && <div role="listbox" aria-label={ariaLabel} className={`absolute z-[200] mt-2 max-h-80 min-w-full overflow-y-auto rounded-xl border p-1.5 shadow-2xl ${align === "right" ? "right-0" : "left-0"} ${dark ? "border-white/10 bg-[#151826] shadow-black/50" : "border-slate-200 bg-white shadow-slate-300/50"}`}>
       {options.map(option => {
         const active = option.value === value;
         return <button

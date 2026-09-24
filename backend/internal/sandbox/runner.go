@@ -20,9 +20,22 @@ type Language string
 const (
 	LanguageGo         Language = "go"
 	LanguageJavaScript Language = "javascript"
+	LanguageTypeScript Language = "typescript"
+	LanguagePython     Language = "python"
 	LanguageRust       Language = "rust"
 	LanguageShell      Language = "shell"
 	LanguageC          Language = "c"
+	LanguageCPP        Language = "cpp"
+	LanguageJava       Language = "java"
+	LanguageDart       Language = "dart"
+	LanguageSolidity   Language = "solidity"
+	LanguageHTML       Language = "html"
+	LanguageCSS        Language = "css"
+	LanguageSQL        Language = "sql"
+	LanguageRuby       Language = "ruby"
+	LanguagePHP        Language = "php"
+	LanguageLua        Language = "lua"
+	LanguagePerl       Language = "perl"
 )
 
 type SubmitRequest struct {

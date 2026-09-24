@@ -18,9 +18,22 @@ type imageConfig struct {
 var languageImages = map[Language]imageConfig{
 	LanguageGo:         {image: "gauntlex-sandbox-go:latest", runCmd: []string{"sh", "-lc", "go run *.go"}, testCmd: []string{"go", "test", "./..."}},
 	LanguageJavaScript: {image: "gauntlex-sandbox-javascript:latest", runCmd: []string{"node", "main.js"}, testCmd: []string{"npm", "test", "--silent"}},
+	LanguageTypeScript: {image: "gauntlex-sandbox-typescript:latest", runCmd: []string{"tsx", "main.ts"}},
+	LanguagePython:     {image: "gauntlex-sandbox-python:latest", runCmd: []string{"python3", "main.py"}},
 	LanguageRust:       {image: "gauntlex-sandbox-rust:latest", runCmd: []string{"sh", "-lc", "rustc main.rs -o /tmp/gauntlex-app && /tmp/gauntlex-app"}, testCmd: []string{"cargo", "test"}},
 	LanguageShell:      {image: "gauntlex-sandbox-shell:latest", runCmd: []string{"sh", "main.sh"}, testCmd: []string{"./run_tests.sh"}},
 	LanguageC:          {image: "gauntlex-sandbox-c:latest", runCmd: []string{"sh", "-lc", "gcc -Wall -Wextra -Werror *.c -o /tmp/gauntlex-app && /tmp/gauntlex-app"}, testCmd: []string{"sh", "run_tests.sh"}},
+	LanguageCPP:        {image: "gauntlex-sandbox-cpp:latest", runCmd: []string{"sh", "-lc", "g++ -Wall -Wextra -Werror *.cpp -o /tmp/gauntlex-app && /tmp/gauntlex-app"}},
+	LanguageJava:       {image: "gauntlex-sandbox-java:latest", runCmd: []string{"sh", "-lc", "javac *.java && java Main"}},
+	LanguageDart:       {image: "gauntlex-sandbox-dart:latest", runCmd: []string{"dart", "run", "main.dart"}},
+	LanguageSolidity:   {image: "gauntlex-sandbox-solidity:latest", runCmd: []string{"solcjs", "--bin", "main.sol"}},
+	LanguageHTML:       {image: "gauntlex-sandbox-html:latest", runCmd: []string{"html-validate", "main.html"}},
+	LanguageCSS:        {image: "gauntlex-sandbox-css:latest", runCmd: []string{"postcss", "main.css", "--no-map"}},
+	LanguageSQL:        {image: "gauntlex-sandbox-sql:latest", runCmd: []string{"sh", "-lc", "sqlite3 :memory: < main.sql"}},
+	LanguageRuby:       {image: "gauntlex-sandbox-ruby:latest", runCmd: []string{"ruby", "main.rb"}},
+	LanguagePHP:        {image: "gauntlex-sandbox-php:latest", runCmd: []string{"php", "main.php"}},
+	LanguageLua:        {image: "gauntlex-sandbox-lua:latest", runCmd: []string{"lua5.4", "main.lua"}},
+	LanguagePerl:       {image: "gauntlex-sandbox-perl:latest", runCmd: []string{"perl", "main.pl"}},
 }
 
 func configFor(lang Language) (imageConfig, error) {

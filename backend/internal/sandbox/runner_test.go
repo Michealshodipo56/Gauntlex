@@ -12,7 +12,7 @@ func TestValidateRequest(t *testing.T) {
 	}
 	bad := []SubmitRequest{
 		{Language: LanguageGo, Mode: "run", Files: map[string]string{"../escape": "x"}},
-		{Language: Language("python"), Mode: "run", Files: map[string]string{"main.py": "x"}},
+		{Language: Language("brainfuck"), Mode: "run", Files: map[string]string{"main.bf": "x"}},
 		{Language: LanguageGo, Mode: "delete", Files: map[string]string{"main.go": "x"}},
 		{Language: LanguageGo, Mode: "run", Files: map[string]string{"main.go": strings.Repeat("x", MaxFileBytes+1)}},
 	}

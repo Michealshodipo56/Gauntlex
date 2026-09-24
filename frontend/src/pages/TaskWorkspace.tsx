@@ -12,6 +12,7 @@ import { useApi } from "../lib/useApi";
 import Editor from "@monaco-editor/react";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
 import { SelectMenu } from "../components/platform/SelectMenu";
+import { PROGRAMMING_LANGUAGES, languageOption, type ProgrammingLanguage } from "../lib/programmingLanguages";
 
 const C_STARTER = `#include <unistd.h>
 
@@ -22,31 +23,29 @@ int main(void)
     return 0;
 }`;
 
-type WorkspaceLanguage = "c" | "go" | "javascript" | "rust" | "shell";
 interface WorkspaceFile { id: string; name: string; content: string; }
 
-const LANGUAGE_OPTIONS: Array<{ value: WorkspaceLanguage; label: string; extension: string }> = [
-  { value: "c", label: "C (GCC)", extension: "c" },
-  { value: "go", label: "Go", extension: "go" },
-  { value: "javascript", label: "JavaScript", extension: "js" },
-  { value: "rust", label: "Rust", extension: "rs" },
-  { value: "shell", label: "Shell", extension: "sh" },
-];
+const LANGUAGE_OPTIONS = PROGRAMMING_LANGUAGES.map(({ value, label, extension }) => ({ value, label, extension }));
 
-function normalizedWorkspaceLanguage(language: string): WorkspaceLanguage {
-  if (language === "go" || language === "javascript" || language === "rust" || language === "shell") return language;
-  return "c";
+function taskLanguage(subject: ReturnType<typeof getSubject>): ProgrammingLanguage {
+  if (subject.language === "web") return "javascript";
+  if (languageOption(subject.language)) return subject.language as ProgrammingLanguage;
+  if (subject.track === "Go Piscine") return "go";
+  if (subject.track === "Java") return "java";
+  if (subject.track === "Artificial Intelligence") return "python";
+  return "go";
 }
 
-function mainFileName(language: WorkspaceLanguage) {
-  return language === "javascript" ? "main.js" : language === "go" ? "main.go" : language === "rust" ? "main.rs" : language === "shell" ? "main.sh" : "main.c";
+function mainFileName(language: ProgrammingLanguage) {
+  if (language === "java") return "Main.java";
+  return `main.${languageOption(language)?.extension || "txt"}`;
 }
 
 function initialWorkspace(subject: ReturnType<typeof getSubject>) {
-  const language = normalizedWorkspaceLanguage(subject.language === "web" ? "javascript" : subject.language);
+  const language = taskLanguage(subject);
   try {
-    const saved = JSON.parse(localStorage.getItem(`gauntlex-files-${subject.slug}`) || "null") as { language?: WorkspaceLanguage; files?: WorkspaceFile[]; activeFileId?: string } | null;
-    if (saved?.files?.length && LANGUAGE_OPTIONS.some(option => option.value === saved.language)) {
+    const saved = JSON.parse(localStorage.getItem(`gauntlex-files-${subject.slug}`) || "null") as { language?: ProgrammingLanguage; taskLanguage?: ProgrammingLanguage; files?: WorkspaceFile[]; activeFileId?: string } | null;
+    if (saved?.files?.length && saved.taskLanguage === language && LANGUAGE_OPTIONS.some(option => option.value === saved.language)) {
       return { language: saved.language!, files: saved.files, activeFileId: saved.files.some(file => file.id === saved.activeFileId) ? saved.activeFileId! : saved.files[0].id };
     }
   } catch { /* fall back to the legacy single-file workspace */ }
@@ -58,6 +57,19 @@ function starterFor(language: string) {
   if (language === "javascript" || language === "web") return `// Write your solution here\n\nfunction solution() {\n  \n}\n\nconsole.log(solution());`;
   if (language === "go") return `package main\n\nimport "fmt"\n\nfunc main() {\n    // Write your solution here\n    fmt.Println("Hello, Gauntlex!")\n}`;
   if (language === "rust") return `fn main() {\n    // Write your solution here\n    println!("Hello, Gauntlex!");\n}`;
+  if (language === "typescript") return `function solution(): string {\n  return "Hello, Gauntlex!";\n}\n\nconsole.log(solution());`;
+  if (language === "python") return `# Write your solution here\n\nprint("Hello, Gauntlex!")`;
+  if (language === "cpp") return `#include <iostream>\n\nint main() {\n    std::cout << "Hello, Gauntlex!\\n";\n    return 0;\n}`;
+  if (language === "java") return `public class Main {\n    public static void main(String[] args) {\n        System.out.println("Hello, Gauntlex!");\n    }\n}`;
+  if (language === "dart") return `void main() {\n  print('Hello, Gauntlex!');\n}`;
+  if (language === "solidity") return `// SPDX-License-Identifier: MIT\npragma solidity ^0.8.20;\n\ncontract Main {\n    // Build your contract here\n}`;
+  if (language === "html") return `<!doctype html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8" />\n  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n  <title>Gauntlex</title>\n</head>\n<body>\n  <h1>Hello, Gauntlex!</h1>\n</body>\n</html>`;
+  if (language === "css") return `/* Build your styles here */\n\nbody {\n  font-family: sans-serif;\n}`;
+  if (language === "sql") return `-- Write your SQL here\nCREATE TABLE learners (id INTEGER PRIMARY KEY, name TEXT NOT NULL);\nINSERT INTO learners (name) VALUES ('Gauntlex');\nSELECT * FROM learners;`;
+  if (language === "ruby") return `# Write your solution here\nputs "Hello, Gauntlex!"`;
+  if (language === "php") return `<?php\n// Write your solution here\necho "Hello, Gauntlex!\\n";`;
+  if (language === "lua") return `-- Write your solution here\nprint("Hello, Gauntlex!")`;
+  if (language === "perl") return `use strict;\nuse warnings;\n\nprint "Hello, Gauntlex!\\n";`;
   if (language === "shell") return `#!/bin/sh\n\n# Write your solution here\necho "Hello, Gauntlex!"`;
   return C_STARTER;
 }
@@ -93,7 +105,7 @@ export function TaskWorkspace() {
   const [activeInfo, setActiveInfo] = useState("Description");
   const [rightTab, setRightTab] = useState<"guide" | "notes">("guide");
   const initialEditor = useMemo(() => initialWorkspace(subject), [subject]);
-  const [workspaceLanguage, setWorkspaceLanguage] = useState<WorkspaceLanguage>(initialEditor.language);
+  const [workspaceLanguage, setWorkspaceLanguage] = useState<ProgrammingLanguage>(initialEditor.language);
   const [files, setFiles] = useState<WorkspaceFile[]>(initialEditor.files);
   const [activeFileId, setActiveFileId] = useState(initialEditor.activeFileId);
   const [terminal, setTerminal] = useState(["Ready. Run your program to see its output."]);
@@ -124,7 +136,7 @@ export function TaskWorkspace() {
   const auditSource = files.map(file => `// ${file.name}\n${file.content}`).join("\n\n");
 
   const persistWorkspace = (nextFiles: WorkspaceFile[], language = workspaceLanguage, nextActiveFileId = activeFileId) => {
-    localStorage.setItem(`gauntlex-files-${subject.slug}`, JSON.stringify({ language, files: nextFiles, activeFileId: nextActiveFileId }));
+    localStorage.setItem(`gauntlex-files-${subject.slug}`, JSON.stringify({ language, taskLanguage: taskLanguage(subject), files: nextFiles, activeFileId: nextActiveFileId }));
     const primary = nextFiles.find(file => file.id === "main") || nextFiles[0];
     if (primary) localStorage.setItem(`gauntlex-code-${subject.slug}`, primary.content);
   };
@@ -173,7 +185,7 @@ export function TaskWorkspace() {
     setFiles(next); setActiveFileId(nextActive); persistWorkspace(next, workspaceLanguage, nextActive);
   };
 
-  const changeLanguage = (language: WorkspaceLanguage) => {
+  const changeLanguage = (language: ProgrammingLanguage) => {
     const nextMainName = mainFileName(language);
     const nextExtension = LANGUAGE_OPTIONS.find(option => option.value === language)?.extension || "txt";
     const next = files.map((file, index) => {
@@ -325,7 +337,7 @@ export function TaskWorkspace() {
         </section>
 
         <section className="overflow-visible rounded-xl border border-white/15 bg-[#0c0f18]">
-          <div className="flex min-h-12 items-center justify-between gap-3 border-b border-white/10 bg-white/[.025] px-3 py-1.5">
+          <div className="relative z-40 flex min-h-12 items-center justify-between gap-3 border-b border-white/10 bg-white/[.025] px-3 py-1.5">
             <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-0.5">
               {files.map(file => <div key={file.id} className={`group flex shrink-0 items-center rounded-lg border text-xs font-bold ${file.id === activeFileId ? "border-violet-500/30 bg-violet-500/10 text-white" : "border-transparent text-slate-500 hover:bg-white/5 hover:text-slate-300"}`}>
                 <button type="button" onClick={() => setActiveFileId(file.id)} className="flex items-center gap-2 py-2 pl-3"><FileText size={14} className={file.id === activeFileId ? "text-violet-300" : "text-slate-600"}/><span>{file.name}</span></button>
@@ -338,10 +350,10 @@ export function TaskWorkspace() {
               <button type="button" onClick={() => void runCode()} disabled={running} title="Run code" className="rounded-lg bg-violet-bright px-5 py-2 text-xs font-bold text-white hover:bg-violet-500 disabled:cursor-wait disabled:opacity-60"><Play className="mr-2 inline" size={13} fill="currentColor"/>{running ? "Running…" : "Run"}</button>
             </div>
           </div>
-          <div className="h-[360px] overflow-hidden rounded-b-xl bg-[#0a0d15]">
+          <div className="relative z-0 h-[360px] overflow-hidden rounded-b-xl bg-[#0a0d15]">
             <Editor
               path={`${subject.slug}/${activeFile?.name || mainFileName(workspaceLanguage)}`}
-              language={workspaceLanguage === "shell" ? "shell" : workspaceLanguage}
+              language={languageOption(workspaceLanguage)?.monaco || workspaceLanguage}
               value={code}
               onChange={value => updateActiveFile(value || "")}
               theme="vs-dark"

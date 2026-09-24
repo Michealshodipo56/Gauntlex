@@ -16,6 +16,7 @@ import { ShareModal } from "../components/playground/ShareModal";
 import { AuthRequiredModal } from "../components/playground/AuthRequiredModal";
 import { Share2, Plus, ChevronDown } from "lucide-react";
 import { useApi } from "../lib/useApi";
+import { PROGRAMMING_LANGUAGES } from "../lib/programmingLanguages";
 
 const INITIAL_FILES: FileTab[] = [
   {
@@ -26,13 +27,7 @@ const INITIAL_FILES: FileTab[] = [
   },
 ];
 
-const LANGUAGE_OPTIONS = [
-  { name: "JavaScript", ext: "js", lang: "javascript" },
-  { name: "Go", ext: "go", lang: "go" },
-  { name: "Rust", ext: "rs", lang: "rust" },
-  { name: "Shell", ext: "sh", lang: "shell" },
-  { name: "C", ext: "c", lang: "c" },
-];
+const LANGUAGE_OPTIONS = PROGRAMMING_LANGUAGES.map(option => ({ name: option.label, ext: option.extension, lang: option.value }));
 
 export function PlaygroundPage() {
   const { isSignedIn } = useUser();
@@ -118,7 +113,7 @@ export function PlaygroundPage() {
   const handleSelectLanguageFromDropdown = (opt: typeof LANGUAGE_OPTIONS[0]) => {
     setLangDropdownOpen(false);
     const baseName = activeFile.name.split(".")[0] || "main";
-    const newFileName = `${baseName}.${opt.ext}`;
+    const newFileName = opt.lang === "java" ? "Main.java" : `${baseName}.${opt.ext}`;
     handleRenameFile(activeFile.id, newFileName);
   };
 
@@ -192,7 +187,7 @@ export function PlaygroundPage() {
               </div>
 
               {/* Action Toolbar above Code Editor */}
-              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <div className="relative z-[80] flex shrink-0 flex-wrap items-center gap-2.5">
                 {/* Language Selector Dropdown */}
                 <div className="relative">
                   <button
@@ -206,7 +201,7 @@ export function PlaygroundPage() {
                   </button>
 
                   {langDropdownOpen && (
-                    <div className="absolute right-0 top-full mt-1 z-30 w-44 rounded-xl border border-slate-200 bg-surface p-1.5 shadow-xl space-y-1">
+                    <div className="absolute right-0 top-full z-[100] mt-1 max-h-80 w-52 space-y-1 overflow-y-auto rounded-xl border border-slate-200 bg-surface p-1.5 shadow-xl">
                       {LANGUAGE_OPTIONS.map((opt) => (
                         <button
                           key={opt.ext}
@@ -244,7 +239,7 @@ export function PlaygroundPage() {
             </div>
 
             {/* Main Workspace Layout (Editor + Terminal on Left, AI & Share Widgets on Right) */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="relative z-0 grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
               {/* Left Column (8 cols): Editor & Terminal */}
               <div
                 className={`space-y-0 transition-all ${

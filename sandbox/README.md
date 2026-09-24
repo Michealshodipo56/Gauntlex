@@ -31,10 +31,10 @@ Each image:
 
 ## Adding a language
 
-01-edu's curriculum spans far more than these four (Python, Java, PHP,
-Ruby, C/C++, Dart, Solidity, ...) — see `01-CURRICULUM-MAP.md` §8.7 for the
-open question about test coverage across the rest of the curriculum. Add a
-new language by:
+The runner currently includes C, C++, CSS, Dart, Go, HTML, Java, JavaScript,
+Lua, Perl, PHP, Python, Ruby, Rust, Shell, Solidity, SQL, and TypeScript. See
+`01-CURRICULUM-MAP.md` §8.7 for the open question about formal test coverage.
+Add another language by:
 
 1. Adding a subdirectory here with a `Dockerfile` following the convention
    above.

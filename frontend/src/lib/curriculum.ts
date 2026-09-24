@@ -6,7 +6,7 @@ export interface CurriculumSubject {
   slug: string;
   title: string;
   description: string;
-  language: "go" | "javascript" | "rust" | "shell" | "web" | "general";
+  language: "go" | "javascript" | "typescript" | "python" | "rust" | "shell" | "c" | "cpp" | "java" | "dart" | "solidity" | "html" | "css" | "sql" | "ruby" | "php" | "lua" | "perl" | "web" | "general";
   track: string;
   group: string;
   hasAudit: boolean;
@@ -97,7 +97,7 @@ function projectTaskRank(subject: CurriculumSubject) {
 function buildCurriculum(): CurriculumSubject[] {
   const items = ([...manifest] as CurriculumSubject[]).map(subject => {
     const isKnownGoTask = GO_FOUNDATION_TASKS.has(subject.slug) || GO_ALGORITHM_TASKS.has(subject.slug) || GO_DATA_STRUCTURE_TASKS.has(subject.slug);
-    return projectKey(subject) || isKnownGoTask ? { ...subject, track: "Go Piscine" } : subject;
+    return projectKey(subject) || isKnownGoTask ? { ...subject, track: "Go Piscine", language: "go" as const } : subject;
   });
 
   return items.sort((a, b) => {
