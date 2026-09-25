@@ -173,6 +173,31 @@ main a[class*="bg-lime"]:hover {
   box-shadow: 0 16px 38px -24px rgb(25 15 55 / .4);
 }
 
+.note-editor:empty:before,
+.note-editor:has(> br:only-child):before {
+  content: attr(data-placeholder);
+  color: #9293a1;
+  pointer-events: none;
+}
+
+.note-editor strong,
+.note-editor b { font-weight: 800; }
+.note-editor em,
+.note-editor i { font-style: italic; }
+.note-editor code {
+  border-radius: 6px;
+  background: #f1f5f9;
+  padding: 0.1em 0.35em;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+.note-editor ul {
+  list-style: disc;
+  padding-left: 1.4rem;
+  margin: 0.4rem 0;
+}
+.note-editor a { color: #6a30ff; text-decoration: underline; }
+
 ::selection {
   background: var(--color-lime);
   color: var(--color-ink);
