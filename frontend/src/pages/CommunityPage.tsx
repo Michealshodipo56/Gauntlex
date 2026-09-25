@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useUser } from "@clerk/clerk-react";
 import {
-  Award, Check, Clock3, Code2, Crown, Flame, Gem, Hourglass, Lock,
-  Medal, ShieldCheck, Sparkles, Star, Target, Trophy, Users, Zap,
+  Check, Crown, Flame, Lock, Medal, Star, Trophy, Users,
 } from "lucide-react";
 import { AppShell } from "../components/platform/AppShell";
-import { calculateStreak, specialTasks } from "../lib/curriculum";
+import { learnerAchievements } from "../lib/achievements";
+import { calculateStreak } from "../lib/curriculum";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
 import { useApi } from "../lib/useApi";
 import { SelectMenu } from "../components/platform/SelectMenu";
@@ -22,7 +22,7 @@ export function CommunityPage() {
   const [period, setPeriod] = useState<"month" | "all">("month");
   const [scope, setScope] = useState<"all" | "active">("all");
   const streak = calculateStreak(progress);
-  const attempts = Object.values(progress.attempts).reduce((sum, value) => sum + value, 0);
+  const achievements = learnerAchievements(progress);
   useEffect(()=>{api<{learners:{userId:string;username:string;displayName:string;avatarUrl:string;xp:number;completed:number}[]}>("/api/community/leaderboard").then(data=>setCommunity((data.learners||[]).map((entry,index)=>({userId:entry.userId,name:entry.username||entry.displayName||"Learner",xp:entry.xp,modules:entry.completed,streak:entry.userId===user?.id?streak:0,badge:entry.completed?"Gauntlex Builder":"New Learner",color:["bg-amber-200","bg-violet-200","bg-orange-200","bg-lime-soft"][index%4],avatarUrl:entry.avatarUrl,you:entry.userId===user?.id})))).finally(()=>setLoading(false));},[api,streak,user?.id]);
   const learners = useMemo(() => community
     .filter(learner => scope === "all" || learner.streak > 0)
@@ -33,26 +33,6 @@ export function CommunityPage() {
   const xpToMove = next ? Math.max(0, next.xp - (learners.find(learner => learner.you)?.xp || 0) + 1) : 0;
   const top = learners.slice(0, 3);
   const rest = learners.slice(3);
-
-  const shellDone = progress.completed.filter(slug => specialTasks.some(task => task.slug === slug)).length;
-  const hoursCoded = progress.codingSeconds / 3600;
-  const userXpEarned = progress.completed.length * 150 + progress.auditPassed.length * 50;
-  const achievements = [
-    { name: "First Steps", detail: "Complete your first task", earned: progress.completed.length >= 1, icon: Zap },
-    { name: "First Submit", detail: "Make your first submission", earned: attempts >= 1, icon: Sparkles },
-    { name: "Streak Starter", detail: "Keep a 3-day streak", earned: streak >= 3, icon: Flame },
-    { name: "Streak 7", detail: "Reach a 7-day streak", earned: streak >= 7, icon: Target },
-    { name: "Monthly Flame", detail: "Hold a 30-day streak", earned: streak >= 30, icon: Trophy },
-    { name: "Persistent", detail: "Make 10 submissions", earned: attempts >= 10, icon: Medal },
-    { name: "Code Runner", detail: "Make 50 submissions", earned: attempts >= 50, icon: Code2 },
-    { name: "Project Builder", detail: "Complete 5 projects", earned: progress.completed.length >= 5, icon: Award },
-    { name: "Project Lead", detail: "Complete 10 projects", earned: progress.completed.length >= 10, icon: Crown },
-    { name: "Auditor", detail: "Pass 3 task audits", earned: progress.auditPassed.length >= 3, icon: ShieldCheck },
-    { name: "Shell Starter", detail: "Finish your first special task", earned: shellDone >= 1, icon: Star },
-    { name: "Hour of Power", detail: "Code for 1 hour in the playground", earned: hoursCoded >= 1, icon: Clock3 },
-    { name: "Deep Work", detail: "Code for 10 hours in the playground", earned: hoursCoded >= 10, icon: Hourglass },
-    { name: "XP Hunter", detail: "Earn 1,000 XP", earned: userXpEarned >= 1000, icon: Gem },
-  ];
 
   return <AppShell><main className="gauntlex-page mx-auto max-w-[1500px] px-4 py-6 sm:px-7">
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_330px]">

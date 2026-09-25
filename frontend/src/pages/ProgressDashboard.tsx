@@ -2,6 +2,7 @@ import { Check, Clock3, Code2, Flame, Lock, Play, Trophy } from "lucide-react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { AppShell } from "../components/platform/AppShell";
+import { learnerAchievements } from "../lib/achievements";
 import { calculateStreak, curriculum, formatCodingTime, subjectStatus } from "../lib/curriculum";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
 
@@ -12,6 +13,8 @@ export function ProgressDashboard() {
   const auditing = curriculum.filter(subject => subjectStatus(subject, progress) === "auditing");
   const percent = curriculum.length ? Math.round(completed / curriculum.length * 100) : 0;
   const recentCompleted = progress.completed.slice(-8).reverse().map(slug => curriculum.find(subject => subject.slug === slug)).filter(Boolean);
+  const achievements = learnerAchievements(progress);
+  const earnedCount = achievements.filter(item => item.earned).length;
   const stats = [
     { icon: Check, value: `${completed} / ${curriculum.length}`, label: "Projects completed", color: "bg-lime" },
     { icon: Flame, value: `${calculateStreak(progress)} days`, label: "Learning streak", color: "bg-yellow" },
@@ -38,5 +41,27 @@ export function ProgressDashboard() {
       <aside className="space-y-5"><section className="rounded-2xl bg-[#121620] p-5 text-white"><h2 className="font-bold">Overall Progress</h2><div className="mx-auto mt-6 grid h-40 w-40 place-items-center rounded-full" style={{background:`conic-gradient(#bdfb47 ${percent * 3.6}deg,#282d3a 0)`}}><div className="grid h-32 w-32 place-items-center rounded-full bg-[#121620] text-center"><div><p className="text-2xl font-black">{percent}%</p><p className="text-xs text-slate-400">{completed} complete</p></div></div></div><div className="mt-6 space-y-2 text-xs text-slate-300"><p className="flex justify-between"><span>Completed</span><b className="text-lime">{completed}</b></p><p className="flex justify-between"><span>Awaiting audit</span><b className="text-yellow">{auditing.length}</b></p><p className="flex justify-between"><span>Remaining</span><b>{curriculum.length - completed}</b></p></div></section>
       <section className="rounded-2xl border border-border bg-white p-5"><h2 className="font-bold">Recent completions</h2><div className="mt-4 space-y-3">{recentCompleted.length ? recentCompleted.map(subject => subject && <p key={subject.slug} className="flex items-center gap-2 text-xs"><Check className="rounded-full bg-lime p-1" size={20}/><span className="truncate">{subject.title}</span></p>) : <p className="text-xs leading-5 text-slate-500">Complete your first project and pass its audit to begin your activity history.</p>}</div></section></aside>
     </div>
+
+    <section className="mt-5 rounded-2xl border border-border bg-white p-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="font-black">Achievements</h2>
+          <p className="text-xs text-slate-500">{earnedCount} of {achievements.length} unlocked from your learning progress.</p>
+        </div>
+        <Link to="/community" className="text-xs font-bold text-violet-strong">View all in community →</Link>
+      </div>
+      <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {achievements.map(({name, detail, earned, icon: Icon}) => (
+          <article key={name} className={`rounded-2xl border p-4 ${earned ? "border-lime bg-lime-soft/40" : "border-border bg-slate-50"}`}>
+            <span className={`grid h-11 w-11 place-items-center rounded-xl ${earned ? "bg-lime text-emerald-900" : "bg-slate-200 text-slate-400"}`}>
+              {earned ? <Icon size={20}/> : <Lock size={18}/>}
+            </span>
+            <h3 className="mt-3 text-sm font-black">{name}</h3>
+            <p className="mt-1 text-[11px] leading-5 text-slate-500">{detail}</p>
+            {earned && <p className="mt-2 text-[11px] font-bold text-emerald-700"><Check className="mr-1 inline" size={13}/>Earned</p>}
+          </article>
+        ))}
+      </div>
+    </section>
   </main></AppShell>;
 }
