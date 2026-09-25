@@ -25,6 +25,13 @@ function plainText(markdown: string) {
     .trim()
 }
 
+function taskDescription(markdown: string) {
+  const instructions = markdown.match(/^#{2,4}\s+Instructions\s*$([\s\S]*?)(?=^#{1,4}\s+|\s*$)/mi)?.[1]
+  const source = instructions || markdown
+  const paragraphs = plainText(source).split(/\n\s*\n/).filter(part => part.length > 30 && !part.startsWith("http"))
+  return (paragraphs[0] || "Complete this task and demonstrate your understanding during the audit.").slice(0, 220)
+}
+
 function classify(file: string, content: string) {
   const normalized = file.replaceAll(path.sep, "/")
   const lower = `${normalized}\n${content}`.toLowerCase()
@@ -63,15 +70,14 @@ function curriculumManifest(): Plugin {
         const parts = relative.split("/")
         const name = parts.at(-1) || relative
         const slug = parts.join("--")
-        const heading = content.match(/^#\s+(.+)$/m)?.[1]?.replace(/[`*_]/g, "").trim()
-        const paragraphs = plainText(content).split(/\n\s*\n/).filter(part => part.length > 30 && !part.startsWith("http"))
+        const heading = content.match(/^#{1,3}\s+(.+)$/m)?.[1]?.replace(/[`*_]/g, "").trim()
         const [track, language] = classify(file, content)
         const auditFile = path.join(path.dirname(file), "audit", "README.md")
         const normalized = name.replace(/-dom$/, "")
         return {
           slug,
           title: heading || name.replace(/[-_]/g, " ").replace(/\b\w/g, char => char.toUpperCase()),
-          description: (paragraphs[0] || "Complete this project and demonstrate your understanding during the audit.").slice(0, 220),
+          description: taskDescription(content),
           language,
           track,
           group: parts.length > 1 ? parts.slice(0, -1).join(" / ") : track,

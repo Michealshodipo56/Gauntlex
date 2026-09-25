@@ -30,6 +30,27 @@ const PRIORITY = [
   "go-reloaded", "ascii-art", "ascii-art-web", "groupie-tracker", "lem-in", "forum",
 ];
 
+/** Product learning order. The confirmed Go path flows directly into JavaScript. */
+const CURRICULUM_TRACK_ORDER = [
+  "Go Piscine",
+  "JavaScript Piscine",
+  "DOM",
+  "Rust Piscine",
+  "Core Projects",
+  "AdminSys & DevOps",
+  "Artificial Intelligence",
+  "Blockchain",
+  "Cybersecurity",
+  "Game Development",
+  "Java",
+  "Mobile Development",
+];
+
+function trackRank(track: string) {
+  const index = CURRICULUM_TRACK_ORDER.indexOf(track);
+  return index < 0 ? CURRICULUM_TRACK_ORDER.length : index;
+}
+
 const SHELL_TASK_PRIORITY = [
   "cl", "cl-camp1", "cl-camp2", "cl-camp3", "cl-camp5", "cl-camp6", "cl-camp7", "cl-camp8", "cl-camp4",
   "explain", "to-git-or-not-to-git", "who-are-you", "now-get-to-work",
@@ -116,7 +137,7 @@ function buildCurriculum(): CurriculumSubject[] {
       if (bPriority < 0) return -1;
       return aPriority - bPriority;
     }
-    return a.track.localeCompare(b.track) || a.slug.localeCompare(b.slug);
+    return trackRank(a.track) - trackRank(b.track) || a.track.localeCompare(b.track) || a.slug.localeCompare(b.slug);
   });
 }
 
@@ -137,9 +158,7 @@ export const specialTasks = sortedManifest.filter(isShellTask).sort((a, b) => {
 /** The required curriculum starts with the Go Piscine and excludes optional Shell tasks. */
 export const curriculum = sortedManifest.filter(subject => !isShellTask(subject));
 export const curriculumTracks = Array.from(new Set(curriculum.map(subject => subject.track))).sort((a, b) => {
-  if (a === "Go Piscine") return -1;
-  if (b === "Go Piscine") return 1;
-  return a.localeCompare(b);
+  return trackRank(a) - trackRank(b) || a.localeCompare(b);
 });
 
 export interface CurriculumStage {

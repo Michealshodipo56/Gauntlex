@@ -21,6 +21,14 @@ export const PROGRAMMING_LANGUAGES = [
 
 export type ProgrammingLanguage = (typeof PROGRAMMING_LANGUAGES)[number]["value"];
 
+const CURRICULUM_LANGUAGE_VALUES = new Set<ProgrammingLanguage>([
+  "go", "javascript", "python", "rust", "shell", "c", "cpp", "java",
+  "dart", "solidity", "ruby", "php", "html", "css", "sql",
+]);
+
+/** Languages learners use in required curriculum work. Playground-only extras stay out of task workspaces. */
+export const CURRICULUM_LANGUAGES = PROGRAMMING_LANGUAGES.filter(option => CURRICULUM_LANGUAGE_VALUES.has(option.value));
+
 export function languageOption(value: string) {
   return PROGRAMMING_LANGUAGES.find(option => option.value === value);
 }

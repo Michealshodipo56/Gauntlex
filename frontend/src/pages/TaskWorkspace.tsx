@@ -12,7 +12,7 @@ import { useApi } from "../lib/useApi";
 import Editor from "@monaco-editor/react";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
 import { SelectMenu } from "../components/platform/SelectMenu";
-import { PROGRAMMING_LANGUAGES, languageOption, type ProgrammingLanguage } from "../lib/programmingLanguages";
+import { CURRICULUM_LANGUAGES, languageOption, type ProgrammingLanguage } from "../lib/programmingLanguages";
 
 const C_STARTER = `#include <unistd.h>
 
@@ -25,7 +25,7 @@ int main(void)
 
 interface WorkspaceFile { id: string; name: string; content: string; }
 
-const LANGUAGE_OPTIONS = PROGRAMMING_LANGUAGES.map(({ value, label, extension }) => ({ value, label, extension }));
+const LANGUAGE_OPTIONS = CURRICULUM_LANGUAGES.map(({ value, label, extension }) => ({ value, label, extension }));
 
 function taskLanguage(subject: ReturnType<typeof getSubject>): ProgrammingLanguage {
   if (subject.language === "web") return "javascript";
@@ -330,7 +330,7 @@ export function TaskWorkspace() {
 
         <div className="mt-6 flex border-b border-white/10">{["Description", "Examples", "Requirements", "Tips"].map(tab => <button key={tab} onClick={() => setActiveInfo(tab)} className={`px-6 py-3 text-sm ${activeInfo === tab ? "border-b-2 border-violet-400 bg-violet-500/10 text-white" : "text-slate-400"}`}>{tab}</button>)}</div>
         <section className="min-h-44 px-1 py-5 text-sm leading-6 text-slate-300">
-          {activeInfo === "Description" && <><h2 className="text-base font-bold text-white">Subject brief</h2><pre className="mt-3 max-h-72 overflow-y-auto whitespace-pre-wrap font-sans text-sm leading-6 text-slate-300">{details.content || "Loading the project brief…"}</pre>{expected && <><h3 className="mt-4 font-bold text-white">Expected output</h3><div className="mt-2 flex items-center justify-between rounded-lg border border-white/15 bg-black/20 px-4 py-3 font-mono"><span>{expected}</span><button onClick={() => navigator.clipboard.writeText(expected)} className="flex items-center gap-2 rounded-md border border-white/10 px-3 py-1 text-xs"><Clipboard size={13}/>Copy</button></div></>}</>}
+          {activeInfo === "Description" && <><h2 className="text-base font-bold text-white">{subject.title}</h2><pre className="mt-3 max-h-72 overflow-y-auto whitespace-pre-wrap font-sans text-sm leading-6 text-slate-300">{details.content || subject.description}</pre>{expected && <><h3 className="mt-4 font-bold text-white">Expected output</h3><div className="mt-2 flex items-center justify-between rounded-lg border border-white/15 bg-black/20 px-4 py-3 font-mono"><span>{expected}</span><button onClick={() => navigator.clipboard.writeText(expected)} className="flex items-center gap-2 rounded-md border border-white/10 px-3 py-1 text-xs"><Clipboard size={13}/>Copy</button></div></>}</>}
           {activeInfo === "Examples" && <><h2 className="font-bold text-white">Project information</h2><p className="mt-3">Language: {subject.language}</p><p>Track: {subject.track}</p><p>Automated tests: {subject.hasAutomatedTests ? "Available" : "AI and audit evaluation"}</p></>}
           {activeInfo === "Requirements" && <pre className="max-h-72 overflow-y-auto whitespace-pre-wrap font-sans text-sm leading-6">{details.auditContent || "Complete the subject brief, produce a working implementation, and explain your decisions during the audit."}</pre>}
           {activeInfo === "Tips" && <p><Lightbulb className="mr-2 inline text-yellow" size={17}/>Break the problem into smaller pieces, test each piece independently, and ask the AI Guide for a Socratic hint when you are stuck.</p>}

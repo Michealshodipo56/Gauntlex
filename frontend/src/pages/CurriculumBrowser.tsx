@@ -32,7 +32,7 @@ import {
 import { useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Logo } from "../components/landing/Logo";
-import { curriculumTracks, getCurriculumStages, specialTasks, subjectStatus, type CurriculumSubject } from "../lib/curriculum";
+import { curriculum, curriculumTracks, getCurriculumStages, specialTasks, subjectStatus, type CurriculumSubject } from "../lib/curriculum";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
 import { useUser } from "@clerk/clerk-react";
 import { AccountMenu } from "../components/platform/AccountMenu";
@@ -214,20 +214,24 @@ function StartNode({ pos }: { pos: NodePosition }) {
   );
 }
 
-function CompleteNode({ pos }: { pos: NodePosition }) {
+function TrackEndNode({ pos, nextTrack, onNext }: { pos: NodePosition; nextTrack?: string; onNext: () => void }) {
+  const nextLabel = nextTrack?.replace(/ Piscine$/, "");
   return (
-    <div
+    <button
+      type="button"
+      onClick={onNext}
+      disabled={!nextTrack}
       style={{ left: pos.x, top: pos.y, width: NW }}
-      className="absolute flex items-center gap-3 rounded-2xl border border-white/10 bg-[#0e1220] px-4 py-3"
+      className="absolute flex items-center gap-3 rounded-2xl border border-[#6A30FF]/40 bg-[#150d35] px-4 py-3 text-left transition hover:border-[#A47FFF] hover:bg-[#1c1044] disabled:border-white/10 disabled:bg-[#0e1220]"
     >
-      <div className="h-8 w-8 rounded-xl bg-amber-400/15 flex items-center justify-center shrink-0">
-        <Trophy size={14} className="text-amber-400" />
+      <div className={`h-8 w-8 rounded-xl flex items-center justify-center shrink-0 ${nextTrack ? "bg-[#6A30FF]/25" : "bg-amber-400/15"}`}>
+        {nextTrack ? <ArrowRight size={14} className="text-[#A47FFF]" /> : <Trophy size={14} className="text-amber-400" />}
       </div>
       <div>
-        <p className="font-black text-white text-sm leading-none">Complete</p>
-        <p className="text-[11px] text-slate-400 mt-0.5">You did it!</p>
+        <p className="font-black text-white text-sm leading-none">{nextTrack ? "Next" : "Complete"}</p>
+        <p className="text-[11px] text-slate-400 mt-0.5">{nextLabel || "You did it!"}</p>
       </div>
-    </div>
+    </button>
   );
 }
 
@@ -455,6 +459,8 @@ export function CurriculumBrowser() {
   const modulePct = tasks.length ? Math.round(completedInModule / tasks.length * 100) : 0;
   const nodePositions = buildNodePositions(modules.length);
   const mapHeight = 126 + modules.length * 124 + 100;
+  const trackIndex = curriculumTracks.indexOf(track);
+  const nextTrack = curriculumTracks[trackIndex + 1];
   const nextTask = tasks.find(task => subjectStatus(task, progress) !== "completed" && subjectStatus(task, progress) !== "locked")
     || tasks.find(task => subjectStatus(task, progress) !== "locked")
     || tasks[0];
@@ -533,7 +539,7 @@ export function CurriculumBrowser() {
           <div className="mt-4">
             <p className="text-[9px] uppercase tracking-widest text-slate-600 mb-2 font-bold px-1">Tracks</p>
             <div className="space-y-0.5">
-              {curriculumTracks.slice(0, 6).map(name => (
+              {curriculumTracks.map(name => (
                 <button
                   key={name}
                   onClick={() => { setTrack(name); setSelMod(1); }}
@@ -543,7 +549,7 @@ export function CurriculumBrowser() {
                       : "text-slate-500 hover:bg-white/5 hover:text-white"
                   }`}
                 >
-                  {name}
+                  <span className="flex min-w-0 items-center justify-between gap-2"><span className="truncate">{name}</span><span className="shrink-0 text-[9px] text-slate-600">{curriculum.filter(task => task.track === name).length}</span></span>
                 </button>
               ))}
             </div>
@@ -636,8 +642,8 @@ export function CurriculumBrowser() {
                 />
               ))}
 
-              {/* Complete */}
-              <CompleteNode pos={nodePositions.get("complete")!} />
+              {/* Continue into the next curriculum track; only the final track completes the path. */}
+              <TrackEndNode pos={nodePositions.get("complete")!} nextTrack={nextTrack} onNext={() => { if (nextTrack) { setTrack(nextTrack); setSelMod(1); } }} />
             </div>
           </div>
           </> : activeNav === "modules" ? <>
