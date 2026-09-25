@@ -40,7 +40,7 @@ func main() {
 		log.Fatalf("database migration error: %v", err)
 	}
 
-	aiClient, err := ai.New(cfg.AIProvider, cfg.AnthropicAPIKey, cfg.OpenAIAPIKey)
+	aiClient, err := ai.New(cfg.AIProvider, cfg.AnthropicAPIKey, cfg.OpenAIAPIKey, cfg.EvoMapAPIKey, cfg.AIModel)
 	if err != nil {
 		log.Fatalf("ai client error: %v", err)
 	}

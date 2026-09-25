@@ -27,13 +27,15 @@ type Client interface {
 }
 
 // New builds the configured provider's client. provider is expected to be
-// "anthropic" or "openai" (validated in config.Load).
-func New(provider, anthropicKey, openaiKey string) (Client, error) {
+// "anthropic", "openai", or "evomap" (validated in config.Load).
+func New(provider, anthropicKey, openaiKey, evoMapKey, model string) (Client, error) {
 	switch provider {
 	case "anthropic":
 		return NewAnthropicClient(anthropicKey), nil
 	case "openai":
 		return NewOpenAIClient(openaiKey), nil
+	case "evomap":
+		return NewEvoMapClient(evoMapKey, model), nil
 	default:
 		return nil, ErrUnknownProvider(provider)
 	}

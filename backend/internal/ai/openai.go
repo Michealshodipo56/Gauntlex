@@ -9,15 +9,27 @@ import (
 	"net/http"
 )
 
-const openAIAPIURL = "https://api.openai.com/v1/chat/completions"
+const (
+	openAIAPIURL = "https://api.openai.com/v1/chat/completions"
+	evoMapAPIURL = "https://api.evomap.ai/v1/chat/completions"
+)
 
 type openAIClient struct {
 	apiKey     string
+	apiURL     string
+	model      string
 	httpClient *http.Client
 }
 
 func NewOpenAIClient(apiKey string) Client {
-	return &openAIClient{apiKey: apiKey, httpClient: http.DefaultClient}
+	return &openAIClient{apiKey: apiKey, apiURL: openAIAPIURL, model: "gpt-4o", httpClient: http.DefaultClient}
+}
+
+func NewEvoMapClient(apiKey, model string) Client {
+	if model == "" {
+		model = "evomap-deepseek-v4-flash"
+	}
+	return &openAIClient{apiKey: apiKey, apiURL: evoMapAPIURL, model: model, httpClient: http.DefaultClient}
 }
 
 type openAIMessage struct {
@@ -48,7 +60,7 @@ func (c *openAIClient) Complete(ctx context.Context, req CompleteRequest) (*Comp
 	}
 
 	body, err := json.Marshal(openAIRequest{
-		Model:       "gpt-4o",
+		Model:       c.model,
 		Messages:    messages,
 		MaxTokens:   req.MaxTokens,
 		Temperature: req.Temperature,
@@ -57,7 +69,7 @@ func (c *openAIClient) Complete(ctx context.Context, req CompleteRequest) (*Comp
 		return nil, fmt.Errorf("marshal openai request: %w", err)
 	}
 
-	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, openAIAPIURL, bytes.NewReader(body))
+	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, c.apiURL, bytes.NewReader(body))
 	if err != nil {
 		return nil, fmt.Errorf("build openai request: %w", err)
 	}

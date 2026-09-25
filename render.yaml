@@ -17,7 +17,11 @@ services:
       - key: CLERK_SECRET_KEY
         sync: false
       - key: AI_PROVIDER
-        value: anthropic
+        value: evomap
+      - key: AI_MODEL
+        value: evomap-deepseek-v4-flash
+      - key: EVOMAP_API_KEY
+        sync: false
       - key: ANTHROPIC_API_KEY
         sync: false
       - key: OPENAI_API_KEY

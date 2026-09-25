@@ -10,9 +10,11 @@ type Config struct {
 	Port                  string
 	DatabaseURL           string
 	ClerkSecretKey        string
-	AIProvider            string // "anthropic" | "openai"
+	AIProvider            string // "anthropic" | "openai" | "evomap"
 	AnthropicAPIKey       string
 	OpenAIAPIKey          string
+	EvoMapAPIKey          string
+	AIModel               string
 	FrontendOrigin        string
 	ExecutionServiceURL   string
 	ExecutionServiceToken string
@@ -28,6 +30,8 @@ func Load() (*Config, error) {
 		AIProvider:            getEnv("AI_PROVIDER", "anthropic"),
 		AnthropicAPIKey:       os.Getenv("ANTHROPIC_API_KEY"),
 		OpenAIAPIKey:          os.Getenv("OPENAI_API_KEY"),
+		EvoMapAPIKey:          os.Getenv("EVOMAP_API_KEY"),
+		AIModel:               os.Getenv("AI_MODEL"),
 		FrontendOrigin:        getEnv("FRONTEND_ORIGIN", "http://localhost:5173"),
 		ExecutionServiceURL:   os.Getenv("EXECUTION_SERVICE_URL"),
 		ExecutionServiceToken: os.Getenv("EXECUTION_SERVICE_TOKEN"),
@@ -55,8 +59,15 @@ func Load() (*Config, error) {
 		if cfg.OpenAIAPIKey == "" {
 			return nil, fmt.Errorf("AI_PROVIDER=openai requires OPENAI_API_KEY")
 		}
+	case "evomap":
+		if cfg.EvoMapAPIKey == "" {
+			return nil, fmt.Errorf("AI_PROVIDER=evomap requires EVOMAP_API_KEY")
+		}
+		if cfg.AIModel == "" {
+			cfg.AIModel = "evomap-deepseek-v4-flash"
+		}
 	default:
-		return nil, fmt.Errorf("AI_PROVIDER must be \"anthropic\" or \"openai\", got %q", cfg.AIProvider)
+		return nil, fmt.Errorf("AI_PROVIDER must be \"anthropic\", \"openai\", or \"evomap\", got %q", cfg.AIProvider)
 	}
 
 	return cfg, nil
