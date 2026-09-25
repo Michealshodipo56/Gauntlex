@@ -175,6 +175,92 @@ export interface CurriculumStage {
   tasks: CurriculumSubject[];
 }
 
+interface StageDefinition {
+  title: string;
+  description: string;
+}
+
+const TRACK_STAGE_DEFINITIONS: Record<string, StageDefinition[]> = {
+  DOM: [
+    { title: "DOM Foundations", description: "Select, inspect, create, and update elements in the browser." },
+    { title: "Events & Interaction", description: "Build responsive interfaces with events, forms, and user input." },
+    { title: "Browser Data & APIs", description: "Work with browser state, asynchronous data, and web APIs." },
+    { title: "Interactive Web Projects", description: "Combine DOM skills in richer, project-sized browser experiences." },
+  ],
+  "Rust Piscine": [
+    { title: "Ownership & Borrowing", description: "Learn Rust values, ownership, references, and safe borrowing." },
+    { title: "Functions, Structs & Strings", description: "Model data and solve problems with Rust's core types." },
+    { title: "Collections & Generics", description: "Use vectors, maps, traits, generics, sorting, and reusable abstractions." },
+    { title: "Iterators & Lifetimes", description: "Complete advanced work with closures, iterators, lifetimes, trees, and algorithms." },
+  ],
+  "Core Projects": [
+    { title: "Imperative Projects", description: "Build reliable command-line and systems-oriented applications." },
+    { title: "Algorithms & Statistics", description: "Apply algorithms, optimization, mathematics, and data analysis." },
+    { title: "Full-Stack Applications", description: "Create complete applications across frontend, backend, and data layers." },
+    { title: "Systems Architecture", description: "Explore networking, performance, concurrency, and software architecture." },
+    { title: "Advanced Engineering", description: "Finish larger cross-disciplinary projects with production constraints." },
+  ],
+  "AdminSys & DevOps": [
+    { title: "Linux & Shell Foundations", description: "Navigate Linux, automate shell work, and manage files and permissions." },
+    { title: "Systems & Networking", description: "Configure operating systems, processes, services, and networks." },
+    { title: "Automation & Delivery", description: "Create repeatable automation, jobs, deployment flows, and delivery pipelines." },
+    { title: "Containers & Orchestration", description: "Package and operate applications with containers and orchestration tools." },
+    { title: "Cloud Infrastructure", description: "Design, deploy, monitor, and maintain dependable cloud systems." },
+  ],
+  "Artificial Intelligence": [
+    { title: "Python for Data", description: "Build the Python, NumPy, pandas, and data-wrangling foundations for AI." },
+    { title: "Statistics & Visualization", description: "Explore datasets, communicate findings, and validate statistical assumptions." },
+    { title: "Machine Learning", description: "Train, select, evaluate, and improve predictive models." },
+    { title: "Deep Learning", description: "Work with neural networks, Keras, computer vision, and learned representations." },
+    { title: "Natural Language Processing", description: "Analyze, classify, and extract information from human language." },
+    { title: "Applied AI Projects", description: "Deliver end-to-end AI systems for finance, scoring, forecasting, and detection." },
+  ],
+  Blockchain: [
+    { title: "Blockchain Foundations", description: "Understand hashes, blocks, transactions, addresses, and distributed ledgers." },
+    { title: "Wallets & Transactions", description: "Create wallets, sign data, transfer value, and inspect transaction history." },
+    { title: "Tokens & Smart Contracts", description: "Build tokens, events, contract interactions, and practical on-chain logic." },
+    { title: "Web3 Applications", description: "Connect user wallets and create usable decentralized applications." },
+    { title: "DeFi & Digital Assets", description: "Explore swaps, payment channels, NFTs, marketplaces, and financial instruments." },
+  ],
+  Cybersecurity: [
+    { title: "Security Foundations", description: "Learn reconnaissance, operating-system security, and responsible security practice." },
+    { title: "Forensics & Analysis", description: "Inspect files, images, memory, hidden data, and suspicious artifacts." },
+    { title: "Web & Binary Security", description: "Find and understand vulnerabilities in web applications and compiled programs." },
+    { title: "Offensive Security", description: "Practice exploitation, injection, privilege escalation, and penetration testing." },
+    { title: "Malware & Defense", description: "Analyze malicious behavior, evasion, ransomware, obfuscation, and mitigation." },
+  ],
+  "Game Development": [
+    { title: "Game Programming Foundations", description: "Build the programming, mathematics, input, and simulation basics for games." },
+    { title: "Gameplay Systems", description: "Create movement, rules, levels, scoring, physics, and reusable game systems." },
+    { title: "Graphics & Worlds", description: "Develop visual environments, assets, cameras, lighting, and interactive worlds." },
+    { title: "Complete Game Projects", description: "Combine technical and creative skills in polished playable projects." },
+  ],
+  Java: [
+    { title: "Java Foundations", description: "Learn Java syntax, types, control flow, methods, and object-oriented thinking." },
+    { title: "Object-Oriented Java", description: "Design with classes, interfaces, inheritance, composition, and exceptions." },
+    { title: "Collections & Algorithms", description: "Solve problems with collections, streams, generics, and algorithms." },
+    { title: "Data & Persistence", description: "Work with files, databases, persistence, and dependable application state." },
+    { title: "Backend Development", description: "Build services, APIs, authentication, testing, and server-side systems." },
+    { title: "Java Full-Stack Projects", description: "Deliver complete production-style applications with Java." },
+  ],
+  "Mobile Development": [
+    { title: "Mobile Foundations", description: "Learn Dart, application structure, widgets, layouts, and navigation." },
+    { title: "State & User Experience", description: "Manage state, forms, accessibility, responsive layouts, and interaction." },
+    { title: "Device Data & APIs", description: "Connect mobile apps to storage, networks, services, and device capabilities." },
+    { title: "Production Mobile Apps", description: "Test, optimize, package, and complete full mobile applications." },
+  ],
+};
+
+function buildNamedStages(tasks: CurriculumSubject[], definitions: StageDefinition[]): CurriculumStage[] {
+  const stageSize = Math.ceil(tasks.length / definitions.length);
+  return definitions.map((definition, index) => ({
+    id: index + 1,
+    title: definition.title,
+    description: definition.description,
+    tasks: tasks.slice(index * stageSize, (index + 1) * stageSize),
+  })).filter(stage => stage.tasks.length > 0);
+}
+
 /** Build the visual learning path from the checked-in curriculum map, without dropping tasks. */
 export function getCurriculumStages(track: string): CurriculumStage[] {
   const tasks = curriculum.filter(subject => subject.track === track);
@@ -204,14 +290,11 @@ export function getCurriculumStages(track: string): CurriculumStage[] {
       { title: "Async & Advanced", description: "Promises, asynchronous flow, recursion, security, and advanced exercises." },
       { title: "JavaScript Algorithms", description: "Late-stage algorithm challenges and the supplementary js-prefixed task set." },
     ];
-    const stageSize = Math.ceil(tasks.length / definitions.length);
-    return definitions.map((definition, index) => ({
-      id: index + 1,
-      title: definition.title,
-      description: definition.description,
-      tasks: tasks.slice(index * stageSize, (index + 1) * stageSize),
-    })).filter(stage => stage.tasks.length > 0);
+    return buildNamedStages(tasks, definitions);
   }
+
+  const definitions = TRACK_STAGE_DEFINITIONS[track];
+  if (definitions) return buildNamedStages(tasks, definitions);
 
   const stageSize = 24;
   return Array.from({ length: Math.ceil(tasks.length / stageSize) }, (_, index) => ({
