@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useUser } from "@clerk/clerk-react";
 import {
-  Award, Check, Code2, Crown, Flame, Lock,
-  Medal, Star, Target, Trophy, Users, Zap,
+  Award, Check, Clock3, Code2, Crown, Flame, Gem, Hourglass, Lock,
+  Medal, ShieldCheck, Sparkles, Star, Target, Trophy, Users, Zap,
 } from "lucide-react";
 import { AppShell } from "../components/platform/AppShell";
-import { calculateStreak } from "../lib/curriculum";
+import { calculateStreak, specialTasks } from "../lib/curriculum";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
 import { useApi } from "../lib/useApi";
 import { SelectMenu } from "../components/platform/SelectMenu";
@@ -34,11 +34,24 @@ export function CommunityPage() {
   const top = learners.slice(0, 3);
   const rest = learners.slice(3);
 
+  const shellDone = progress.completed.filter(slug => specialTasks.some(task => task.slug === slug)).length;
+  const hoursCoded = progress.codingSeconds / 3600;
+  const userXpEarned = progress.completed.length * 150 + progress.auditPassed.length * 50;
   const achievements = [
     { name: "First Steps", detail: "Complete your first task", earned: progress.completed.length >= 1, icon: Zap },
+    { name: "First Submit", detail: "Make your first submission", earned: attempts >= 1, icon: Sparkles },
+    { name: "Streak Starter", detail: "Keep a 3-day streak", earned: streak >= 3, icon: Flame },
     { name: "Streak 7", detail: "Reach a 7-day streak", earned: streak >= 7, icon: Target },
+    { name: "Monthly Flame", detail: "Hold a 30-day streak", earned: streak >= 30, icon: Trophy },
+    { name: "Persistent", detail: "Make 10 submissions", earned: attempts >= 10, icon: Medal },
     { name: "Code Runner", detail: "Make 50 submissions", earned: attempts >= 50, icon: Code2 },
     { name: "Project Builder", detail: "Complete 5 projects", earned: progress.completed.length >= 5, icon: Award },
+    { name: "Project Lead", detail: "Complete 10 projects", earned: progress.completed.length >= 10, icon: Crown },
+    { name: "Auditor", detail: "Pass 3 task audits", earned: progress.auditPassed.length >= 3, icon: ShieldCheck },
+    { name: "Shell Starter", detail: "Finish your first special task", earned: shellDone >= 1, icon: Star },
+    { name: "Hour of Power", detail: "Code for 1 hour in the playground", earned: hoursCoded >= 1, icon: Clock3 },
+    { name: "Deep Work", detail: "Code for 10 hours in the playground", earned: hoursCoded >= 10, icon: Hourglass },
+    { name: "XP Hunter", detail: "Earn 1,000 XP", earned: userXpEarned >= 1000, icon: Gem },
   ];
 
   return <AppShell><main className="gauntlex-page mx-auto max-w-[1500px] px-4 py-6 sm:px-7">
@@ -61,7 +74,7 @@ export function CommunityPage() {
         {tab === "fame" && <section className="mt-5 rounded-3xl border border-slate-200 bg-gradient-to-br from-[#151022] to-[#241252] p-7 text-white"><Medal className="text-amber-300" size={38}/><h2 className="mt-4 text-2xl font-black">Hall of Fame</h2><p className="mt-2 text-sm text-violet-200">Celebrating learners who reached remarkable milestones.</p><div className="mt-6 grid gap-4 sm:grid-cols-3">{learners.slice(0,3).map((learner,index) => <div key={learner.userId} className="rounded-2xl bg-white/10 p-5 text-center"><Star className="mx-auto text-amber-300" fill="currentColor"/><p className="mt-3 font-black">{learner.name}</p><p className="mt-1 text-xs text-violet-200">#{index+1} all-time learner</p></div>)}</div></section>}
       </section>
 
-      <aside className="space-y-5"><section className="rounded-3xl bg-gradient-to-br from-lime-soft to-white p-6"><Users size={34} className="text-emerald-700"/><h2 className="mt-4 text-xl font-black">A global community of learners building real skills.</h2></section><section className="rounded-3xl border border-slate-200 bg-white p-5"><h2 className="font-black">Your Rank</h2><div className="mt-4 grid grid-cols-2 gap-3"><div className="rounded-2xl bg-violet-soft p-4"><p className="text-3xl font-black">#{rank || learners.length}</p><p className="text-[10px] text-slate-500">of {learners.length} learners</p></div><div className="rounded-2xl bg-slate-50 p-4"><p className="text-xl font-black">{userXp} XP</p><p className="text-[10px] text-slate-500">Keep going!</p></div></div><div className="mt-4 h-3 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-gradient-to-r from-lime to-emerald-400" style={{width:`${Math.min(100, userXp / Math.max(1, next?.xp || userXp || 1) * 100)}%`}}/></div><p className="mt-3 text-xs text-slate-500">{rank === 1 ? "You’re leading the community!" : `${xpToMove} XP to move up`}</p></section><section className="rounded-3xl border border-slate-200 bg-white p-5"><h2 className="font-black">Your Achievements</h2><div className="mt-4 grid grid-cols-2 gap-3">{achievements.map(({name,earned,icon:Icon}) => <div key={name} className="text-center"><span className={`mx-auto grid h-12 w-12 place-items-center rounded-2xl ${earned ? "bg-violet-bright text-white" : "bg-slate-100 text-slate-400"}`}>{earned ? <Icon size={21}/> : <Lock size={19}/>}</span><p className="mt-2 text-[10px] font-bold">{name}</p></div>)}</div></section><section className="rounded-3xl bg-gradient-to-br from-violet-soft to-white p-6"><p className="font-hand text-3xl font-bold leading-tight">Learn together.<br/>Go further.</p><p className="mt-3 text-xs text-slate-500">Same curriculum. More opportunities.</p></section></aside>
+      <aside className="space-y-5"><section className="rounded-3xl bg-gradient-to-br from-lime-soft to-white p-6"><Users size={34} className="text-emerald-700"/><h2 className="mt-4 text-xl font-black">A global community of learners building real skills.</h2></section><section className="rounded-3xl border border-slate-200 bg-white p-5"><h2 className="font-black">Your Rank</h2><div className="mt-4 grid grid-cols-2 gap-3"><div className="rounded-2xl bg-violet-soft p-4"><p className="text-3xl font-black">#{rank || learners.length}</p><p className="text-[10px] text-slate-500">of {learners.length} learners</p></div><div className="rounded-2xl bg-slate-50 p-4"><p className="text-xl font-black">{userXp} XP</p><p className="text-[10px] text-slate-500">Keep going!</p></div></div><div className="mt-4 h-3 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-gradient-to-r from-lime to-emerald-400" style={{width:`${Math.min(100, userXp / Math.max(1, next?.xp || userXp || 1) * 100)}%`}}/></div><p className="mt-3 text-xs text-slate-500">{rank === 1 ? "You’re leading the community!" : `${xpToMove} XP to move up`}</p></section><section className="rounded-3xl border border-slate-200 bg-white p-5"><h2 className="font-black">Your Achievements</h2><div className="mt-4 grid grid-cols-3 gap-3">{achievements.map(({name,earned,icon:Icon}) => <div key={name} className="text-center"><span className={`mx-auto grid h-11 w-11 place-items-center rounded-2xl ${earned ? "bg-violet-bright text-white" : "bg-slate-100 text-slate-400"}`}>{earned ? <Icon size={19}/> : <Lock size={17}/>}</span><p className="mt-2 text-[10px] font-bold">{name}</p></div>)}</div></section><section className="rounded-3xl bg-gradient-to-br from-violet-soft to-white p-6"><p className="font-hand text-3xl font-bold leading-tight">Learn together.<br/>Go further.</p><p className="mt-3 text-xs text-slate-500">Same curriculum. More opportunities.</p></section></aside>
     </div>
   </main></AppShell>;
 }
