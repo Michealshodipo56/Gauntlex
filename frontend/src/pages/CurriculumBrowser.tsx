@@ -560,7 +560,14 @@ export function CurriculumBrowser() {
             <div className="rounded-xl border border-violet-500/20 bg-violet-500/[.07] p-3">
               <div className="flex items-center justify-between"><span className="text-[11px] font-bold text-violet-200">Shell challenges</span><span className="rounded-full bg-violet-500/20 px-2 py-0.5 text-[9px] font-bold text-violet-200">{specialTasks.length}</span></div>
               <p className="mt-1 text-[10px] leading-4 text-slate-500">Optional command-line practice. These tasks do not block your Go path.</p>
-              {specialTasks.slice(0, 2).map(task => <Link key={task.slug} to={`/tasks/${task.slug}`} className="mt-2 flex items-center gap-2 rounded-lg bg-white/[.04] px-2.5 py-2 text-[10px] text-slate-300 hover:bg-white/[.08]"><Zap size={11} className="text-violet-300"/><span className="truncate">{task.title}</span></Link>)}
+              <div className="mt-2 max-h-56 space-y-1 overflow-y-auto pr-0.5">
+                {specialTasks.map(task => (
+                  <Link key={task.slug} to={`/tasks/${task.slug}`} className="flex items-center gap-2 rounded-lg bg-white/[.04] px-2.5 py-2 text-[10px] text-slate-300 hover:bg-white/[.08]">
+                    <Zap size={11} className="shrink-0 text-violet-300"/>
+                    <span className="truncate">{task.title}</span>
+                  </Link>
+                ))}
+              </div>
             </div>
           </div>
 

@@ -1,4 +1,59 @@
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { Logo } from "../landing/Logo";
+
+export function RouteLoader({ message = "Loading…" }: { message?: string }) {
+  return (
+    <div
+      className="fixed inset-0 z-[90] grid place-items-center bg-[#F6F7FA]"
+      role="status"
+      aria-live="polite"
+      aria-label={message}
+    >
+      <div className="flex flex-col items-center gap-3">
+        <span className="h-9 w-9 animate-spin rounded-full border-2 border-violet-bright/20 border-t-violet-bright" />
+        <p className="text-xs font-bold text-slate-500">{message}</p>
+      </div>
+    </div>
+  );
+}
+
+export function RouteTransition() {
+  const location = useLocation();
+  const [pending, setPending] = useState(false);
+  const firstRender = useRef(true);
+  const hideTimer = useRef<number>(0);
+
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = (event.target as HTMLElement | null)?.closest?.("a");
+      if (!link || link.target === "_blank" || link.hasAttribute("download")) return;
+      const href = link.getAttribute("href");
+      if (!href || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("tel:")) return;
+      const next = new URL(link.href, window.location.origin);
+      if (next.origin !== window.location.origin) return;
+      if (next.pathname === location.pathname && next.search === location.search) return;
+      window.clearTimeout(hideTimer.current);
+      setPending(true);
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, [location.pathname, location.search]);
+
+  useLayoutEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    setPending(true);
+    window.clearTimeout(hideTimer.current);
+    hideTimer.current = window.setTimeout(() => setPending(false), 220);
+    return () => window.clearTimeout(hideTimer.current);
+  }, [location.pathname, location.search]);
+
+  return pending ? <RouteLoader /> : null;
+}
 
 export function PageLoader({ message = "Building your learning path…" }: { message?: string }) {
   return (

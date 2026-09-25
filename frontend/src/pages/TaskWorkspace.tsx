@@ -92,7 +92,7 @@ export function TaskWorkspace() {
   const taskPool = isSpecialTask ? specialTasks : curriculum;
   const subjectIndex = taskPool.findIndex(item => item.slug === subject.slug);
   const nextSubject = taskPool[subjectIndex + 1];
-  const trackTasks = taskPool.filter(item => item.track === subject.track);
+  const trackTasks = isSpecialTask ? specialTasks : taskPool.filter(item => item.track === subject.track);
   const expected = subject.slug === "printreversealphabet" ? "zyxwvutsrqponmlkjihgfedcba" : "";
   const [details, setDetails] = useState({ content: "", auditContent: "" });
   const extractedQuestions = details.auditContent.split("\n").map(line => line.replace(/^[-*#\d.()\s]+/, "").trim()).filter(line => line.endsWith("?") && line.length > 18).slice(0, 3);

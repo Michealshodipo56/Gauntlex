@@ -52,8 +52,9 @@ function trackRank(track: string) {
 }
 
 const SHELL_TASK_PRIORITY = [
-  "cl", "cl-camp1", "cl-camp2", "cl-camp3", "cl-camp5", "cl-camp6", "cl-camp7", "cl-camp8", "cl-camp4",
-  "explain", "to-git-or-not-to-git", "who-are-you", "now-get-to-work",
+  "cl", "cl-camp1", "cl-camp2", "cl-camp3", "cl-camp4", "cl-camp5", "cl-camp6", "cl-camp7", "cl-camp8",
+  "explain", "who-are-you", "to-git-or-not-to-git", "now-get-to-work",
+  "0-shell", "0-shell--job-control", "0-shell--scripting",
 ];
 
 const GO_FOUNDATION_TASKS = new Set([
@@ -142,7 +143,13 @@ function buildCurriculum(): CurriculumSubject[] {
 }
 
 const sortedManifest = buildCurriculum();
-const isShellTask = (subject: CurriculumSubject) => SHELL_TASK_PRIORITY.includes(subject.slug) || subject.language === "shell" || subject.track === "Shell & CLI";
+const isShellTask = (subject: CurriculumSubject) =>
+  subject.track === "Shell & CLI" ||
+  SHELL_TASK_PRIORITY.includes(subject.slug) ||
+  subject.slug === "0-shell" ||
+  subject.slug.startsWith("0-shell--") ||
+  subject.slug === "cl" ||
+  subject.slug.startsWith("cl-camp");
 
 /** Optional command-line exercises live outside the sequential learning path. */
 export const specialTasks = sortedManifest.filter(isShellTask).sort((a, b) => {

@@ -35,6 +35,7 @@ function taskDescription(markdown: string) {
 function classify(file: string, content: string) {
   const normalized = file.replaceAll(path.sep, "/")
   const lower = `${normalized}\n${content}`.toLowerCase()
+  if (/\/(0-shell|cl|cl-camp\d+|explain|to-git-or-not-to-git|who-are-you|now-get-to-work)(\/|$)/.test(normalized)) return ["Shell & CLI", "shell"]
   if (normalized.includes("/blockchain/")) return ["Blockchain", lower.includes("package main") ? "go" : lower.includes("javascript") || lower.includes("node.js") ? "javascript" : "solidity"]
   if (normalized.includes("/cybersecurity/")) return ["Cybersecurity", "python"]
   if (normalized.includes("/devops/") || normalized.includes("/sys/")) return ["AdminSys & DevOps", "shell"]
