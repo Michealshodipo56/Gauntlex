@@ -187,6 +187,25 @@ export function getCurriculumStages(track: string): CurriculumStage[] {
     })).filter(stage => stage.tasks.length > 0);
   }
 
+  if (track === "JavaScript Piscine") {
+    const definitions = [
+      { title: "JavaScript Foundations", description: "Values, variables, primitives, operators, and first functions." },
+      { title: "Control Flow & Data", description: "Conditions, loops, strings, numbers, dates, and regular expressions." },
+      { title: "Arrays & Collections", description: "Arrays, iteration, filtering, mapping, reducing, and collection utilities." },
+      { title: "Objects & Transformations", description: "Objects, nested data, copying, mutation, and data transformations." },
+      { title: "Functional JavaScript", description: "Higher-order functions, closures, currying, composition, and reusable logic." },
+      { title: "Async & Advanced", description: "Promises, asynchronous flow, recursion, security, and advanced exercises." },
+      { title: "JavaScript Algorithms", description: "Late-stage algorithm challenges and the supplementary js-prefixed task set." },
+    ];
+    const stageSize = Math.ceil(tasks.length / definitions.length);
+    return definitions.map((definition, index) => ({
+      id: index + 1,
+      title: definition.title,
+      description: definition.description,
+      tasks: tasks.slice(index * stageSize, (index + 1) * stageSize),
+    })).filter(stage => stage.tasks.length > 0);
+  }
+
   const stageSize = 24;
   return Array.from({ length: Math.ceil(tasks.length / stageSize) }, (_, index) => ({
     id: index + 1,
