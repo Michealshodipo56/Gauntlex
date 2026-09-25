@@ -118,6 +118,9 @@ func (s *Store) SaveUserPreferences(ctx context.Context, userID string, p Prefer
 }
 
 func (s *Store) Notes(ctx context.Context, userID string) ([]Note, error) {
+	if err := s.EnsureProfile(ctx, userID); err != nil {
+		return nil, err
+	}
 	rows, err := s.pool.Query(ctx, `SELECT id,COALESCE(task_slug,''),title,content,folder,starred,created_at,updated_at FROM notes WHERE user_id=$1 ORDER BY updated_at DESC`, userID)
 	if err != nil {
 		return nil, err
@@ -161,6 +164,9 @@ func (s *Store) DeleteNote(ctx context.Context, userID, noteID string) error {
 }
 
 func (s *Store) Notifications(ctx context.Context, userID string, limit, offset int) ([]Notification, int, error) {
+	if err := s.EnsureProfile(ctx, userID); err != nil {
+		return nil, 0, err
+	}
 	if limit < 1 || limit > 100 {
 		limit = 30
 	}
