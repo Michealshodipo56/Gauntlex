@@ -69,12 +69,9 @@ func (d *DockerRunner) Run(ctx context.Context, req SubmitRequest) (*Result, err
 		"-w", "/workspace/submission",
 		cfg.image,
 	}
-	command := cfg.testCmd
-	if req.Mode == "run" {
-		command = cfg.runCmd
-	}
-	if len(command) == 0 {
-		return nil, fmt.Errorf("no %s command configured for language %q", req.Mode, req.Language)
+	command, err := commandFor(cfg, req)
+	if err != nil {
+		return nil, err
 	}
 	args = append(args, command...)
 
@@ -82,6 +79,9 @@ func (d *DockerRunner) Run(ctx context.Context, req SubmitRequest) (*Result, err
 	stdout, stderr := &limitedBuffer{limit: MaxOutputBytes}, &limitedBuffer{limit: MaxOutputBytes}
 	cmd.Stdout = stdout
 	cmd.Stderr = stderr
+	if req.Stdin != "" {
+		cmd.Stdin = strings.NewReader(req.Stdin)
+	}
 
 	runErr := cmd.Run()
 
