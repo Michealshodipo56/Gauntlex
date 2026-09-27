@@ -1,6 +1,9 @@
 package sandbox
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 // imageConfig describes how to invoke the sandbox image for a language.
 // Images are built from sandbox/images/<language>/Dockerfile at the repo
@@ -42,4 +45,54 @@ func configFor(lang Language) (imageConfig, error) {
 		return imageConfig{}, fmt.Errorf("no sandbox image configured for language %q", lang)
 	}
 	return cfg, nil
+}
+
+func commandFor(cfg imageConfig, req SubmitRequest) ([]string, error) {
+	command := append([]string{}, cfg.testCmd...)
+	if req.Mode == "run" {
+		command = append([]string{}, cfg.runCmd...)
+		if req.RunFile != "" {
+			command = runCommandForFile(req.Language, req.RunFile)
+		}
+	}
+	if len(command) == 0 {
+		return nil, fmt.Errorf("no %s command configured for language %q", req.Mode, req.Language)
+	}
+	if len(req.Args) == 0 {
+		return command, nil
+	}
+	if len(command) >= 3 && command[0] == "sh" && command[1] == "-lc" {
+		quoted := make([]string, 0, len(req.Args))
+		for _, arg := range req.Args {
+			quoted = append(quoted, "'"+strings.ReplaceAll(arg, "'", `'"'"'`)+"'")
+		}
+		command[2] = command[2] + " " + strings.Join(quoted, " ")
+		return command, nil
+	}
+	return append(command, req.Args...), nil
+}
+
+func runCommandForFile(lang Language, file string) []string {
+	switch lang {
+	case LanguageGo:
+		return []string{"sh", "-lc", "go run " + file}
+	case LanguageJavaScript:
+		return []string{"node", file}
+	case LanguageTypeScript:
+		return []string{"tsx", file}
+	case LanguagePython:
+		return []string{"python3", file}
+	case LanguageShell:
+		return []string{"sh", file}
+	case LanguageRuby:
+		return []string{"ruby", file}
+	case LanguagePHP:
+		return []string{"php", file}
+	case LanguageLua:
+		return []string{"lua5.4", file}
+	case LanguagePerl:
+		return []string{"perl", file}
+	default:
+		return []string{"sh", "-lc", "./" + file}
+	}
 }
