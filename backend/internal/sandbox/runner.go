@@ -43,7 +43,10 @@ type SubmitRequest struct {
 	Mode     string   `json:"mode"` // "run" for playground execution, "test" for formal evaluation
 	// Files maps a relative path within the submission to its contents,
 	// e.g. {"main.go": "package main\n..."}.
-	Files map[string]string `json:"files"`
+	Files   map[string]string `json:"files"`
+	Stdin   string            `json:"stdin,omitempty"`
+	Args    []string          `json:"args,omitempty"`
+	RunFile string            `json:"runFile,omitempty"`
 }
 
 type Result struct {
