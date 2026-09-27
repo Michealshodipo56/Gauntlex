@@ -47,17 +47,17 @@ type Phase struct {
 }
 
 type Subject struct {
-	ID                  string
-	PhaseID             string
-	Slug                string
-	Title               string
-	OrderIndex          int
-	ReadmePath          string
-	AuditPath           string
-	HasAutomatedTests   bool
-	Optional            bool
-	Confidence          Confidence
-	PrerequisiteSubjIDs []string
+	ID                  string     `json:"id"`
+	PhaseID             string     `json:"phaseId"`
+	Slug                string     `json:"slug"`
+	Title               string     `json:"title"`
+	OrderIndex          int        `json:"orderIndex"`
+	ReadmePath          string     `json:"readmePath"`
+	AuditPath           string     `json:"auditPath"`
+	HasAutomatedTests   bool       `json:"hasAutomatedTests"`
+	Optional            bool       `json:"optional"`
+	Confidence          Confidence `json:"confidence"`
+	PrerequisiteSubjIDs []string   `json:"prerequisiteIds,omitempty"`
 }
 
 type UserProgress struct {
