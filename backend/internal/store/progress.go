@@ -12,13 +12,15 @@ import (
 var ErrNoCurrentSubject = errors.New("user has no unlocked subject (progress not initialized)")
 
 type ProgressSnapshot struct {
-	Completed     []string          `json:"completed"`
-	Submitted     []string          `json:"submitted"`
-	AuditPassed   []string          `json:"auditPassed"`
-	Attempts      map[string]int    `json:"attempts"`
-	CompletedAt   map[string]string `json:"completedAt"`
-	CodingSeconds int               `json:"codingSeconds"`
-	UpdatedAt     time.Time         `json:"updatedAt"`
+	Completed      []string          `json:"completed"`
+	Submitted      []string          `json:"submitted"`
+	AuditPassed    []string          `json:"auditPassed"`
+	Attempts       map[string]int    `json:"attempts"`
+	CompletedAt    map[string]string `json:"completedAt"`
+	PendingAudits  map[string]string `json:"pendingAudits"`
+	CurrentSlug    string            `json:"currentSlug"`
+	CodingSeconds  int               `json:"codingSeconds"`
+	UpdatedAt      time.Time         `json:"updatedAt"`
 }
 
 func (s *Store) ProgressForUser(ctx context.Context, userID string) (*ProgressSnapshot, error) {
