@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -29,12 +30,27 @@ func New(st *store.Store, aiClient ai.Client, runner sandbox.Runner, frontendOri
 		runner: runner,
 	}
 
+	origins := []string{
+		"http://localhost:*",
+		"http://127.0.0.1:*",
+		"https://*.vercel.app",
+		"https://gauntlex.vercel.app",
+	}
+	if frontendOrigin != "" {
+		for _, o := range strings.Split(frontendOrigin, ",") {
+			o = strings.TrimSpace(o)
+			if o != "" {
+				origins = append(origins, o)
+			}
+		}
+	}
+
 	s.router.Use(middleware.Logger)
 	s.router.Use(middleware.Recoverer)
 	s.router.Use(cors.Handler(cors.Options{
-		AllowedOrigins:   []string{frontendOrigin},
+		AllowedOrigins:   origins,
 		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
-		AllowedHeaders:   []string{"Authorization", "Content-Type"},
+		AllowedHeaders:   []string{"Authorization", "Content-Type", "Accept"},
 		AllowCredentials: true,
 	}))
 

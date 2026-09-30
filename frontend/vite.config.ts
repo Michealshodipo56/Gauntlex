@@ -9,6 +9,7 @@ const root = path.dirname(fileURLToPath(import.meta.url))
 const subjectsRoot = path.resolve(root, "../01/subjects")
 
 function walk(directory: string): string[] {
+  if (!fs.existsSync(directory)) return []
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
     const target = path.join(directory, entry.name)
     return entry.isDirectory() ? walk(target) : [target]
@@ -63,6 +64,9 @@ function curriculumManifest(): Plugin {
     resolveId(id) { return id === virtualId ? resolvedId : undefined },
     load(id) {
       if (id !== resolvedId) return undefined
+      if (!fs.existsSync(subjectsRoot)) {
+        return `export default []`
+      }
       const files = walk(subjectsRoot)
       const tests = files.filter(file => /(?:_test\.(?:js|sh)|\.json)$/.test(file)).map(file => path.basename(file))
       const subjects = files.filter(file => file.endsWith("README.md") && !file.includes(`${path.sep}audit${path.sep}`)).map(file => {

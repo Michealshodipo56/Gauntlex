@@ -26,7 +26,7 @@ export function CategoryPills() {
         className="relative border border-[#E5E5EA] bg-white shadow-[0_10px_28px_-14px_rgba(17,18,27,0.22)]"
         style={{ borderRadius: "9999px" }}
       >
-        <div className="flex h-[48px] w-full items-center gap-4 overflow-x-auto overscroll-x-contain px-1.5 pr-4 [-ms-overflow-style:none] [scrollbar-width:none] sm:h-[58px] sm:gap-5 sm:px-2 sm:pr-5 lg:justify-between lg:gap-4 [&::-webkit-scrollbar]:hidden">
+        <div className="flex h-[48px] w-full items-center justify-between gap-3 overflow-x-auto overscroll-x-contain px-1.5 pr-5 [-ms-overflow-style:none] [scrollbar-width:none] sm:h-[58px] sm:gap-4 sm:px-2 sm:pr-6 md:justify-between [&::-webkit-scrollbar]:hidden">
           <span
             className="flex h-[34px] shrink-0 items-center gap-2 bg-[#BDFB47] pr-3.5 pl-1 text-[13px] font-bold leading-none text-[#11121B] sm:h-[42px] sm:gap-2.5 sm:pr-5 sm:pl-1.5 sm:text-[15px]"
             style={{ borderRadius: "9999px" }}
