@@ -30,27 +30,83 @@ const INITIAL_FILES: FileTab[] = [
 
 const LANGUAGE_OPTIONS = PROGRAMMING_LANGUAGES.map(option => ({ name: option.label, ext: option.extension, lang: option.value }));
 
+const PLAYGROUND_WORKSPACE_KEY = "gauntlex.playground.workspace.v1";
+
+interface SavedPlaygroundWorkspace {
+  files: FileTab[];
+  activeFileId: string;
+  isDarkTheme: boolean;
+  output: string[];
+  isError: boolean;
+  executionTime: number;
+}
+
+function loadPlaygroundWorkspace(): SavedPlaygroundWorkspace {
+  const fallback: SavedPlaygroundWorkspace = {
+    files: INITIAL_FILES,
+    activeFileId: INITIAL_FILES[0].id,
+    isDarkTheme: true,
+    output: ["Hello, Gauntlex! 👋"],
+    isError: false,
+    executionTime: 245,
+  };
+
+  try {
+    const rawWorkspace = window.localStorage.getItem(PLAYGROUND_WORKSPACE_KEY);
+    if (!rawWorkspace) return fallback;
+
+    const saved = JSON.parse(rawWorkspace) as Partial<SavedPlaygroundWorkspace>;
+    const files = Array.isArray(saved.files)
+      ? saved.files.filter(
+          (file): file is FileTab =>
+            Boolean(file) &&
+            typeof file.id === "string" &&
+            typeof file.name === "string" &&
+            typeof file.language === "string" &&
+            typeof file.code === "string",
+        )
+      : [];
+
+    if (files.length === 0) return fallback;
+
+    return {
+      files,
+      activeFileId: files.some((file) => file.id === saved.activeFileId)
+        ? saved.activeFileId as string
+        : files[0].id,
+      isDarkTheme: typeof saved.isDarkTheme === "boolean" ? saved.isDarkTheme : true,
+      output: Array.isArray(saved.output) && saved.output.every((line) => typeof line === "string")
+        ? saved.output
+        : [],
+      isError: typeof saved.isError === "boolean" ? saved.isError : false,
+      executionTime: typeof saved.executionTime === "number" ? saved.executionTime : 0,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
 export function PlaygroundPage() {
   const { isSignedIn } = useUser();
   const api = useApi();
   const [searchParams] = useSearchParams();
   const isLoggedIn = Boolean(isSignedIn);
 
-  const [files, setFiles] = useState<FileTab[]>(INITIAL_FILES);
-  const [activeFileId, setActiveFileId] = useState<string>("1");
-  const [isDarkTheme, setIsDarkTheme] = useState(true);
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [initialWorkspace] = useState(loadPlaygroundWorkspace);
+
+  const [files, setFiles] = useState<FileTab[]>(initialWorkspace.files);
+  const [activeFileId, setActiveFileId] = useState<string>(initialWorkspace.activeFileId);
+  const [isDarkTheme, setIsDarkTheme] = useState(initialWorkspace.isDarkTheme);
+  const [isTerminalExpanded, setIsTerminalExpanded] = useState(false);
   const [langDropdownOpen, setLangDropdownOpen] = useState(false);
   const [langMenuPosition, setLangMenuPosition] = useState<{ top: number; left: number } | null>(null);
   const langButtonRef = useRef<HTMLButtonElement>(null);
   const langMenuRef = useRef<HTMLDivElement>(null);
 
   // Execution & Terminal State
-  const [output, setOutput] = useState<string[]>([
-    "Hello, Gauntlex! 👋",
-  ]);
-  const [isError, setIsError] = useState(false);
-  const [executionTime, setExecutionTime] = useState(245);
+  const [output, setOutput] = useState<string[]>(initialWorkspace.output);
+  const [isError, setIsError] = useState(initialWorkspace.isError);
+  const [executionTime, setExecutionTime] = useState(initialWorkspace.executionTime);
   const [isRunning, setIsRunning] = useState(false);
 
   // Modals
@@ -59,6 +115,32 @@ export function PlaygroundPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const activeFile = files.find((f) => f.id === activeFileId) || files[0];
+
+  useEffect(() => {
+    const saveWorkspace = () => {
+      const workspace: SavedPlaygroundWorkspace = {
+        files,
+        activeFileId: activeFile?.id || files[0]?.id || "1",
+        isDarkTheme,
+        output,
+        isError,
+        executionTime,
+      };
+      try {
+        window.localStorage.setItem(PLAYGROUND_WORKSPACE_KEY, JSON.stringify(workspace));
+      } catch {
+        // Keep the editor usable if browser storage is disabled or full.
+      }
+    };
+
+    const saveTimer = window.setTimeout(saveWorkspace, 250);
+    window.addEventListener("pagehide", saveWorkspace);
+
+    return () => {
+      window.clearTimeout(saveTimer);
+      window.removeEventListener("pagehide", saveWorkspace);
+    };
+  }, [activeFile?.id, activeFileId, executionTime, files, isDarkTheme, isError, output]);
 
   const positionLanguageMenu = useCallback(() => {
     const rect = langButtonRef.current?.getBoundingClientRect();
@@ -255,13 +337,7 @@ export function PlaygroundPage() {
             {/* Main Workspace Layout (Editor + Terminal on Left, AI & Share Widgets on Right) */}
             <div className="relative z-0 grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
               {/* Left Column (8 cols): Editor & Terminal */}
-              <div
-                className={`space-y-0 transition-all ${
-                  isFullscreen
-                    ? "fixed inset-0 z-50 p-4 bg-bg flex flex-col justify-between overflow-hidden"
-                    : "lg:col-span-8 shadow-2xl rounded-2xl overflow-hidden"
-                }`}
-              >
+              <div className="space-y-0 overflow-hidden rounded-2xl shadow-2xl lg:col-span-8">
                 {/* Code Editor */}
                 <CodeEditor
                   files={files}
@@ -273,8 +349,8 @@ export function PlaygroundPage() {
                   onCodeChange={handleCodeChange}
                   isDarkTheme={isDarkTheme}
                   onToggleTheme={() => setIsDarkTheme((v) => !v)}
-                  isFullscreen={isFullscreen}
-                  onToggleFullscreen={() => setIsFullscreen((v) => !v)}
+                  isFullscreen={isTerminalExpanded}
+                  onToggleFullscreen={() => setIsTerminalExpanded((expanded) => !expanded)}
                   onRunCode={handleRunCode}
                   isRunning={isRunning}
                 />
@@ -287,6 +363,8 @@ export function PlaygroundPage() {
                   language={activeFile.language}
                   onClearOutput={() => setOutput([])}
                   isDarkTheme={isDarkTheme}
+                  isExpanded={isTerminalExpanded}
+                  onToggleExpanded={() => setIsTerminalExpanded((expanded) => !expanded)}
                 />
               </div>
 

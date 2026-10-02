@@ -115,9 +115,7 @@ export function CodeEditor({
 
   return (
     <div
-      className={`relative w-full overflow-hidden rounded-t-2xl border transition-colors flex flex-col ${
-        isFullscreen ? "flex-1 min-h-0" : ""
-      } ${
+      className={`relative flex w-full flex-col overflow-hidden rounded-t-2xl border transition-colors ${
         isDarkTheme
           ? "border-white/10 bg-[#11121B] text-slate-100"
           : "border-slate-300 bg-white text-slate-900"
@@ -234,7 +232,7 @@ export function CodeEditor({
             className={`rounded-lg p-1.5 transition-colors ${
               isDarkTheme ? "hover:bg-white/10 hover:text-white" : "hover:bg-slate-200 hover:text-slate-900"
             }`}
-            title={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+            title={isFullscreen ? "Collapse terminal" : "Expand terminal"}
           >
             {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
           </button>
@@ -242,7 +240,7 @@ export function CodeEditor({
       </div>
 
       {/* Editor Body Area */}
-      <div className={isFullscreen ? "min-h-[300px] flex-1" : "h-[430px]"}>
+      <div className="h-[430px]">
         <Editor
           path={activeFile?.name}
           language={activeFile?.language === "shell" ? "shell" : activeFile?.language}
