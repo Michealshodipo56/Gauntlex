@@ -12,6 +12,7 @@ import { useApi } from "../lib/useApi";
 import Editor from "@monaco-editor/react";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
 import { SelectMenu } from "../components/platform/SelectMenu";
+import { CurriculumBrief } from "../components/platform/CurriculumBrief";
 import { CURRICULUM_LANGUAGES, languageOption, type ProgrammingLanguage } from "../lib/programmingLanguages";
 
 const C_STARTER = `#include <unistd.h>
@@ -270,8 +271,12 @@ export function TaskWorkspace() {
     setGuideInput("");
     setGuideSending(true);
     try {
-      const response = await api<{message: string}>("/api/guide", { method: "POST", body: JSON.stringify({ message: question, subjectSlug: subject.slug }) });
-      setGuideMessages(items => [...items, `Guide: ${response.message}`]);
+      const workspace = files.map(file => `File: ${file.name}\n${file.content}`).join("\n\n").slice(-18000);
+      const context = `${question}\n\nHere is my current workspace:\n${workspace}${programOutput.length ? `\n\nLatest output:\n${programOutput.slice(-8).join("\n")}` : ""}`;
+      const response = await api<{message: string}>("/api/guide", { method: "POST", body: JSON.stringify({ message: context, subjectSlug: subject.slug }) });
+      const reply = typeof response.message === "string" ? response.message.trim() : "";
+      if (!reply) throw new Error("The AI Guide returned an empty response. Please retry.");
+      setGuideMessages(items => [...items, `Guide: ${reply}`]);
     } catch (error) {
       setGuideMessages(items => [...items, `Guide error: ${error instanceof Error ? error.message : "The AI Guide is unavailable. Please retry."}`]);
     } finally { setGuideSending(false); }
@@ -340,7 +345,7 @@ export function TaskWorkspace() {
 
         <div className="mt-6 flex border-b border-white/10">{["Description", "Examples", "Requirements", "Tips"].map(tab => <button key={tab} onClick={() => setActiveInfo(tab)} className={`px-6 py-3 text-sm ${activeInfo === tab ? "border-b-2 border-violet-400 bg-violet-500/10 text-white" : "text-slate-400"}`}>{tab}</button>)}</div>
         <section className="min-h-44 px-1 py-5 text-sm leading-6 text-slate-300">
-          {activeInfo === "Description" && <><h2 className="text-base font-bold text-white">{subject.title}</h2><pre className="mt-3 max-h-72 overflow-y-auto whitespace-pre-wrap font-sans text-sm leading-6 text-slate-300">{details.content || subject.description}</pre>{expected && <><h3 className="mt-4 font-bold text-white">Expected output</h3><div className="mt-2 flex items-center justify-between rounded-lg border border-white/15 bg-black/20 px-4 py-3 font-mono"><span>{expected}</span><button onClick={() => navigator.clipboard.writeText(expected)} className="flex items-center gap-2 rounded-md border border-white/10 px-3 py-1 text-xs"><Clipboard size={13}/>Copy</button></div></>}</>}
+          {activeInfo === "Description" && <><h2 className="text-base font-bold text-white">{subject.title}</h2><CurriculumBrief markdown={details.content} taskTitle={subject.title} fallback={subject.description}/>{expected && <><h3 className="mt-4 font-bold text-white">Expected output</h3><div className="mt-2 flex items-center justify-between rounded-lg border border-white/15 bg-black/20 px-4 py-3 font-mono"><span>{expected}</span><button onClick={() => navigator.clipboard.writeText(expected)} className="flex items-center gap-2 rounded-md border border-white/10 px-3 py-1 text-xs"><Clipboard size={13}/>Copy</button></div></>}</>}
           {activeInfo === "Examples" && <><h2 className="font-bold text-white">Project information</h2><p className="mt-3">Language: {subject.language}</p><p>Track: {subject.track}</p><p>Automated tests: {subject.hasAutomatedTests ? "Available" : "AI and audit evaluation"}</p></>}
           {activeInfo === "Requirements" && <p>Complete the subject brief, pass the server-owned formal tests, and demonstrate your understanding during the private AI audit.</p>}
           {activeInfo === "Tips" && <p><Lightbulb className="mr-2 inline text-yellow" size={17}/>Break the problem into smaller pieces, test each piece independently, and ask the AI Guide for a Socratic hint when you are stuck.</p>}

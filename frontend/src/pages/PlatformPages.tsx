@@ -23,7 +23,7 @@ export function GuidePage() {
     const question = draft.trim();
     if (!question || sending) return;
     setDraft(""); setSending(true); setMessages(m => [...m, `You: ${question}`]);
-    try { if(!progress.current)throw new Error("No unlocked task is available for Guide context.");const response = await api<{ message: string }>("/api/guide", { method: "POST", body: JSON.stringify({ message: question,subjectSlug:progress.current }) }); setMessages(m => [...m, response.message]); }
+    try { if(!progress.current)throw new Error("No unlocked task is available for Guide context.");const response = await api<{ message: string }>("/api/guide", { method: "POST", body: JSON.stringify({ message: question,subjectSlug:progress.current }) }); const reply=typeof response.message==="string"?response.message.trim():"";if(!reply)throw new Error("The AI Guide returned an empty response. Please retry.");setMessages(m => [...m, reply]); }
     catch(error) { setMessages(m => [...m, `Guide error: ${error instanceof Error?error.message:"The AI Guide is unavailable. Please retry."}`]); }
     finally { setSending(false); }
   };

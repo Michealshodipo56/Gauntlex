@@ -3,6 +3,7 @@ package httpserver
 import (
 	"context"
 	"encoding/json"
+	"log"
 	"net/http"
 	"strings"
 
@@ -164,8 +165,18 @@ func (s *Server) handleGuide(w http.ResponseWriter, r *http.Request) {
 	var input guideRequest
 	decoder := json.NewDecoder(r.Body)
 	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&input); err != nil || input.Message == "" || input.SubjectSlug == "" {
+	if err := decoder.Decode(&input); err != nil {
 		http.Error(w, "message is required", http.StatusBadRequest)
+		return
+	}
+	input.Message = strings.TrimSpace(input.Message)
+	input.SubjectSlug = strings.TrimSpace(input.SubjectSlug)
+	if input.Message == "" || input.SubjectSlug == "" {
+		http.Error(w, "message is required", http.StatusBadRequest)
+		return
+	}
+	if len(input.Message) > 32000 {
+		http.Error(w, "message is too large", http.StatusRequestEntityTooLarge)
 		return
 	}
 	subject, err := s.store.SubjectBySlug(r.Context(), input.SubjectSlug)
@@ -199,10 +210,20 @@ func (s *Server) handleGuide(w http.ResponseWriter, r *http.Request) {
 		MaxTokens: 400, Temperature: 0.4,
 	})
 	if err != nil {
+		log.Printf("AI guide completion failed for subject %q: %v", input.SubjectSlug, err)
 		http.Error(w, "AI guide is temporarily unavailable", http.StatusBadGateway)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"message": response.Content})
+	message := ""
+	if response != nil {
+		message = strings.TrimSpace(response.Content)
+	}
+	if message == "" {
+		log.Printf("AI guide returned an empty completion for subject %q", input.SubjectSlug)
+		http.Error(w, "AI guide returned an empty response; please retry", http.StatusBadGateway)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"message": message})
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {

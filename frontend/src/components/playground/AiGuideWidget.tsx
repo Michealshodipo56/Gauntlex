@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Sparkles, MoreHorizontal, Send, HelpCircle, AlertCircle, Lightbulb, Lock } from "lucide-react";
 import { useApi } from "../../lib/useApi";
 import { useCurriculumProgress } from "../../lib/useCurriculumProgress";
@@ -21,6 +21,7 @@ export function AiGuideWidget({
   const [messages, setMessages] = useState<Array<{ role: "user" | "ai"; text: string }>>([]);
   const [inputQuery, setInputQuery] = useState("");
   const [loading, setLoading] = useState(false);
+  const requestInFlight = useRef(false);
 
   const QUICK_PROMPTS = [
     { label: "Explain this code", icon: HelpCircle },
@@ -29,6 +30,7 @@ export function AiGuideWidget({
   ];
 
   const handlePromptClick = (promptText: string) => {
+    if (loading) return;
     if (!isLoggedIn) {
       onAuthRequired();
       return;
@@ -39,7 +41,7 @@ export function AiGuideWidget({
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputQuery.trim()) return;
+    if (!inputQuery.trim() || loading) return;
 
     if (!isLoggedIn) {
       onAuthRequired();
@@ -51,15 +53,23 @@ export function AiGuideWidget({
   };
 
   const sendAiQuery = async (query: string) => {
+    if (requestInFlight.current) return;
+    requestInFlight.current = true;
     setMessages((prev) => [...prev, { role: "user", text: query }]);
     setLoading(true);
     try{
       if(!progress.current)throw new Error("Open an unlocked curriculum task before asking the Guide.");
-      const context=[query,currentCode?"I am experimenting in the Playground.":"",terminalOutput.length?`My latest terminal result was: ${terminalOutput.slice(-3).join(" | ")}`:""].filter(Boolean).join("\n");
+      const context=[
+        query,
+        currentCode ? `Here is my current code:\n\n${currentCode.slice(-12000)}` : "I am experimenting in the Playground.",
+        terminalOutput.length ? `My latest terminal result was:\n${terminalOutput.slice(-8).join("\n")}` : "",
+      ].filter(Boolean).join("\n\n");
       const response=await api<{message:string}>("/api/guide",{method:"POST",body:JSON.stringify({message:context,subjectSlug:progress.current})});
-      setMessages(prev=>[...prev,{role:"ai",text:response.message}]);
+      const reply = typeof response.message === "string" ? response.message.trim() : "";
+      if (!reply) throw new Error("The AI Guide returned an empty response. Please retry.");
+      setMessages(prev=>[...prev,{role:"ai",text:reply}]);
     }catch(error){setMessages(prev=>[...prev,{role:"ai",text:`Guide error: ${error instanceof Error?error.message:"The AI Guide is unavailable. Please retry."}`}]);}
-    finally{setLoading(false);}
+    finally{requestInFlight.current=false;setLoading(false);}
   };
 
   return (
@@ -123,8 +133,9 @@ export function AiGuideWidget({
             <button
               key={p.label}
               type="button"
+              disabled={loading}
               onClick={() => handlePromptClick(p.label)}
-              className="w-full flex items-center gap-2.5 rounded-xl border border-slate-200/90 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:border-[#6A30FF] hover:bg-slate-50 hover:text-[#6A30FF] transition-all text-left shadow-2xs"
+              className="w-full flex items-center gap-2.5 rounded-xl border border-slate-200/90 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:border-[#6A30FF] hover:bg-slate-50 hover:text-[#6A30FF] transition-all text-left shadow-2xs disabled:cursor-wait disabled:opacity-50"
             >
               <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-100 text-slate-500 group-hover:text-[#6A30FF]">
                 <Icon size={12} />
@@ -140,13 +151,15 @@ export function AiGuideWidget({
         <input
           type="text"
           value={inputQuery}
+          disabled={loading}
           onChange={(e) => setInputQuery(e.target.value)}
           placeholder="Ask a question..."
           className="w-full rounded-xl border border-slate-200 bg-bg px-4 py-2.5 text-xs text-slate-900 outline-none placeholder:text-slate-400 focus:border-[#6A30FF] focus:bg-surface transition-all pr-10"
         />
         <button
           type="submit"
-          className="absolute right-1.5 flex h-7 w-7 items-center justify-center rounded-lg bg-[#6A30FF] text-white hover:bg-[#6332F6] transition-colors shadow-xs"
+          disabled={loading || !inputQuery.trim()}
+          className="absolute right-1.5 flex h-7 w-7 items-center justify-center rounded-lg bg-[#6A30FF] text-white hover:bg-[#6332F6] transition-colors shadow-xs disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Send size={12} />
         </button>

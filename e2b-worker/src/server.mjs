@@ -31,6 +31,20 @@ function respond(response, status, payload) {
   response.end(JSON.stringify(payload));
 }
 
+function publicExecutionError(error) {
+  const message = String(error?.message || "").toLowerCase();
+  if (message.includes("template") && (message.includes("not found") || message.includes("does not exist") || message.includes("access"))) {
+    return "The E2B runtime template is unavailable. Build gauntlex-runtime in the same E2B team and verify E2B_TEMPLATE_ID.";
+  }
+  if (message.includes("api key") || message.includes("unauthorized") || message.includes("status 401") || message.includes("status code 401")) {
+    return "E2B rejected the worker API key. Replace E2B_API_KEY with an active key from the same E2B team as the runtime template.";
+  }
+  if (message.includes("quota") || message.includes("credit") || message.includes("rate limit") || message.includes("status 429")) {
+    return "The E2B account has reached its execution limit. Check its quota or billing and retry.";
+  }
+  return "The secure execution service could not complete this run.";
+}
+
 async function readJSON(request) {
   const chunks = [];
   let size = 0;
@@ -61,7 +75,7 @@ const server = createServer(async (request, response) => {
     return respond(response, 200, result);
   } catch (error) {
     const status = error?.status || (error?.message?.startsWith("unsupported") || error?.message?.includes("submission") || error?.message?.includes("source file") || error?.message?.startsWith("mode") || error?.message?.startsWith("files") || error?.message?.startsWith("no ") ? 400 : 502);
-    const message = status === 502 ? "The secure execution service could not complete this run." : error.message;
+    const message = status === 502 ? publicExecutionError(error) : error.message;
     console.error("execution failed", { name: error?.name, message: error?.message });
     return respond(response, status, { error: message });
   } finally {

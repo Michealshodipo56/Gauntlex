@@ -20,7 +20,15 @@ export async function apiFetch<T>(
   init: RequestInit = {},
 ): Promise<T> {
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), 15_000);
+  // Model providers can legitimately take longer than normal JSON endpoints,
+  // especially while the Render service is warming up.
+  const isLongRunningRequest = path === "/api/guide" || path === "/api/execute" || path === "/api/submissions";
+  const timeoutMs = isLongRunningRequest ? 60_000 : 15_000;
+  let timedOut = false;
+  const timeout = window.setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
   const abort = () => controller.abort();
   init.signal?.addEventListener("abort", abort, { once: true });
 
@@ -35,6 +43,11 @@ export async function apiFetch<T>(
         ...init.headers,
       },
     });
+  } catch (error) {
+    if (timedOut) {
+      throw new ApiError(408, "The request took too long. Please retry.");
+    }
+    throw error;
   } finally {
     window.clearTimeout(timeout);
     init.signal?.removeEventListener("abort", abort);

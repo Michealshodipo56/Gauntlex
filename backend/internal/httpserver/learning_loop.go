@@ -106,7 +106,7 @@ func (s *Server) handleSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	submission.Status = store.SubmissionTesting
-	ctx, cancel := context.WithTimeout(r.Context(), 12*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), 45*time.Second)
 	defer cancel()
 	result, runErr := s.runner.Run(ctx, formal)
 	if runErr != nil {

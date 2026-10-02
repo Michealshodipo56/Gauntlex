@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
+	"time"
 )
 
 const (
@@ -22,15 +24,17 @@ type openAIClient struct {
 }
 
 func NewOpenAIClient(apiKey string) Client {
-	return &openAIClient{apiKey: apiKey, apiURL: openAIAPIURL, model: "gpt-4o", httpClient: http.DefaultClient}
+	return &openAIClient{apiKey: apiKey, apiURL: openAIAPIURL, model: "gpt-4o", httpClient: providerHTTPClient()}
 }
 
 func NewEvoMapClient(apiKey, model string) Client {
 	if model == "" {
 		model = "evomap-deepseek-v4-flash"
 	}
-	return &openAIClient{apiKey: apiKey, apiURL: evoMapAPIURL, model: model, httpClient: http.DefaultClient}
+	return &openAIClient{apiKey: apiKey, apiURL: evoMapAPIURL, model: model, httpClient: providerHTTPClient()}
 }
+
+func providerHTTPClient() *http.Client { return &http.Client{Timeout: 50 * time.Second} }
 
 type openAIMessage struct {
 	Role    string `json:"role"`
@@ -82,7 +86,7 @@ func (c *openAIClient) Complete(ctx context.Context, req CompleteRequest) (*Comp
 	}
 	defer resp.Body.Close()
 
-	respBody, err := io.ReadAll(resp.Body)
+	respBody, err := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
 	if err != nil {
 		return nil, fmt.Errorf("read openai response: %w", err)
 	}
@@ -100,6 +104,10 @@ func (c *openAIClient) Complete(ctx context.Context, req CompleteRequest) (*Comp
 	if len(parsed.Choices) == 0 {
 		return nil, fmt.Errorf("openai returned no choices")
 	}
+	content := strings.TrimSpace(parsed.Choices[0].Message.Content)
+	if content == "" {
+		return nil, fmt.Errorf("openai returned an empty message")
+	}
 
-	return &CompleteResponse{Content: parsed.Choices[0].Message.Content}, nil
+	return &CompleteResponse{Content: content}, nil
 }

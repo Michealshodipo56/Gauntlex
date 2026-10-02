@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -34,5 +35,18 @@ func TestRemoteRunnerContract(t *testing.T) {
 	}
 	if !result.Passed || result.Stdout != "done" {
 		t.Fatalf("unexpected result: %#v", result)
+	}
+}
+
+func TestRemoteRunnerReturnsSafeWorkerError(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusBadGateway)
+		_ = json.NewEncoder(w).Encode(map[string]string{"error": "The E2B runtime template is unavailable."})
+	}))
+	defer server.Close()
+
+	_, err := NewRemoteRunner(server.URL, "worker-secret").Run(context.Background(), SubmitRequest{Language: LanguageGo, Mode: "run", Files: map[string]string{"main.go": "package main"}})
+	if err == nil || !strings.Contains(err.Error(), "runtime template is unavailable") {
+		t.Fatalf("Run() error = %v", err)
 	}
 }

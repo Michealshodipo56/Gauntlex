@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -19,7 +20,7 @@ type RemoteRunner struct {
 }
 
 func NewRemoteRunner(url, token string) *RemoteRunner {
-	return &RemoteRunner{URL: strings.TrimRight(url, "/"), Token: token, Client: &http.Client{Timeout: 15 * time.Second}}
+	return &RemoteRunner{URL: strings.TrimRight(url, "/"), Token: token, Client: &http.Client{Timeout: 50 * time.Second}}
 }
 func (r *RemoteRunner) Run(ctx context.Context, input SubmitRequest) (*Result, error) {
 	body, err := json.Marshal(input)
@@ -40,6 +41,13 @@ func (r *RemoteRunner) Run(ctx context.Context, input SubmitRequest) (*Result, e
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(io.LimitReader(response.Body, 16<<10))
+		var payload struct {
+			Error string `json:"error"`
+		}
+		if json.Unmarshal(body, &payload) == nil && strings.TrimSpace(payload.Error) != "" {
+			return nil, fmt.Errorf("execution worker returned %s: %s", response.Status, strings.TrimSpace(payload.Error))
+		}
 		return nil, fmt.Errorf("execution worker returned %s", response.Status)
 	}
 	var result Result

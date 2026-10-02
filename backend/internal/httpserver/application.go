@@ -222,7 +222,7 @@ func (s *Server) handleExecute(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "source is too large", 400)
 		return
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), 45*time.Second)
 	defer cancel()
 	result, err := s.runner.Run(ctx, sandbox.SubmitRequest{Language: input.Language, Mode: "run", Files: input.Files})
 	if err != nil {
