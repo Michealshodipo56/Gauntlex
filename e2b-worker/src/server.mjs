@@ -61,7 +61,11 @@ async function readJSON(request) {
 }
 
 const server = createServer(async (request, response) => {
-  if (request.method === "GET" && request.url === "/health") {
+  if ((request.method === "GET" || request.method === "HEAD") && request.url === "/health") {
+    if (request.method === "HEAD") {
+      response.writeHead(200, { "cache-control": "no-store" });
+      return response.end();
+    }
     return respond(response, 200, { status: "ok", provider: "e2b" });
   }
   if (request.method !== "POST" || request.url !== "/execute") return respond(response, 404, { error: "not found" });
