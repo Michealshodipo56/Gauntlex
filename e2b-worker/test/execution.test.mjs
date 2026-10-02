@@ -35,7 +35,25 @@ test("runs in a network-disabled disposable sandbox", async () => {
   assert.equal(calls[0].createOptions.allowInternetAccess, false);
   assert.equal(calls[2].command, "go test ./...");
   assert.equal(calls[2].options.cwd, "/home/user/submission");
+  assert.equal(calls[2].options.envs.GO111MODULE, "off");
   assert.equal(killed, true);
+});
+
+test("runs standalone Go files without requiring go.mod", async () => {
+  let command;
+  const execute = createExecutor({
+    apiKey: "test-key",
+    sandboxFactory: async () => ({
+      files: { write: async () => {} },
+      commands: { run: async (value) => {
+        command = value;
+        return { exitCode: 0, stdout: "hello\n", stderr: "" };
+      } },
+      kill: async () => {},
+    }),
+  });
+  await execute({ language: "go", mode: "run", files: { "main.go": "package main" } });
+  assert.equal(command, "go run ./*.go");
 });
 
 test("always destroys the sandbox when execution fails", async () => {

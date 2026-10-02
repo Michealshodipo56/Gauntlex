@@ -8,7 +8,7 @@ export const limits = Object.freeze({
 });
 
 const commands = Object.freeze({
-  go: { run: "go run .", test: "go test ./..." },
+  go: { run: "go run ./*.go", test: "go test ./..." },
   javascript: { run: "node main.js", test: "npm test --silent" },
   typescript: { run: "tsx main.ts" },
   python: { run: "python3 main.py" },
@@ -74,6 +74,8 @@ export function createExecutor({
 
   return async function execute(input) {
     const { entries, command } = validateSubmission(input);
+    const isModuleBasedGo = input.language === "go" && entries.some(([name]) => name === "go.mod");
+    const executionCommand = isModuleBasedGo && input.mode === "run" ? "go run ." : command;
     const started = Date.now();
     let sandbox;
     try {
@@ -86,13 +88,14 @@ export function createExecutor({
       await sandbox.files.write(entries.map(([name, data]) => ({ path: `/home/user/submission/${name}`, data })));
 
       try {
-        const result = await sandbox.commands.run(command, {
+        const result = await sandbox.commands.run(executionCommand, {
           cwd: "/home/user/submission",
           timeoutMs: commandTimeoutMs,
           envs: {
             HOME: "/tmp",
             GOCACHE: "/tmp/go-cache",
             CARGO_TARGET_DIR: "/tmp/cargo-target",
+            ...(input.language === "go" && !isModuleBasedGo ? { GO111MODULE: "off" } : {}),
           },
         });
         return {
