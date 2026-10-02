@@ -12,6 +12,8 @@ services:
         value: production
       - key: FRONTEND_ORIGIN
         value: https://gauntlex.vercel.app
+      - key: CURRICULUM_ROOT
+        value: /curriculum
       - key: DATABASE_URL
         sync: false
       - key: CLERK_SECRET_KEY
@@ -28,5 +30,28 @@ services:
         sync: false
       - key: EXECUTION_SERVICE_URL
         sync: false
+      - key: EXECUTION_SERVICE_TOKEN
+        sync: false
+
+  - type: web
+    name: gauntlex-e2b-worker
+    runtime: docker
+    dockerfilePath: ./e2b-worker/Dockerfile
+    dockerContext: ./e2b-worker
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: 8090
+      - key: E2B_API_KEY
+        sync: false
+      - key: E2B_TEMPLATE_ID
+        value: gauntlex-runtime
+      - key: E2B_SANDBOX_TIMEOUT_MS
+        value: 30000
+      - key: E2B_COMMAND_TIMEOUT_MS
+        value: 10000
+      - key: MAX_CONCURRENT_EXECUTIONS
+        value: 10
       - key: EXECUTION_SERVICE_TOKEN
         sync: false

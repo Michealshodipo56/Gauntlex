@@ -7,7 +7,7 @@ import {
   Send, Settings, Sparkles, Trash2, X,
 } from "lucide-react";
 import { Logo } from "../components/landing/Logo";
-import { addCodingSeconds, curriculum, getSubject, loadSubjectDetails, markAttempt, markAuditPassed, readProgress, specialTasks, subjectStatus } from "../lib/curriculum";
+import { curriculum, getSubject, loadSubjectDetails, specialTasks, subjectStatus } from "../lib/curriculum";
 import { useApi } from "../lib/useApi";
 import Editor from "@monaco-editor/react";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
@@ -24,6 +24,9 @@ int main(void)
 }`;
 
 interface WorkspaceFile { id: string; name: string; content: string; }
+interface AuditQuestion { id: string; prompt: string; }
+interface AuditSession { id: string; submissionId: string; status: "pending"|"in_progress"|"failed"|"passed"; questions: AuditQuestion[]; answers?: Array<{questionId:string;passed:boolean;feedback:string}>; feedback?: string; passed?: boolean; }
+interface SubmissionResult { submission: { id:string; subjectSlug:string; attemptNumber:number; status:string; learnerFeedback:string }; audit?: AuditSession; }
 
 const LANGUAGE_OPTIONS = CURRICULUM_LANGUAGES.map(({ value, label, extension }) => ({ value, label, extension }));
 
@@ -94,13 +97,7 @@ export function TaskWorkspace() {
   const nextSubject = taskPool[subjectIndex + 1];
   const trackTasks = isSpecialTask ? specialTasks : taskPool.filter(item => item.track === subject.track);
   const expected = subject.slug === "printreversealphabet" ? "zyxwvutsrqponmlkjihgfedcba" : "";
-  const [details, setDetails] = useState({ content: "", auditContent: "" });
-  const extractedQuestions = details.auditContent.split("\n").map(line => line.replace(/^[-*#\d.()\s]+/, "").trim()).filter(line => line.endsWith("?") && line.length > 18).slice(0, 3);
-  const auditQuestions = extractedQuestions.length === 3 ? extractedQuestions : [
-    "Explain the main idea behind your solution and why you chose this approach?",
-    "What input or edge case could cause your solution to fail, and how did you handle it?",
-    "How did you verify the result and what would you improve with more time?",
-  ];
+  const [details, setDetails] = useState({ content: "" });
   const [mobileNav, setMobileNav] = useState(false);
   const [activeInfo, setActiveInfo] = useState("Description");
   const [rightTab, setRightTab] = useState<"guide" | "notes">("guide");
@@ -124,16 +121,17 @@ export function TaskWorkspace() {
   const [notes, setNotes] = useState(() => localStorage.getItem(`gauntlex-notes-${subject.slug}`) || "");
   const [showSuccess, setShowSuccess] = useState(false);
   const [showAudit, setShowAudit] = useState(false);
-  const [submitted, setSubmitted] = useState(() => readProgress().submitted.includes(subject.slug));
+  const [submitted, setSubmitted] = useState(false);
+  const [auditSession, setAuditSession] = useState<AuditSession|null>(null);
   const [auditStep, setAuditStep] = useState(0);
-  const [auditAnswers, setAuditAnswers] = useState(["", "", ""]);
+  const [auditAnswers, setAuditAnswers] = useState<string[]>([]);
   const [auditChecking, setAuditChecking] = useState(false);
   const [auditFeedback, setAuditFeedback] = useState("");
-  const [auditPassed, setAuditPassed] = useState(() => readProgress().completed.includes(subject.slug));
+  const [auditPassed, setAuditPassed] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [accessState, setAccessState] = useState<"checking"|"allowed"|"locked"|"error">("checking");
   const activeFile = files.find(file => file.id === activeFileId) || files[0];
   const code = activeFile?.content || "";
-  const auditSource = files.map(file => `// ${file.name}\n${file.content}`).join("\n\n");
 
   const persistWorkspace = (nextFiles: WorkspaceFile[], language = workspaceLanguage, nextActiveFileId = activeFileId) => {
     localStorage.setItem(`gauntlex-files-${subject.slug}`, JSON.stringify({ language, taskLanguage: taskLanguage(subject), files: nextFiles, activeFileId: nextActiveFileId }));
@@ -200,15 +198,16 @@ export function TaskWorkspace() {
   useEffect(() => {
     let active = true;
     // The route reuses this workspace component; reset its task-scoped UI when the subject changes.
-    setDetails({ content: "", auditContent: "" });
+    setDetails({ content: "" });
     void loadSubjectDetails(subject).then(value => { if (active) setDetails(value); });
     const workspace = initialWorkspace(subject);
     setWorkspaceLanguage(workspace.language);
     setFiles(workspace.files);
     setActiveFileId(workspace.activeFileId);
     setNotes(localStorage.getItem(`gauntlex-notes-${subject.slug}`) || "");
-    setSubmitted(readProgress().submitted.includes(subject.slug));
-    setAuditPassed(readProgress().completed.includes(subject.slug));
+    setSubmitted(false);
+    setAuditSession(null);
+    setAuditPassed(false);
     setTerminal(["Ready. Run your program to see its output."]);
     setProgramOutput([]);
     setTerminalTab("terminal");
@@ -216,31 +215,24 @@ export function TaskWorkspace() {
     setShowNewFile(false);
     setGuideMessages([]);
     setAuditStep(0);
-    setAuditAnswers(["", "", ""]);
+    setAuditAnswers([]);
     setAuditFeedback("");
     setSubmitError("");
     return () => { active = false; };
   }, [subject]);
 
   useEffect(() => {
-    let activeSince = document.visibilityState === "visible" ? Date.now() : 0;
-    const flush = () => {
-      if (!activeSince) return;
-      addCodingSeconds((Date.now() - activeSince) / 1000);
-      activeSince = Date.now();
-    };
-    const onVisibilityChange = () => {
-      if (document.visibilityState === "visible") activeSince = Date.now();
-      else { flush(); activeSince = 0; }
-    };
-    const interval = window.setInterval(flush, 30_000);
-    document.addEventListener("visibilitychange", onVisibilityChange);
-    return () => {
-      window.clearInterval(interval);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-      flush();
-    };
-  }, []);
+    let active=true;setAccessState("checking");
+    api<{allowed:boolean}>(`/api/subjects/${encodeURIComponent(subject.slug)}/access`).then(()=>{if(active)setAccessState("allowed");}).catch((error)=>{if(!active)return;setAccessState(error instanceof Error&&"status" in error&&(error as {status:number}).status===403?"locked":"error");});
+    return()=>{active=false;};
+  }, [api,subject.slug]);
+
+  useEffect(()=>{
+    const summary=authoritativeProgress.submissions[subject.slug];
+    setAuditPassed(authoritativeProgress.completed.includes(subject.slug));
+    setSubmitted(Boolean(summary&&["submitted","testing","awaiting_audit","audit_in_progress"].includes(summary.status)));
+    if(summary?.auditId&&!auditSession){void api<AuditSession>(`/api/audit-sessions/${summary.auditId}`).then(session=>{setAuditSession(session);setAuditAnswers(Array(session.questions.length).fill(""));}).catch(()=>undefined);}
+  },[api,auditSession,authoritativeProgress,subject.slug]);
 
   const executionLanguage = workspaceLanguage;
   const sourceName = files.find(file => file.id === "main")?.name || files[0]?.name || mainFileName(workspaceLanguage);
@@ -258,10 +250,18 @@ export function TaskWorkspace() {
     } finally { setRunning(false); }
   };
   const submit = async () => {
-    setSubmitError("");markAttempt(subject.slug);
-    const ran=await runCode();
-    if (!ran) { setSubmitError("The program must compile and run successfully before formal evaluation."); return; }
-    setSubmitError("Formal curriculum tests for this task are not configured on the server yet. Your code was run, but Gauntlex will not claim that it passed hidden tests.");
+    if(running)return;setRunning(true);setSubmitError("");setTerminal(["gauntlex@workspace$ submitting for formal evaluation…"]);setTerminalTab("terminal");
+    try{
+      const result=await api<SubmissionResult>("/api/submissions",{method:"POST",body:JSON.stringify({subjectSlug:subject.slug,files:Object.fromEntries(files.map(file=>[file.name,file.content]))})});
+      setSubmitted(result.submission.status==="awaiting_audit"||result.submission.status==="audit_in_progress");
+      setTerminal([result.submission.learnerFeedback]);setProgramOutput([result.submission.learnerFeedback]);
+      if(result.submission.status==="test_failed"){setSubmitError(result.submission.learnerFeedback);return;}
+      let audit=result.audit;
+      if(!audit){audit=await api<AuditSession>(`/api/submissions/${result.submission.id}/audit-session`,{method:"POST"});}
+      setAuditSession(audit);setAuditAnswers(Array(audit.questions.length).fill(""));setAuditStep(0);setShowSuccess(true);
+      window.dispatchEvent(new CustomEvent("gauntlex-progress"));
+    }catch(error){setSubmitError(error instanceof Error?error.message:"Formal evaluation is unavailable. Please retry.");}
+    finally{setRunning(false);}
   };
   const askGuide = async (prompt = guideInput) => {
     if (!prompt.trim() || guideSending) return;
@@ -270,25 +270,35 @@ export function TaskWorkspace() {
     setGuideInput("");
     setGuideSending(true);
     try {
-      const response = await api<{message: string}>("/api/guide", { method: "POST", body: JSON.stringify({ message: question, subjectSlug: subject.slug, subjectContent: details.content.slice(0, 12000), attempts: readProgress().attempts[subject.slug] || 0 }) });
+      const response = await api<{message: string}>("/api/guide", { method: "POST", body: JSON.stringify({ message: question, subjectSlug: subject.slug }) });
       setGuideMessages(items => [...items, `Guide: ${response.message}`]);
-    } catch {
-      setGuideMessages(items => [...items, "Guide: Break the task into one observable step. What input do you have, what exact output is required, and which smallest part can you verify first?"]);
+    } catch (error) {
+      setGuideMessages(items => [...items, `Guide error: ${error instanceof Error ? error.message : "The AI Guide is unavailable. Please retry."}`]);
     } finally { setGuideSending(false); }
   };
+  const openAudit = async () => {
+    setAuditFeedback("");
+    if(auditSession){setShowAudit(true);return;}
+    const id=authoritativeProgress.submissions[subject.slug]?.id;
+    if(!id){setSubmitError("No server-approved submission is awaiting audit.");return;}
+    try{const session=await api<AuditSession>(`/api/submissions/${id}/audit-session`,{method:"POST"});setAuditSession(session);setAuditAnswers(Array(session.questions.length).fill(""));setAuditStep(session.answers?.length||0);setShowAudit(true);}catch(error){setSubmitError(error instanceof Error?error.message:"The audit could not be prepared.");}
+  };
   const finishAudit = async () => {
-    if (auditAnswers.some(answer => answer.trim().length < 12)) return;
+    if(!auditSession)return;const question=auditSession.questions[auditStep];const answer=auditAnswers[auditStep]||"";if(answer.trim().length<12)return;
     setAuditChecking(true); setAuditFeedback("");
     try {
-      const result = await api<{passed: boolean; feedback: string}>("/api/audit", { method: "POST", body: JSON.stringify({ subjectSlug: subject.slug, subjectContent: details.content.slice(0, 12000), auditContent: details.auditContent.slice(0, 12000), code: auditSource, questions: auditQuestions, answers: auditAnswers }) });
-      if (!result.passed) { setAuditFeedback(result.feedback.replace(/^FAIL\s*/i, "")); return; }
-      markAuditPassed(subject.slug); setAuditPassed(true); setShowAudit(false); setAuditStep(0);
-    } catch {
-      setAuditFeedback("The auditor is temporarily unavailable. Your answers have been kept; please try again.");
+      const result=await api<AuditSession>(`/api/audit-sessions/${auditSession.id}/answers`,{method:"POST",body:JSON.stringify({questionId:question.id,answer})});setAuditSession(result);
+      const latest=result.answers?.at(-1);if(result.status==="failed"){setAuditFeedback(latest?.feedback||result.feedback||"The audit was not passed. Return to the solution and try again.");setSubmitted(false);window.dispatchEvent(new CustomEvent("gauntlex-progress"));return;}
+      if(result.status==="passed"){setAuditPassed(true);setSubmitted(false);setShowAudit(false);setAuditStep(0);window.dispatchEvent(new CustomEvent("gauntlex-progress"));window.dispatchEvent(new CustomEvent("gauntlex-notifications-changed"));return;}
+      setAuditFeedback(latest?.feedback||"");setAuditStep(step=>Math.min(step+1,result.questions.length-1));
+    } catch (error) {
+      setAuditFeedback(error instanceof Error?error.message:"The auditor is temporarily unavailable. Your answer has been kept locally; please retry.");
     } finally { setAuditChecking(false); }
   };
 
-  if (subjectStatus(subject,authoritativeProgress) === "locked") return <div className="grid min-h-screen place-items-center bg-[#080a12] p-6 text-center text-white"><div className="max-w-md"><div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-white/10"><Circle/></div><h1 className="mt-5 text-2xl font-black">This task is still locked</h1><p className="mt-3 text-sm leading-6 text-slate-400">Complete and pass the audit for the current task before opening this one.</p><Link to="/curriculum" className="mt-6 inline-flex rounded-xl bg-lime px-5 py-3 text-sm font-bold text-slate-950">Return to curriculum</Link></div></div>;
+  if(accessState==="checking")return <div className="grid min-h-screen place-items-center bg-[#080a12] text-slate-400">Verifying task access…</div>;
+  if (accessState === "locked") return <div className="grid min-h-screen place-items-center bg-[#080a12] p-6 text-center text-white"><div className="max-w-md"><div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-white/10"><Circle/></div><h1 className="mt-5 text-2xl font-black">This task is still locked</h1><p className="mt-3 text-sm leading-6 text-slate-400">Complete and pass the audit for the current task before opening this one.</p><Link to="/curriculum" className="mt-6 inline-flex rounded-xl bg-lime px-5 py-3 text-sm font-bold text-slate-950">Return to curriculum</Link></div></div>;
+  if(accessState==="error")return <div className="grid min-h-screen place-items-center bg-[#080a12] p-6 text-center text-white"><div><h1 className="text-xl font-black">Task access could not be verified</h1><p className="mt-3 text-sm text-slate-400">The server is unavailable. Retry when the connection is restored.</p></div></div>;
 
   return <div className="min-h-screen bg-[#080a12] text-slate-200 font-sans">
     {showNewFile && <div className="fixed inset-0 z-[90] grid place-items-center bg-black/70 p-5 backdrop-blur-sm" role="presentation" onMouseDown={event => { if (event.currentTarget === event.target) setShowNewFile(false); }} onKeyDown={event => { if (event.key === "Escape") setShowNewFile(false); }}>
@@ -320,8 +330,8 @@ export function TaskWorkspace() {
         <button onClick={() => setMobileNav(false)} className="absolute right-4 top-4 lg:hidden"><X/></button>
         <Link to="/curriculum" className="flex items-center gap-3 text-sm text-slate-300"><ArrowLeft size={17}/> Back to curriculum</Link>
         <p className="mt-8 text-sm text-violet-300">{isSpecialTask ? "Special Task" : "01 Curriculum"}</p><h2 className="mt-2 text-xl font-black">{subject.track}</h2>
-        <div className="mt-5 flex items-center gap-3 text-xs"><span>{readProgress().completed.length} completed</span><div className="h-2 flex-1 rounded-full bg-white/10"><div className="h-full rounded-full bg-lime" style={{width: `${Math.max(1, readProgress().completed.length / curriculum.length * 100)}%`}}/></div></div>
-        <div className="mt-7 min-h-0 flex-1 space-y-1 overflow-y-auto pr-1">{trackTasks.map((task, index) => { const status = subjectStatus(task); return <Link to={status === "locked" ? "#" : `/tasks/${task.slug}`} key={task.slug} className={`flex items-center gap-3 rounded-lg px-2 py-2.5 text-xs ${task.slug === subject.slug ? "border-l-2 border-violet-400 bg-violet-500/15 pl-3 text-white" : "text-slate-400"}`}>{status === "completed" ? <span className="grid h-5 w-5 place-items-center rounded-full bg-emerald-400 text-[#08120c]"><Check size={12}/></span> : task.slug === subject.slug ? <span className="grid h-5 w-5 place-items-center rounded-full bg-violet-bright"><Circle size={7} fill="white"/></span> : <Circle size={20}/>}<span className="w-6 text-[10px] text-slate-600">{String(index + 1).padStart(2, "0")}</span><span className="truncate">{task.title}</span></Link>;})}</div>
+        <div className="mt-5 flex items-center gap-3 text-xs"><span>{authoritativeProgress.completed.length} completed</span><div className="h-2 flex-1 rounded-full bg-white/10"><div className="h-full rounded-full bg-lime" style={{width: `${authoritativeProgress.total ? authoritativeProgress.completed.length / authoritativeProgress.total * 100 : 0}%`}}/></div></div>
+        <div className="mt-7 min-h-0 flex-1 space-y-1 overflow-y-auto pr-1">{trackTasks.map((task, index) => { const status = subjectStatus(task,authoritativeProgress); return <Link to={status === "locked" ? "#" : `/tasks/${task.slug}`} key={task.slug} className={`flex items-center gap-3 rounded-lg px-2 py-2.5 text-xs ${task.slug === subject.slug ? "border-l-2 border-violet-400 bg-violet-500/15 pl-3 text-white" : "text-slate-400"}`}>{status === "completed" ? <span className="grid h-5 w-5 place-items-center rounded-full bg-emerald-400 text-[#08120c]"><Check size={12}/></span> : task.slug === subject.slug ? <span className="grid h-5 w-5 place-items-center rounded-full bg-violet-bright"><Circle size={7} fill="white"/></span> : <Circle size={20}/>}<span className="w-6 text-[10px] text-slate-600">{String(index + 1).padStart(2, "0")}</span><span className="truncate">{task.title}</span></Link>;})}</div>
         <div className="mt-4 shrink-0 rounded-xl border border-white/10 bg-white/[.03] p-4"><p className="font-bold">Keep going!</p><p className="mt-1 text-xs text-slate-500">You’re making great progress.</p></div>
       </aside>
 
@@ -332,7 +342,7 @@ export function TaskWorkspace() {
         <section className="min-h-44 px-1 py-5 text-sm leading-6 text-slate-300">
           {activeInfo === "Description" && <><h2 className="text-base font-bold text-white">{subject.title}</h2><pre className="mt-3 max-h-72 overflow-y-auto whitespace-pre-wrap font-sans text-sm leading-6 text-slate-300">{details.content || subject.description}</pre>{expected && <><h3 className="mt-4 font-bold text-white">Expected output</h3><div className="mt-2 flex items-center justify-between rounded-lg border border-white/15 bg-black/20 px-4 py-3 font-mono"><span>{expected}</span><button onClick={() => navigator.clipboard.writeText(expected)} className="flex items-center gap-2 rounded-md border border-white/10 px-3 py-1 text-xs"><Clipboard size={13}/>Copy</button></div></>}</>}
           {activeInfo === "Examples" && <><h2 className="font-bold text-white">Project information</h2><p className="mt-3">Language: {subject.language}</p><p>Track: {subject.track}</p><p>Automated tests: {subject.hasAutomatedTests ? "Available" : "AI and audit evaluation"}</p></>}
-          {activeInfo === "Requirements" && <pre className="max-h-72 overflow-y-auto whitespace-pre-wrap font-sans text-sm leading-6">{details.auditContent || "Complete the subject brief, produce a working implementation, and explain your decisions during the audit."}</pre>}
+          {activeInfo === "Requirements" && <p>Complete the subject brief, pass the server-owned formal tests, and demonstrate your understanding during the private AI audit.</p>}
           {activeInfo === "Tips" && <p><Lightbulb className="mr-2 inline text-yellow" size={17}/>Break the problem into smaller pieces, test each piece independently, and ask the AI Guide for a Socratic hint when you are stuck.</p>}
         </section>
 
@@ -388,11 +398,11 @@ export function TaskWorkspace() {
       <aside className="border-l border-white/10 bg-[#0b0d16] p-4">
         <div className="grid grid-cols-2 rounded-xl border border-white/10 bg-white/[.02] p-1"><button onClick={() => setRightTab("guide")} className={`rounded-lg py-2.5 text-sm ${rightTab === "guide" ? "border border-violet-500 bg-violet-500/10 text-white" : "text-slate-400"}`}>AI Guide</button><button onClick={() => setRightTab("notes")} className={`rounded-lg py-2.5 text-sm ${rightTab === "notes" ? "border border-violet-500 bg-violet-500/10 text-white" : "text-slate-400"}`}>My Notes</button></div>
         {rightTab === "guide" ? <section className="mt-4 rounded-xl border border-white/10 bg-white/[.025] p-4"><div className="flex items-center gap-3"><Sparkles className="text-lime"/><div><h2 className="font-bold text-white">Gauntlex Guide</h2><p className="text-xs text-slate-500">Always here to guide, not give answers.</p></div></div><div className="mt-5 rounded-xl bg-white/[.04] p-3 text-xs leading-6 text-slate-300">Think, explore, and build. I’ll help you with hints, concepts, and questions about {subject.title} — but I won’t give you the solution directly.</div><div className="mt-4 max-h-40 space-y-2 overflow-y-auto">{guideMessages.map((m, i) => <p key={i} className={`rounded-lg p-2 text-xs ${m.startsWith("You:") ? "ml-5 bg-violet-500/20" : "mr-5 bg-white/5"}`}>{m}</p>)}{guideSending && <p className="mr-5 rounded-lg bg-white/5 p-2 text-xs text-slate-500">Guide is thinking…</p>}</div><div className="mt-4 space-y-2">{["What should I do first?", "Explain the logic, not the code.", "Why isn’t my output correct?", "Give me a hint"].map(q => <button key={q} onClick={() => void askGuide(q)} className="w-full rounded-xl border border-white/10 bg-violet-500/[.06] px-3 py-2.5 text-left text-xs text-slate-300 hover:border-violet-500/60">✧ &nbsp; {q}</button>)}</div><form onSubmit={e => {e.preventDefault(); void askGuide();}} className="mt-5 flex rounded-xl border border-white/10 bg-white/[.03] p-2"><input value={guideInput} onChange={e => setGuideInput(e.target.value)} className="min-w-0 flex-1 bg-transparent px-2 text-xs outline-none" placeholder="Ask a question..."/><button disabled={guideSending} className="text-violet-400 disabled:opacity-40"><Send size={19}/></button></form></section> : <section className="mt-4"><textarea value={notes} onChange={e => { setNotes(e.target.value); localStorage.setItem(`gauntlex-notes-${subject.slug}`, e.target.value); }} className="h-80 w-full resize-none rounded-xl border border-white/10 bg-white/[.03] p-4 text-sm outline-none focus:border-violet-500" placeholder="Write your notes for this task..."/><p className="mt-2 text-xs text-slate-500">Notes save automatically on this device.</p></section>}
-        <section className="mt-4 rounded-xl border border-white/15 bg-[radial-gradient(circle_at_top_right,#2c1764,#0f101a_55%)] p-5"><h2 className="font-bold text-white">Submit Solution</h2><p className="mt-3 text-xs leading-5 text-slate-400">Ready? Submit your solution to check if it passes the tests.</p><button onClick={submit} className="mt-5 w-full rounded-lg bg-violet-bright py-3 text-sm font-bold text-white"><Check className="mr-2 inline" size={16}/>Submit for Evaluation</button>{submitted && !auditPassed && <button onClick={() => setShowAudit(true)} className="mt-3 w-full rounded-lg border border-violet-400 py-3 text-sm font-bold text-violet-200">Proceed with pending Audit <ArrowRight className="ml-2 inline" size={15}/></button>}{submitError && <p className="mt-3 text-xs leading-5 text-red-300">{submitError}</p>}{auditPassed && <p className="mt-3 text-xs font-bold text-lime">✓ Audit passed. The next task is unlocked.</p>}<p className="mt-3 text-[11px] text-slate-500">You can still make changes after submitting.</p></section>
+        <section className="mt-4 rounded-xl border border-white/15 bg-[radial-gradient(circle_at_top_right,#2c1764,#0f101a_55%)] p-5"><h2 className="font-bold text-white">Submit Solution</h2><p className="mt-3 text-xs leading-5 text-slate-400">Ready? Submit your solution to check if it passes the tests.</p><button onClick={submit} disabled={running} className="mt-5 w-full rounded-lg bg-violet-bright py-3 text-sm font-bold text-white disabled:opacity-50"><Check className="mr-2 inline" size={16}/>{running?"Evaluating…":"Submit for Evaluation"}</button>{submitted && !auditPassed && <button onClick={() => void openAudit()} className="mt-3 w-full rounded-lg border border-violet-400 py-3 text-sm font-bold text-violet-200">Proceed with pending Audit <ArrowRight className="ml-2 inline" size={15}/></button>}{submitError && <p className="mt-3 text-xs leading-5 text-red-300">{submitError}</p>}{auditPassed && <p className="mt-3 text-xs font-bold text-lime">✓ Audit passed. The next task is unlocked.</p>}<p className="mt-3 text-[11px] text-slate-500">Each submission creates a new formal attempt.</p></section>
       </aside>
     </div>
 
     {showSuccess && <><Confetti/><div className="fixed inset-0 z-[70] grid place-items-center bg-black/75 p-4 backdrop-blur-sm"><div className="w-full max-w-md rounded-3xl border border-violet-500/50 bg-[#121421] p-8 text-center shadow-2xl"><div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-lime text-[#10130a]"><Check size={34} strokeWidth={3}/></div><h2 className="mt-5 text-2xl font-black text-white">All tests passed!</h2><p className="mt-3 text-sm leading-6 text-slate-400">Excellent work. Your solution produced the expected output. Pass the audit to unlock the next task.</p><button onClick={() => {setShowSuccess(false); setShowAudit(true);}} className="mt-6 w-full rounded-xl bg-violet-bright py-3 font-bold text-white">Proceed with Audit <ArrowRight className="ml-2 inline" size={17}/></button><button onClick={() => setShowSuccess(false)} className="mt-3 text-sm text-slate-400 hover:text-white">I’ll come back later</button></div></div></>}
-    {showAudit && <div className="fixed inset-0 z-[90] grid place-items-center bg-black/80 p-4 backdrop-blur-sm"><div className="w-full max-w-xl rounded-3xl border border-white/15 bg-[#11131e] p-7"><div className="flex justify-between"><div><p className="text-xs font-bold text-violet-300">AUDIT {auditStep + 1} OF 3</p><h2 className="mt-2 text-xl font-black text-white">Explain your solution</h2></div><button onClick={() => setShowAudit(false)}><X/></button></div><p className="mt-6 text-sm leading-6 text-slate-300">{auditQuestions[auditStep]}</p><textarea value={auditAnswers[auditStep]} onChange={e => setAuditAnswers(items => items.map((item, i) => i === auditStep ? e.target.value : item))} className="mt-4 h-36 w-full rounded-xl border border-white/15 bg-black/20 p-4 text-sm outline-none focus:border-violet-500" placeholder="Explain in your own words..."/><p className="mt-2 text-xs text-slate-500">Give a clear answer of at least 12 characters.</p>{auditFeedback && <p className="mt-3 rounded-lg border border-red-400/20 bg-red-500/10 p-3 text-xs leading-5 text-red-200">{auditFeedback}</p>}<div className="mt-6 flex justify-between"><button onClick={() => setAuditStep(Math.max(0, auditStep - 1))} disabled={auditStep === 0 || auditChecking} className="text-sm disabled:text-slate-700">Previous</button>{auditStep < 2 ? <button disabled={auditAnswers[auditStep].trim().length < 12} onClick={() => setAuditStep(auditStep + 1)} className="rounded-lg bg-violet-bright px-5 py-2.5 text-sm font-bold disabled:bg-white/10 disabled:text-slate-600">Next question</button> : <button disabled={auditChecking || auditAnswers.some(a => a.trim().length < 12)} onClick={() => void finishAudit()} className="rounded-lg bg-lime px-5 py-2.5 text-sm font-bold text-[#10130a] disabled:bg-white/10 disabled:text-slate-600">{auditChecking ? "Evaluating…" : "Pass audit & unlock next"}</button>}</div></div></div>}
+    {showAudit && auditSession && <div className="fixed inset-0 z-[90] grid place-items-center bg-black/80 p-4 backdrop-blur-sm"><div className="w-full max-w-xl rounded-3xl border border-white/15 bg-[#11131e] p-7"><div className="flex justify-between"><div><p className="text-xs font-bold text-violet-300">AUDIT {Math.min(auditStep + 1,auditSession.questions.length)} OF {auditSession.questions.length}</p><h2 className="mt-2 text-xl font-black text-white">Explain your solution</h2></div><button onClick={() => setShowAudit(false)}><X/></button></div>{auditSession.status==="failed"?<><p className="mt-6 rounded-xl border border-red-400/20 bg-red-500/10 p-4 text-sm leading-6 text-red-200">{auditFeedback||auditSession.feedback||"The audit was not passed. Review your implementation and submit a new attempt."}</p><button onClick={()=>setShowAudit(false)} className="mt-6 w-full rounded-lg bg-violet-bright py-3 text-sm font-bold">Return to Solve mode</button></>:<><p className="mt-6 text-sm leading-6 text-slate-300">{auditSession.questions[auditStep]?.prompt}</p><textarea value={auditAnswers[auditStep]||""} onChange={e => setAuditAnswers(items => items.map((item, i) => i === auditStep ? e.target.value : item))} className="mt-4 h-36 w-full rounded-xl border border-white/15 bg-black/20 p-4 text-sm outline-none focus:border-violet-500" placeholder="Explain in your own words..."/><p className="mt-2 text-xs text-slate-500">Your answer is evaluated securely against this submission.</p>{auditFeedback && <p className="mt-3 rounded-lg border border-white/10 bg-white/5 p-3 text-xs leading-5 text-slate-300">{auditFeedback}</p>}<div className="mt-6 flex justify-end"><button disabled={auditChecking || (auditAnswers[auditStep]||"").trim().length < 12} onClick={() => void finishAudit()} className="rounded-lg bg-lime px-5 py-2.5 text-sm font-bold text-[#10130a] disabled:bg-white/10 disabled:text-slate-600">{auditChecking ? "Evaluating…" : auditStep + 1 === auditSession.questions.length ? "Complete audit" : "Submit answer"}</button></div></>}</div></div>}
   </div>;
 }

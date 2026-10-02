@@ -263,49 +263,8 @@ func (s *Store) PlaygroundShare(ctx context.Context, id string) (*PlaygroundShar
 	return &share, err
 }
 
-func (s *Store) SubmissionAwaitingAudit(ctx context.Context, userID, submissionID string) (bool, error) {
-	var exists bool
-	err := s.pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM submissions WHERE id=$1 AND user_id=$2 AND status='awaiting_audit')`, submissionID, userID).Scan(&exists)
-	return exists, err
-}
-
-func (s *Store) FinishAudit(ctx context.Context, userID, submissionID, feedback string, passed bool) error {
-	tx, err := s.pool.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx)
-	var subjectID, slug string
-	if err = tx.QueryRow(ctx, `SELECT s.subject_id,sub.slug FROM submissions s JOIN subjects sub ON sub.id=s.subject_id WHERE s.id=$1 AND s.user_id=$2 AND s.status='awaiting_audit' FOR UPDATE`, submissionID, userID).Scan(&subjectID, &slug); err != nil {
-		return err
-	}
-	status := "audit_failed"
-	if passed {
-		status = "passed"
-	}
-	if _, err = tx.Exec(ctx, `UPDATE submissions SET status=$3,updated_at=now() WHERE id=$1 AND user_id=$2`, submissionID, userID, status); err != nil {
-		return err
-	}
-	if passed {
-		if _, err = tx.Exec(ctx, `INSERT INTO user_progress(user_id,subject_id,status,attempts,updated_at) VALUES($1,$2,'completed',1,now()) ON CONFLICT(user_id,subject_id) DO UPDATE SET status='completed',updated_at=now()`, userID, subjectID); err != nil {
-			return err
-		}
-		if _, err = tx.Exec(ctx, `INSERT INTO xp_events(user_id,source,source_id,amount) VALUES($1,'task',$2,150) ON CONFLICT DO NOTHING`, userID, subjectID); err != nil {
-			return err
-		}
-		if _, err = tx.Exec(ctx, `INSERT INTO notifications(user_id,category,title,message,href,event_key) VALUES($1,'progress','Task passed','You passed the audit for '||$2||' and earned 150 XP.','/tasks/'||$2,'task-passed-'||$3) ON CONFLICT(user_id,event_key) DO NOTHING`, userID, slug, subjectID); err != nil {
-			return err
-		}
-		if _, err = tx.Exec(ctx, `WITH current_order AS (SELECT t.order_index ti,p.order_index pi,s.order_index si FROM subjects s JOIN phases p ON p.id=s.phase_id JOIN tracks t ON t.id=p.track_id WHERE s.id=$2), next_subject AS (SELECT s.id FROM subjects s JOIN phases p ON p.id=s.phase_id JOIN tracks t ON t.id=p.track_id,current_order c WHERE (t.order_index,p.order_index,s.order_index)>(c.ti,c.pi,c.si) ORDER BY t.order_index,p.order_index,s.order_index LIMIT 1) INSERT INTO user_progress(user_id,subject_id,status) SELECT $1,id,'unlocked' FROM next_subject ON CONFLICT(user_id,subject_id) DO NOTHING`, userID, subjectID); err != nil {
-			return err
-		}
-	}
-	_ = feedback
-	return tx.Commit(ctx)
-}
-
 func (s *Store) Leaderboard(ctx context.Context, userID string) ([]LeaderboardEntry, int, error) {
-	rows, err := s.pool.Query(ctx, `SELECT p.user_id,COALESCE(p.username,''),p.display_name,p.avatar_url,COALESCE(x.xp,0)::int,COALESCE(c.completed,0)::int FROM profiles p LEFT JOIN (SELECT user_id,sum(amount) xp FROM xp_events GROUP BY user_id)x USING(user_id) LEFT JOIN (SELECT user_id,count(*) completed FROM user_progress WHERE status='completed' GROUP BY user_id)c USING(user_id) WHERE p.public_profile=true ORDER BY COALESCE(x.xp,0) DESC,p.created_at ASC LIMIT 100`)
+	rows, err := s.pool.Query(ctx, `SELECT p.user_id,COALESCE(p.username,''),p.display_name,p.avatar_url,COALESCE(x.xp,0)::int,COALESCE(c.completed,0)::int FROM profiles p LEFT JOIN (SELECT user_id,sum(amount) xp FROM xp_events GROUP BY user_id)x USING(user_id) LEFT JOIN (SELECT user_id,count(*) completed FROM user_progress WHERE status='passed' GROUP BY user_id)c USING(user_id) WHERE p.public_profile=true ORDER BY COALESCE(x.xp,0) DESC,p.created_at ASC LIMIT 100`)
 	if err != nil {
 		return nil, 0, err
 	}

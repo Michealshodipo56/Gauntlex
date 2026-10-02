@@ -13,11 +13,15 @@ const (
 type ProgressStatus string
 
 const (
-	StatusLocked    ProgressStatus = "locked"
-	StatusUnlocked  ProgressStatus = "unlocked"
-	StatusSubmitted ProgressStatus = "submitted"
-	StatusAuditing  ProgressStatus = "auditing"
-	StatusCompleted ProgressStatus = "completed"
+	StatusLocked          ProgressStatus = "locked"
+	StatusCurrent         ProgressStatus = "current"
+	StatusSubmitted       ProgressStatus = "submitted"
+	StatusTesting         ProgressStatus = "testing"
+	StatusTestFailed      ProgressStatus = "test_failed"
+	StatusAwaitingAudit   ProgressStatus = "awaiting_audit"
+	StatusAuditInProgress ProgressStatus = "audit_in_progress"
+	StatusAuditFailed     ProgressStatus = "audit_failed"
+	StatusPassed          ProgressStatus = "passed"
 )
 
 // Confidence carries through the curriculum map's confidence grading

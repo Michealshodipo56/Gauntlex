@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Sparkles, MoreHorizontal, Send, HelpCircle, AlertCircle, Lightbulb, Lock } from "lucide-react";
+import { useApi } from "../../lib/useApi";
+import { useCurriculumProgress } from "../../lib/useCurriculumProgress";
 
 interface AiGuideWidgetProps {
   isLoggedIn: boolean;
@@ -14,6 +16,8 @@ export function AiGuideWidget({
   currentCode,
   terminalOutput,
 }: AiGuideWidgetProps) {
+  const api=useApi();
+  const progress=useCurriculumProgress();
   const [messages, setMessages] = useState<Array<{ role: "user" | "ai"; text: string }>>([]);
   const [inputQuery, setInputQuery] = useState("");
   const [loading, setLoading] = useState(false);
@@ -46,30 +50,16 @@ export function AiGuideWidget({
     setInputQuery("");
   };
 
-  const sendAiQuery = (query: string) => {
+  const sendAiQuery = async (query: string) => {
     setMessages((prev) => [...prev, { role: "user", text: query }]);
     setLoading(true);
-
-    setTimeout(() => {
-      let aiReply = "";
-
-      if (query.toLowerCase().includes("explain")) {
-        aiReply = `This code executes a loop printing "Hello, Gauntlex!" 3 times. It uses string formatting to inject the variable 'name'.`;
-      } else if (query.toLowerCase().includes("error")) {
-        if (terminalOutput.some((l) => l.toLowerCase().includes("error"))) {
-          aiReply = `The error suggests a syntax mismatch or undefined variable. Check line numbers in the editor.`;
-        } else {
-          aiReply = `No errors detected in the latest run! Your program executed cleanly without exceptions.`;
-        }
-      } else if (query.toLowerCase().includes("improve")) {
-        aiReply = `Great solution! You can enhance readability by converting loop structures into list comprehensions or function abstractions.`;
-      } else {
-        aiReply = `Here is a helpful tip: In ${currentCode.includes("print") ? "Python" : "JavaScript"}, you can inspect data structures using built-in helper functions or debugging output.`;
-      }
-
-      setMessages((prev) => [...prev, { role: "ai", text: aiReply }]);
-      setLoading(false);
-    }, 800);
+    try{
+      if(!progress.current)throw new Error("Open an unlocked curriculum task before asking the Guide.");
+      const context=[query,currentCode?"I am experimenting in the Playground.":"",terminalOutput.length?`My latest terminal result was: ${terminalOutput.slice(-3).join(" | ")}`:""].filter(Boolean).join("\n");
+      const response=await api<{message:string}>("/api/guide",{method:"POST",body:JSON.stringify({message:context,subjectSlug:progress.current})});
+      setMessages(prev=>[...prev,{role:"ai",text:response.message}]);
+    }catch(error){setMessages(prev=>[...prev,{role:"ai",text:`Guide error: ${error instanceof Error?error.message:"The AI Guide is unavailable. Please retry."}`}]);}
+    finally{setLoading(false);}
   };
 
   return (

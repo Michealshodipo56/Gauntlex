@@ -12,23 +12,45 @@ import (
 var ErrNoCurrentSubject = errors.New("user has no unlocked subject (progress not initialized)")
 
 type ProgressSnapshot struct {
-	Completed      []string          `json:"completed"`
-	Submitted      []string          `json:"submitted"`
-	AuditPassed    []string          `json:"auditPassed"`
-	Attempts       map[string]int    `json:"attempts"`
-	CompletedAt    map[string]string `json:"completedAt"`
-	PendingAudits  map[string]string `json:"pendingAudits"`
-	CurrentSlug    string            `json:"currentSlug"`
-	CodingSeconds  int               `json:"codingSeconds"`
-	UpdatedAt      time.Time         `json:"updatedAt"`
+	Completed      []string                     `json:"completed"`
+	Submitted      []string                     `json:"submitted"`
+	AuditPassed    []string                     `json:"auditPassed"`
+	Unlocked       []string                     `json:"unlocked"`
+	Locked         []string                     `json:"locked"`
+	Current        string                       `json:"current"`
+	Attempts       map[string]int               `json:"attempts"`
+	CompletedAt    map[string]string            `json:"completedAt"`
+	CodingSeconds  int                          `json:"codingSeconds"`
+	XP             int                          `json:"xp"`
+	Streak         int                          `json:"streak"`
+	Total          int                          `json:"total"`
+	RecentActivity []LearningActivity           `json:"recentActivity"`
+	Submissions    map[string]SubmissionSummary `json:"submissions"`
+	Achievements   []string                     `json:"achievements"`
+	PendingAudits  map[string]string            `json:"pendingAudits"`
+	CurrentSlug    string                       `json:"currentSlug"`
+	UpdatedAt      time.Time                    `json:"updatedAt"`
+}
+
+type LearningActivity struct {
+	Type      string    `json:"type"`
+	Slug      string    `json:"slug"`
+	Title     string    `json:"title"`
+	CreatedAt time.Time `json:"createdAt"`
+}
+
+type SubmissionSummary struct {
+	ID      string           `json:"id"`
+	Status  SubmissionStatus `json:"status"`
+	AuditID string           `json:"auditId,omitempty"`
 }
 
 func (s *Store) ProgressForUser(ctx context.Context, userID string) (*ProgressSnapshot, error) {
 	if err := s.EnsureUserInitialized(ctx, userID); err != nil {
 		return nil, err
 	}
-	snapshot := &ProgressSnapshot{Completed: []string{}, Submitted: []string{}, AuditPassed: []string{}, Attempts: map[string]int{}, CompletedAt: map[string]string{}, UpdatedAt: time.Unix(0, 0)}
-	rows, err := s.pool.Query(ctx, `SELECT sub.slug,up.status,up.attempts,up.updated_at FROM user_progress up JOIN subjects sub ON sub.id=up.subject_id WHERE up.user_id=$1`, userID)
+	snapshot := &ProgressSnapshot{Completed: []string{}, Submitted: []string{}, AuditPassed: []string{}, Unlocked: []string{}, Locked: []string{}, Attempts: map[string]int{}, CompletedAt: map[string]string{}, RecentActivity: []LearningActivity{}, Submissions: map[string]SubmissionSummary{}, Achievements: []string{}, PendingAudits: map[string]string{}, UpdatedAt: time.Unix(0, 0)}
+	rows, err := s.pool.Query(ctx, `SELECT sub.slug,COALESCE(up.status,'locked'),COALESCE(up.attempts,0),COALESCE(up.updated_at,to_timestamp(0)),up.passed_at FROM subjects sub LEFT JOIN user_progress up ON up.subject_id=sub.id AND up.user_id=$1 WHERE sub.optional=false ORDER BY sub.order_index`, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -38,7 +60,8 @@ func (s *Store) ProgressForUser(ctx context.Context, userID string) (*ProgressSn
 		var status ProgressStatus
 		var attempts int
 		var updated time.Time
-		if err := rows.Scan(&slug, &status, &attempts, &updated); err != nil {
+		var passedAt *time.Time
+		if err := rows.Scan(&slug, &status, &attempts, &updated, &passedAt); err != nil {
 			return nil, err
 		}
 		snapshot.Attempts[slug] = attempts
@@ -46,24 +69,111 @@ func (s *Store) ProgressForUser(ctx context.Context, userID string) (*ProgressSn
 			snapshot.UpdatedAt = updated
 		}
 		switch status {
-		case StatusCompleted:
+		case StatusPassed:
 			snapshot.Completed = append(snapshot.Completed, slug)
 			snapshot.AuditPassed = append(snapshot.AuditPassed, slug)
-			snapshot.CompletedAt[slug] = updated.Format(time.RFC3339)
-		case StatusSubmitted, StatusAuditing:
+			if passedAt != nil {
+				snapshot.CompletedAt[slug] = passedAt.Format(time.RFC3339)
+			} else {
+				snapshot.CompletedAt[slug] = updated.Format(time.RFC3339)
+			}
+		case StatusCurrent, StatusTestFailed, StatusAuditFailed:
+			snapshot.Unlocked = append(snapshot.Unlocked, slug)
+			if snapshot.Current == "" {
+				snapshot.Current = slug
+				snapshot.CurrentSlug = slug
+			}
+		case StatusSubmitted, StatusTesting, StatusAwaitingAudit, StatusAuditInProgress:
 			snapshot.Submitted = append(snapshot.Submitted, slug)
+			snapshot.Unlocked = append(snapshot.Unlocked, slug)
+			if snapshot.Current == "" {
+				snapshot.Current = slug
+				snapshot.CurrentSlug = slug
+			}
+		default:
+			snapshot.Locked = append(snapshot.Locked, slug)
 		}
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
 	_ = s.pool.QueryRow(ctx, `SELECT COALESCE(sum(duration_ms),0)/1000 FROM execution_runs WHERE user_id=$1`, userID).Scan(&snapshot.CodingSeconds)
+	_ = s.pool.QueryRow(ctx, `SELECT COALESCE(sum(amount),0) FROM xp_events WHERE user_id=$1`, userID).Scan(&snapshot.XP)
+	_ = s.pool.QueryRow(ctx, `SELECT count(*) FROM subjects WHERE optional=false`).Scan(&snapshot.Total)
+	var activeDays []time.Time
+	dayRows, dayErr := s.pool.Query(ctx, `SELECT DISTINCT date_trunc('day',passed_at) FROM user_progress WHERE user_id=$1 AND passed_at IS NOT NULL ORDER BY 1 DESC`, userID)
+	if dayErr == nil {
+		for dayRows.Next() {
+			var day time.Time
+			if dayRows.Scan(&day) == nil {
+				activeDays = append(activeDays, day)
+			}
+		}
+		dayRows.Close()
+	}
+	snapshot.Streak = consecutiveDayCount(activeDays, time.Now())
+	activityRows, activityErr := s.pool.Query(ctx, `SELECT e.event_type,COALESCE(sub.slug,''),COALESCE(sub.title,''),e.created_at FROM learning_events e LEFT JOIN subjects sub ON sub.id=e.subject_id WHERE e.user_id=$1 ORDER BY e.created_at DESC LIMIT 12`, userID)
+	if activityErr == nil {
+		defer activityRows.Close()
+		for activityRows.Next() {
+			var item LearningActivity
+			if activityRows.Scan(&item.Type, &item.Slug, &item.Title, &item.CreatedAt) == nil {
+				snapshot.RecentActivity = append(snapshot.RecentActivity, item)
+			}
+		}
+	}
+	submissionRows, submissionErr := s.pool.Query(ctx, `SELECT DISTINCT ON (sub.slug) sub.slug,su.id,su.status,COALESCE(a.id::text,'') FROM submissions su JOIN subjects sub ON sub.id=su.subject_id LEFT JOIN audit_sessions a ON a.submission_id=su.id WHERE su.user_id=$1 ORDER BY sub.slug,su.created_at DESC`, userID)
+	if submissionErr == nil {
+		defer submissionRows.Close()
+		for submissionRows.Next() {
+			var slug string
+			var item SubmissionSummary
+			if submissionRows.Scan(&slug, &item.ID, &item.Status, &item.AuditID) == nil {
+				snapshot.Submissions[slug] = item
+				if item.AuditID != "" && (item.Status == SubmissionAwaitingAudit || item.Status == SubmissionAuditInProgress) {
+					snapshot.PendingAudits[slug] = item.AuditID
+				}
+			}
+		}
+	}
+	achievementRows, achievementErr := s.pool.Query(ctx, `SELECT achievement_id FROM user_achievements WHERE user_id=$1 ORDER BY awarded_at`, userID)
+	if achievementErr == nil {
+		defer achievementRows.Close()
+		for achievementRows.Next() {
+			var id string
+			if achievementRows.Scan(&id) == nil {
+				snapshot.Achievements = append(snapshot.Achievements, id)
+			}
+		}
+	}
 	return snapshot, nil
+}
+
+func consecutiveDayCount(days []time.Time, now time.Time) int {
+	if len(days) == 0 {
+		return 0
+	}
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	first := time.Date(days[0].In(now.Location()).Year(), days[0].In(now.Location()).Month(), days[0].In(now.Location()).Day(), 0, 0, 0, 0, now.Location())
+	if today.Sub(first) > 24*time.Hour {
+		return 0
+	}
+	if first.Before(today) {
+		today = today.AddDate(0, 0, -1)
+	}
+	count := 0
+	for _, raw := range days {
+		day := time.Date(raw.In(now.Location()).Year(), raw.In(now.Location()).Month(), raw.In(now.Location()).Day(), 0, 0, 0, 0, now.Location())
+		if day.Equal(today.AddDate(0, 0, -count)) {
+			count++
+		}
+	}
+	return count
 }
 
 // CurrentSubjectForUser returns the subject the user is currently unlocked
 // on, i.e. the lowest order_index subject across all tracks/phases whose
-// progress row is "unlocked" (not yet completed).
+// progress row is current (not yet passed).
 func (s *Store) CurrentSubjectForUser(ctx context.Context, userID string) (*Subject, error) {
 	const q = `
 		SELECT s.id, s.phase_id, s.slug, s.title, s.order_index,
@@ -73,7 +183,7 @@ func (s *Store) CurrentSubjectForUser(ctx context.Context, userID string) (*Subj
 		JOIN user_progress up ON up.subject_id = s.id
 		JOIN phases p ON p.id = s.phase_id
 		JOIN tracks t ON t.id = p.track_id
-		WHERE up.user_id = $1 AND up.status = 'unlocked'
+		WHERE up.user_id = $1 AND up.status IN ('current','test_failed','audit_failed','submitted','testing','awaiting_audit','audit_in_progress')
 		ORDER BY t.order_index, p.order_index, s.order_index
 		LIMIT 1
 	`
@@ -107,6 +217,7 @@ func (s *Store) EnsureUserInitialized(ctx context.Context, userID string) error 
 		SELECT s.id FROM subjects s
 		JOIN phases p ON p.id = s.phase_id
 		JOIN tracks t ON t.id = p.track_id
+		WHERE s.optional=false
 		ORDER BY t.order_index, p.order_index, s.order_index
 		LIMIT 1
 	`
@@ -117,7 +228,8 @@ func (s *Store) EnsureUserInitialized(ctx context.Context, userID string) error 
 
 	const insertQ = `
 		INSERT INTO user_progress (user_id, subject_id, status, attempts)
-		VALUES ($1, $2, 'unlocked', 0)
+		VALUES ($1, $2, 'current', 0)
+		ON CONFLICT (user_id,subject_id) DO NOTHING
 	`
 	if _, err := s.pool.Exec(ctx, insertQ, userID, firstSubjectID); err != nil {
 		return fmt.Errorf("insert initial progress: %w", err)

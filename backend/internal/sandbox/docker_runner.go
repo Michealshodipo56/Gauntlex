@@ -62,9 +62,16 @@ func (d *DockerRunner) Run(ctx context.Context, req SubmitRequest) (*Result, err
 	args := []string{
 		"run", "--rm",
 		"--network", "none", // no network access during test execution
+		"--read-only",
+		"--cap-drop", "ALL",
+		"--security-opt", "no-new-privileges",
 		"--memory", firstNonEmpty(d.MemoryLimit, defaultMemoryLimit),
 		"--cpus", firstNonEmpty(d.CPULimit, defaultCPULimit),
 		"--pids-limit", defaultPidsLimit,
+		"--tmpfs", "/tmp:rw,nosuid,nodev,size=128m",
+		"--env", "HOME=/tmp",
+		"--env", "GOCACHE=/tmp/go-cache",
+		"--env", "CARGO_TARGET_DIR=/tmp/cargo-target",
 		"-v", submissionDir + ":/workspace/submission:ro",
 		"-w", "/workspace/submission",
 		cfg.image,

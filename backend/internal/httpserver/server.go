@@ -11,23 +11,28 @@ import (
 	"github.com/go-chi/cors"
 
 	"github.com/Michealshodipo56/gauntlex/backend/internal/ai"
+	"github.com/Michealshodipo56/gauntlex/backend/internal/curriculum"
 	"github.com/Michealshodipo56/gauntlex/backend/internal/sandbox"
 	"github.com/Michealshodipo56/gauntlex/backend/internal/store"
 )
 
 type Server struct {
-	router *chi.Mux
-	store  *store.Store
-	ai     ai.Client
-	runner sandbox.Runner
+	router     *chi.Mux
+	store      *store.Store
+	ai         ai.Client
+	runner     sandbox.Runner
+	curriculum *curriculum.Resolver
+	limiter    *requestLimiter
 }
 
-func New(st *store.Store, aiClient ai.Client, runner sandbox.Runner, frontendOrigin string) *Server {
+func New(st *store.Store, aiClient ai.Client, runner sandbox.Runner, resolver *curriculum.Resolver, frontendOrigin string) *Server {
 	s := &Server{
-		router: chi.NewRouter(),
-		store:  st,
-		ai:     aiClient,
-		runner: runner,
+		router:     chi.NewRouter(),
+		store:      st,
+		ai:         aiClient,
+		runner:     runner,
+		curriculum: resolver,
+		limiter:    newRequestLimiter(),
 	}
 
 	origins := []string{
@@ -70,8 +75,13 @@ func (s *Server) routes() {
 		r.Use(requireAuth)
 		r.Get("/me/current-subject", s.handleCurrentSubject)
 		r.Get("/me/progress", s.handleProgress)
-		r.Post("/guide", s.handleGuide)
-		r.Post("/audit", s.handleAudit)
+		r.With(s.limitExpensive(20)).Post("/guide", s.handleGuide)
+		r.Get("/subjects/{subjectSlug}/access", s.handleSubjectAccess)
+		r.With(s.limitExpensive(8)).Post("/submissions", s.handleSubmit)
+		r.Get("/submissions/{submissionID}", s.handleSubmission)
+		r.With(s.limitExpensive(8)).Post("/submissions/{submissionID}/audit-session", s.handlePrepareAudit)
+		r.Get("/audit-sessions/{auditID}", s.handleAuditSession)
+		r.With(s.limitExpensive(20)).Post("/audit-sessions/{auditID}/answers", s.handleAuditAnswer)
 		r.Get("/me/platform-state", s.handleGetPlatformState)
 		r.Put("/me/platform-state", s.handleSavePlatformState)
 		r.Get("/me/profile", s.handleProfile)
@@ -87,7 +97,7 @@ func (s *Server) routes() {
 		r.Put("/notifications/{notificationID}/read", s.handleReadNotification)
 		r.Get("/community/leaderboard", s.handleLeaderboard)
 		r.Get("/special-events/active", s.handleSpecialEvent)
-		r.Post("/execute", s.handleExecute)
+		r.With(s.limitExpensive(30)).Post("/execute", s.handleExecute)
 		r.Post("/shares", s.handleCreateShare)
 	})
 }
@@ -140,82 +150,44 @@ func (s *Server) handleSavePlatformState(w http.ResponseWriter, r *http.Request)
 	w.WriteHeader(http.StatusNoContent)
 }
 
-type auditRequest struct {
-	SubmissionID   string   `json:"submissionId"`
-	SubjectSlug    string   `json:"subjectSlug"`
-	SubjectContent string   `json:"subjectContent"`
-	AuditContent   string   `json:"auditContent"`
-	Code           string   `json:"code"`
-	Questions      []string `json:"questions"`
-	Answers        []string `json:"answers"`
+type guideRequest struct {
+	Message     string `json:"message"`
+	SubjectSlug string `json:"subjectSlug"`
 }
 
-func (s *Server) handleAudit(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handleGuide(w http.ResponseWriter, r *http.Request) {
 	userID, ok := userIDFromContext(r.Context())
 	if !ok {
 		http.Error(w, "missing user", http.StatusUnauthorized)
 		return
 	}
-	var input auditRequest
-	if err := json.NewDecoder(r.Body).Decode(&input); err != nil || input.SubmissionID == "" || input.SubjectSlug == "" || len(input.Answers) == 0 {
-		http.Error(w, "an evaluated submission and audit answers are required", http.StatusBadRequest)
-		return
-	}
-	allowed, err := s.store.SubmissionAwaitingAudit(r.Context(), userID, input.SubmissionID)
-	if err != nil {
-		http.Error(w, "failed to verify submission", http.StatusInternalServerError)
-		return
-	}
-	if !allowed {
-		http.Error(w, "audit is only available after server-side tests pass", http.StatusForbidden)
-		return
-	}
-	prompt := "Evaluate whether the learner genuinely understands their submitted solution. Use the subject, official audit material, code, questions, and answers below. Reply on the first line with exactly PASS or FAIL, then give concise constructive feedback. Do not reward answer length alone.\n\nSubject: " + input.SubjectSlug + "\n\nBrief:\n" + input.SubjectContent + "\n\nOfficial audit:\n" + input.AuditContent + "\n\nSubmitted code:\n" + input.Code
-	for i := range input.Answers {
-		question := ""
-		if i < len(input.Questions) {
-			question = input.Questions[i]
-		}
-		prompt += "\n\nQuestion: " + question + "\nAnswer: " + input.Answers[i]
-	}
-	response, err := s.ai.Complete(r.Context(), ai.CompleteRequest{
-		Messages: []ai.Message{
-			{Role: "system", Content: "You are Gauntlex AI Auditor. You are independent from the AI Guide. Evaluate demonstrated understanding rigorously and fairly."},
-			{Role: "user", Content: prompt},
-		},
-		MaxTokens: 500, Temperature: 0.1,
-	})
-	if err != nil {
-		http.Error(w, "AI auditor is temporarily unavailable", http.StatusBadGateway)
-		return
-	}
-	passed := len(response.Content) >= 4 && response.Content[:4] == "PASS"
-	if err := s.store.FinishAudit(r.Context(), userID, input.SubmissionID, response.Content, passed); err != nil {
-		http.Error(w, "failed to save audit result", http.StatusInternalServerError)
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"passed": passed, "feedback": response.Content})
-}
-
-type guideRequest struct {
-	Message        string `json:"message"`
-	SubjectSlug    string `json:"subjectSlug"`
-	SubjectContent string `json:"subjectContent"`
-	Attempts       int    `json:"attempts"`
-}
-
-func (s *Server) handleGuide(w http.ResponseWriter, r *http.Request) {
 	var input guideRequest
-	if err := json.NewDecoder(r.Body).Decode(&input); err != nil || input.Message == "" {
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&input); err != nil || input.Message == "" || input.SubjectSlug == "" {
 		http.Error(w, "message is required", http.StatusBadRequest)
 		return
 	}
+	subject, err := s.store.SubjectBySlug(r.Context(), input.SubjectSlug)
+	if err != nil {
+		http.Error(w, "task not found", http.StatusNotFound)
+		return
+	}
+	allowed, err := s.store.CanAccessSubject(r.Context(), userID, subject.ID)
+	if err != nil || !allowed {
+		http.Error(w, "task is locked", http.StatusForbidden)
+		return
+	}
+	trusted, err := s.curriculum.ReadContext(*subject)
+	if err != nil {
+		http.Error(w, "trusted task context unavailable", http.StatusInternalServerError)
+		return
+	}
+	attempts := s.store.AttemptsForSubject(r.Context(), userID, subject.ID)
 
 	contextPrompt := "You are Gauntlex AI Guide. Help learners reason about programming tasks without giving them a complete solution or runnable answer. Be concise, Socratic, encouraging, and ask a useful follow-up question."
-	if input.SubjectContent != "" {
-		contextPrompt += "\n\nActive subject: " + input.SubjectSlug + "\nSubject brief:\n" + input.SubjectContent
-	}
-	if input.Attempts > 0 {
+	contextPrompt += "\n\nActive subject: " + input.SubjectSlug + "\nSubject brief:\n" + limitText(trusted.Brief, 12000)
+	if attempts > 0 {
 		contextPrompt += "\nThe learner has made failed attempts. Increase hint specificity while still withholding a complete runnable solution."
 	}
 

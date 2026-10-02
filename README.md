@@ -11,8 +11,8 @@ curriculum research this platform is built on.
 frontend/   Vite + React + TypeScript, Clerk auth, React Router
 backend/    Go HTTP API — Postgres (Neon) store, provider-agnostic AI client
             for the Guide/Auditor, Docker-based sandbox test runner
-sandbox/    Standalone Dockerfiles for the per-language sandbox execution
-            images the backend runs submissions in (not part of the Go module)
+sandbox/    Self-hosted Docker execution worker and per-language images
+e2b-worker/ Hosted E2B execution worker used when the API host has no Docker
 ```
 
 ## Local development
@@ -91,13 +91,14 @@ and curriculum state are persisted in Postgres. AI Guide and Auditor calls
 use the configured provider.
 
 Local execution uses the Docker sandbox images in `sandbox/images`. Hosted
-platforms without a Docker daemon must configure `EXECUTION_SERVICE_URL` and
-`EXECUTION_SERVICE_TOKEN` for a compatible isolated worker. Formal curriculum
-submission requires that worker to receive the server-owned test bundle; the
-browser never supplies hidden tests.
+platforms without a Docker daemon can deploy `e2b-worker/`, then configure the
+API's `EXECUTION_SERVICE_URL` and `EXECUTION_SERVICE_TOKEN`. Set `E2B_API_KEY`
+only on that worker. Formal curriculum submission sends its server-owned test
+bundle directly from the API to the worker; the browser never receives or
+supplies hidden tests.
 
-The repository includes the authenticated worker, automatic HTTPS proxy, and
-production Docker Compose deployment in `sandbox/`. See the production worker
-section of `sandbox/README.md` for setup. A production backend intentionally
-refuses to start when the worker URL or a strong token is missing, preventing
-a deployment whose Run button can never work.
+The repository includes both the authenticated self-hosted worker in `sandbox/`
+and the managed E2B worker in `e2b-worker/`. See their README files for setup.
+A production backend intentionally refuses to start when the worker URL or a
+strong token is missing, preventing a deployment whose Run button can never
+work.

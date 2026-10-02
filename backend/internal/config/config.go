@@ -19,6 +19,7 @@ type Config struct {
 	ExecutionServiceURL   string
 	ExecutionServiceToken string
 	MigrationsPath        string
+	CurriculumRoot        string
 }
 
 func Load() (*Config, error) {
@@ -36,6 +37,7 @@ func Load() (*Config, error) {
 		ExecutionServiceURL:   os.Getenv("EXECUTION_SERVICE_URL"),
 		ExecutionServiceToken: os.Getenv("EXECUTION_SERVICE_TOKEN"),
 		MigrationsPath:        getEnv("MIGRATIONS_PATH", "migrations"),
+		CurriculumRoot:        getEnv("CURRICULUM_ROOT", "../01"),
 	}
 
 	if cfg.DatabaseURL == "" {

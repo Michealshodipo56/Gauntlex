@@ -10,6 +10,7 @@ import (
 
 	"github.com/Michealshodipo56/gauntlex/backend/internal/ai"
 	"github.com/Michealshodipo56/gauntlex/backend/internal/config"
+	"github.com/Michealshodipo56/gauntlex/backend/internal/curriculum"
 	"github.com/Michealshodipo56/gauntlex/backend/internal/httpserver"
 	"github.com/Michealshodipo56/gauntlex/backend/internal/sandbox"
 	"github.com/Michealshodipo56/gauntlex/backend/internal/store"
@@ -49,7 +50,7 @@ func main() {
 	if cfg.ExecutionServiceURL != "" {
 		runner = sandbox.NewRemoteRunner(cfg.ExecutionServiceURL, cfg.ExecutionServiceToken)
 	}
-	srv := httpserver.New(st, aiClient, runner, cfg.FrontendOrigin)
+	srv := httpserver.New(st, aiClient, runner, curriculum.NewResolver(cfg.CurriculumRoot), cfg.FrontendOrigin)
 
 	log.Printf("gauntlex backend listening on :%s (ai provider: %s)", cfg.Port, cfg.AIProvider)
 	if err := http.ListenAndServe(":"+cfg.Port, srv); err != nil {

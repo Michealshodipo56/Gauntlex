@@ -29,6 +29,9 @@ import { useApi } from "../lib/useApi";
 
 type SpecialEvent = { id:string; title:string; description:string; difficulty:string; rewardXp:number; endsAt?:string };
 
+function activityLabel(type:string,title:string){if(type==="task_passed")return `Completed ${title}`;if(type==="task_unlocked")return `Unlocked ${title}`;if(type==="submission_created")return `Submitted ${title}`;return title;}
+function timeAgo(value:string){const seconds=Math.max(0,Math.floor((Date.now()-new Date(value).getTime())/1000));if(seconds<60)return "just now";if(seconds<3600)return `${Math.floor(seconds/60)}m ago`;if(seconds<86400)return `${Math.floor(seconds/3600)}h ago`;return `${Math.floor(seconds/86400)}d ago`;}
+
 const Card = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
   <motion.section
     whileHover={{ y: -3 }}
@@ -121,8 +124,9 @@ export function Dashboard() {
   const streak = calculateStreak(progress);
   const completedCount = curriculum.filter(subject => progress.completed.includes(subject.slug)).length;
   const auditCount = curriculum.filter(subject => progress.auditPassed.includes(subject.slug)).length;
-  const completedPercent = curriculum.length ? completedCount / curriculum.length * 100 : 0;
-  const auditPercent = curriculum.length ? auditCount / curriculum.length * 100 : 0;
+  const totalTasks = progress.total || curriculum.length;
+  const completedPercent = totalTasks ? completedCount / totalTasks * 100 : 0;
+  const auditPercent = totalTasks ? auditCount / totalTasks * 100 : 0;
   const codingPercent = Math.min(100, progress.codingSeconds / (40 * 3600) * 100);
   const currentSubject = curriculum.find(subject => subjectStatus(subject, progress) === "current") || curriculum[0];
   const currentIndex = Math.max(0, curriculum.indexOf(currentSubject));
@@ -176,7 +180,7 @@ export function Dashboard() {
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <MetricCard
                 icon={<BookOpen size={22} className="text-[#11121B]" />}
-                value={`${completedCount} / ${curriculum.length}`}
+                value={`${completedCount} / ${totalTasks}`}
                 label="Projects completed"
                 tone="bg-[#EAFFA9]"
                 progressColor="bg-[#BDFB47]"
@@ -222,7 +226,7 @@ export function Dashboard() {
                 <div>
                   <div className="flex flex-wrap items-center gap-2.5">
                     <span className="rounded-lg bg-[#6A30FF] px-2.5 py-1 text-sm font-extrabold text-white">
-                      04
+                      {String(currentIndex + 1).padStart(2,"0")}
                     </span>
                     <h3 className="text-2xl font-black text-white tracking-tight">{currentSubject.title}</h3>
                     <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-slate-300">
@@ -372,7 +376,7 @@ export function Dashboard() {
               </div>
 
               <div className="relative flex items-center">
-                <DonutProgress completed={completedCount} total={curriculum.length} />
+                <DonutProgress completed={completedCount} total={totalTasks} />
               </div>
 
               {/* Next Unlock Section */}
@@ -441,33 +445,8 @@ export function Dashboard() {
               </div>
 
               <div className="space-y-3.5">
-                <div className="flex items-center gap-3 text-xs">
-                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#BDFB47] text-[#11121B] font-bold">
-                    <Check size={14} strokeWidth={3} />
-                  </span>
-                  <span className="flex-1 font-semibold text-slate-800">
-                    Passed tests for get_next_line
-                  </span>
-                  <span className="text-[11px] font-medium text-slate-400">2 days ago</span>
-                </div>
-
-                <div className="flex items-center gap-3 text-xs">
-                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#6A30FF] text-white">
-                    <Play size={10} fill="currentColor" />
-                  </span>
-                  <span className="flex-1 font-semibold text-slate-800">Started {currentSubject.title}</span>
-                  <span className="text-[11px] font-medium text-slate-400">3 days ago</span>
-                </div>
-
-                <div className="flex items-center gap-3 text-xs">
-                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#BDFB47] text-[#11121B] font-bold">
-                    <Check size={14} strokeWidth={3} />
-                  </span>
-                  <span className="flex-1 font-semibold text-slate-800">
-                    Completed born2beroot
-                  </span>
-                  <span className="text-[11px] font-medium text-slate-400">4 days ago</span>
-                </div>
+                {progress.recentActivity.slice(0,3).map(activity=><div key={`${activity.type}-${activity.slug}-${activity.createdAt}`} className="flex items-center gap-3 text-xs"><span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${activity.type==="task_passed"?"bg-[#BDFB47] text-[#11121B]":"bg-[#6A30FF] text-white"}`}>{activity.type==="task_passed"?<Check size={14} strokeWidth={3}/>:<Play size={10} fill="currentColor"/>}</span><span className="flex-1 font-semibold text-slate-800">{activityLabel(activity.type,activity.title)}</span><span className="text-[11px] font-medium text-slate-400">{timeAgo(activity.createdAt)}</span></div>)}
+                {progress.recentActivity.length===0&&<p className="text-xs leading-5 text-slate-400">Your submissions and completed tasks will appear here.</p>}
               </div>
             </Card>
           </aside>

@@ -19,11 +19,6 @@ const subjectReadmes = import.meta.glob("../../../01/subjects/**/README.md", {
   import: "default",
 }) as Record<string, () => Promise<string>>;
 
-const auditReadmes = import.meta.glob("../../../01/subjects/**/audit/README.md", {
-  query: "?raw",
-  import: "default",
-}) as Record<string, () => Promise<string>>;
-
 const PRIORITY = [
   "hello", "displayp", "displays", "only1", "onlya", "onlyb", "onlyf", "onlyz", "printalphabet", "printreversealphabet",
   "printnbr", "printstr", "strlen", "swap", "divmod", "iterativefactorial", "recursivefactorial", "fibonacci", "isprime",
@@ -312,15 +307,10 @@ export function getSubject(slug: string | undefined) {
 export async function loadSubjectDetails(subject: CurriculumSubject) {
   const relative = subject.sourcePath.replace(/^01\/subjects\//, "");
   const readmePath = Object.keys(subjectReadmes).find(path => path.endsWith(`/subjects/${relative}`));
-  const auditPath = readmePath?.replace(/\/README\.md$/, "/audit/README.md");
-  const [content, auditContent] = await Promise.all([
-    readmePath ? subjectReadmes[readmePath]() : Promise.resolve(""),
-    auditPath && auditReadmes[auditPath] ? auditReadmes[auditPath]() : Promise.resolve(""),
-  ]);
-  return { content, auditContent };
+  const content = readmePath ? await subjectReadmes[readmePath]() : "";
+  return { content };
 }
 
-const STORAGE_KEY = "gauntlex-curriculum-progress-v1";
 export interface SavedProgress {
   completed: string[];
   submitted: string[];
@@ -328,68 +318,26 @@ export interface SavedProgress {
   auditPassed: string[];
   completedAt: Record<string, string>;
   codingSeconds: number;
+  unlocked: string[];
+  locked: string[];
+  current: string;
+  xp: number;
+  streak: number;
+  total: number;
+  recentActivity: Array<{ type: string; slug: string; title: string; createdAt: string }>;
+  submissions: Record<string, { id: string; status: string; auditId?: string }>;
+  achievements: string[];
   updatedAt: string;
 }
 
-const emptyProgress = (): SavedProgress => ({
-  completed: [], submitted: [], attempts: {}, auditPassed: [], completedAt: {},
-  codingSeconds: 0, updatedAt: new Date().toISOString(),
-});
-
-export function readProgress(): SavedProgress {
-  try {
-    const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") as SavedProgress | null;
-    if (value) return { ...emptyProgress(), ...value, completedAt: value.completedAt || {} };
-  } catch { /* reset malformed local state */ }
-  return emptyProgress();
-}
-
-export function writeProgress(next: SavedProgress) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...next, updatedAt: new Date().toISOString() }));
-  window.dispatchEvent(new CustomEvent("gauntlex-progress"));
-}
-
-export function subjectStatus(subject: CurriculumSubject, progress = readProgress()): CurriculumStatus {
+export function subjectStatus(subject: CurriculumSubject, progress: SavedProgress): CurriculumStatus {
   if (progress.completed.includes(subject.slug)) return "completed";
   if (progress.auditPassed.includes(subject.slug)) return "completed";
   if (progress.submitted.includes(subject.slug)) return "auditing";
-  if (specialTasks.some(item => item.slug === subject.slug)) return "current";
-  const currentIndex = curriculum.findIndex(item => !progress.completed.includes(item.slug));
-  return curriculum[currentIndex]?.slug === subject.slug ? "current" : "locked";
+  if (progress.unlocked.includes(subject.slug) || progress.current === subject.slug) return "current";
+  return "locked";
 }
 
-export function markSubmitted(slug: string) {
-  const progress = readProgress();
-  if (!progress.submitted.includes(slug)) progress.submitted.push(slug);
-  progress.attempts[slug] = (progress.attempts[slug] || 0) + 1;
-  writeProgress(progress);
-}
-
-export function markAttempt(slug: string) {
-  const progress = readProgress();
-  progress.attempts[slug] = (progress.attempts[slug] || 0) + 1;
-  writeProgress(progress);
-}
-
-export function markAuditPassed(slug: string) {
-  const progress = readProgress();
-  if (!progress.auditPassed.includes(slug)) progress.auditPassed.push(slug);
-  if (!progress.completed.includes(slug)) {
-    progress.completed.push(slug);
-    progress.completedAt[slug] = new Date().toISOString();
-  } else if (!progress.completedAt[slug]) {
-    progress.completedAt[slug] = new Date().toISOString();
-  }
-  progress.submitted = progress.submitted.filter(item => item !== slug);
-  writeProgress(progress);
-}
-
-export function addCodingSeconds(seconds: number) {
-  if (seconds <= 0) return;
-  const progress = readProgress();
-  progress.codingSeconds += Math.floor(seconds);
-  writeProgress(progress);
-}
 
 function localDayKey(value: string | Date) {
   const date = value instanceof Date ? value : new Date(value);
@@ -398,6 +346,7 @@ function localDayKey(value: string | Date) {
 }
 
 export function calculateStreak(progress: SavedProgress) {
+  if (typeof progress.streak === "number") return progress.streak;
   const activeDays = new Set(Object.values(progress.completedAt).map(localDayKey).filter(Boolean));
   if (!activeDays.size) return 0;
 

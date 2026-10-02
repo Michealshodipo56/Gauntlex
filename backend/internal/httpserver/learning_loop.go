@@ -1,0 +1,360 @@
+package httpserver
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/Michealshodipo56/gauntlex/backend/internal/ai"
+	trustedcurriculum "github.com/Michealshodipo56/gauntlex/backend/internal/curriculum"
+	"github.com/Michealshodipo56/gauntlex/backend/internal/sandbox"
+	"github.com/Michealshodipo56/gauntlex/backend/internal/store"
+	"github.com/go-chi/chi/v5"
+)
+
+type submitRequest struct {
+	SubjectSlug string            `json:"subjectSlug"`
+	Files       map[string]string `json:"files"`
+}
+
+type submissionResponse struct {
+	Submission *store.Submission   `json:"submission"`
+	Audit      *store.AuditSession `json:"audit,omitempty"`
+}
+
+func (s *Server) handleSubjectAccess(w http.ResponseWriter, r *http.Request) {
+	userID, _ := userIDFromContext(r.Context())
+	subject, err := s.store.SubjectBySlug(r.Context(), chi.URLParam(r, "subjectSlug"))
+	if errors.Is(err, store.ErrSubjectNotFound) {
+		http.Error(w, "task not found", http.StatusNotFound)
+		return
+	}
+	if err != nil {
+		http.Error(w, "failed to load task", 500)
+		return
+	}
+	allowed, err := s.store.CanAccessSubject(r.Context(), userID, subject.ID)
+	if err != nil {
+		http.Error(w, "failed to verify task access", 500)
+		return
+	}
+	if !allowed {
+		http.Error(w, "task is locked", http.StatusForbidden)
+		return
+	}
+	writeJSON(w, 200, map[string]any{"slug": subject.Slug, "allowed": true})
+}
+
+func (s *Server) handleSubmit(w http.ResponseWriter, r *http.Request) {
+	userID, _ := userIDFromContext(r.Context())
+	r.Body = http.MaxBytesReader(w, r.Body, sandbox.MaxRequestBytes+32_000)
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+	var input submitRequest
+	if decoder.Decode(&input) != nil || input.SubjectSlug == "" || len(input.Files) == 0 {
+		http.Error(w, "task and source files are required", 400)
+		return
+	}
+	subject, err := s.store.SubjectBySlug(r.Context(), input.SubjectSlug)
+	if errors.Is(err, store.ErrSubjectNotFound) {
+		http.Error(w, "task not found", 404)
+		return
+	}
+	if err != nil {
+		http.Error(w, "failed to load task", 500)
+		return
+	}
+	allowed, err := s.store.CanAccessSubject(r.Context(), userID, subject.ID)
+	if err != nil {
+		http.Error(w, "failed to verify progression", 500)
+		return
+	}
+	if !allowed {
+		http.Error(w, "task is locked", 403)
+		return
+	}
+	formal, err := s.curriculum.PrepareFormalRequest(*subject, input.Files)
+	if errors.Is(err, trustedcurriculum.ErrTestsUnavailable) {
+		http.Error(w, "formal tests are not configured for this task", http.StatusUnprocessableEntity)
+		return
+	}
+	if err != nil {
+		http.Error(w, "trusted test configuration is unavailable", 500)
+		return
+	}
+	if err = sandbox.ValidateRequest(formal); err != nil {
+		http.Error(w, err.Error(), 400)
+		return
+	}
+	learnerFiles, _ := json.Marshal(input.Files)
+	submission, err := s.store.CreateSubmission(r.Context(), userID, *subject, string(formal.Language), learnerFiles)
+	if errors.Is(err, store.ErrSubjectLocked) {
+		http.Error(w, "task is locked or already being evaluated", 403)
+		return
+	}
+	if err != nil {
+		http.Error(w, "failed to create submission", 500)
+		return
+	}
+	if err = s.store.TransitionSubmission(r.Context(), userID, submission.ID, store.SubmissionSubmitted, store.SubmissionTesting); err != nil {
+		http.Error(w, "failed to begin formal evaluation", 409)
+		return
+	}
+	submission.Status = store.SubmissionTesting
+	ctx, cancel := context.WithTimeout(r.Context(), 12*time.Second)
+	defer cancel()
+	result, runErr := s.runner.Run(ctx, formal)
+	if runErr != nil {
+		result = &sandbox.Result{Passed: false, ExitCode: -1, Stderr: runErr.Error(), TimedOut: errors.Is(ctx.Err(), context.DeadlineExceeded)}
+	}
+	passed := result.Passed && result.ExitCode == 0 && !result.TimedOut
+	feedback := safeTestFeedback(result, passed)
+	internal, _ := json.Marshal(map[string]any{"stdout": result.Stdout, "stderr": result.Stderr, "exitCode": result.ExitCode, "timedOut": result.TimedOut, "durationMs": result.DurationMS})
+	if err = s.store.RecordFormalResult(r.Context(), userID, *submission, passed, result.ExitCode, result.TimedOut, result.DurationMS, feedback, internal); err != nil {
+		http.Error(w, "failed to store test result", 500)
+		return
+	}
+	if !passed {
+		submission.Status = store.SubmissionTestFailed
+		submission.LearnerFeedback = feedback
+		writeJSON(w, 201, submissionResponse{Submission: submission})
+		return
+	}
+	submission.Status = store.SubmissionAwaitingAudit
+	submission.LearnerFeedback = feedback
+	audit, err := s.prepareAudit(r.Context(), userID, *submission, *subject)
+	if err != nil {
+		writeJSON(w, 201, submissionResponse{Submission: submission})
+		return
+	}
+	writeJSON(w, 201, submissionResponse{Submission: submission, Audit: audit})
+}
+
+func safeTestFeedback(result *sandbox.Result, passed bool) string {
+	if passed {
+		return "All formal tests passed. Complete the audit to finish this task."
+	}
+	if result.TimedOut {
+		return "The formal evaluation timed out. Check for infinite loops or work that is too expensive."
+	}
+	if result.ExitCode < 0 {
+		return "The secure execution service could not complete the evaluation. Please retry."
+	}
+	if strings.Contains(strings.ToLower(result.Stderr), "compile") || strings.Contains(strings.ToLower(result.Stderr), "syntax") {
+		return "The solution did not compile during formal evaluation. Review the compiler errors from an informal Run and try again."
+	}
+	return "The solution did not pass all hidden tests. Review the task requirements and edge cases, then submit a new attempt."
+}
+
+func (s *Server) handleSubmission(w http.ResponseWriter, r *http.Request) {
+	userID, _ := userIDFromContext(r.Context())
+	submission, err := s.store.SubmissionForUser(r.Context(), userID, chi.URLParam(r, "submissionID"))
+	if errors.Is(err, store.ErrSubmissionNotFound) {
+		http.Error(w, "submission not found", 404)
+		return
+	}
+	if err != nil {
+		http.Error(w, "failed to load submission", 500)
+		return
+	}
+	response := submissionResponse{Submission: submission}
+	if submission.Status == store.SubmissionAwaitingAudit || submission.Status == store.SubmissionAuditInProgress || submission.Status == store.SubmissionPassed {
+		if audit, e := s.store.AuditForSubmission(r.Context(), userID, submission.ID); e == nil {
+			response.Audit = audit
+		}
+	}
+	writeJSON(w, 200, response)
+}
+
+func (s *Server) handlePrepareAudit(w http.ResponseWriter, r *http.Request) {
+	userID, _ := userIDFromContext(r.Context())
+	submission, err := s.store.SubmissionForUser(r.Context(), userID, chi.URLParam(r, "submissionID"))
+	if errors.Is(err, store.ErrSubmissionNotFound) {
+		http.Error(w, "submission not found", 404)
+		return
+	}
+	if err != nil {
+		http.Error(w, "failed to load submission", 500)
+		return
+	}
+	if submission.Status != store.SubmissionAwaitingAudit && submission.Status != store.SubmissionAuditInProgress {
+		http.Error(w, "audit is only available after formal tests pass", 403)
+		return
+	}
+	if existing, e := s.store.AuditForSubmission(r.Context(), userID, submission.ID); e == nil {
+		writeJSON(w, 200, existing)
+		return
+	}
+	subject, err := s.store.SubjectBySlug(r.Context(), submission.SubjectSlug)
+	if err != nil {
+		http.Error(w, "failed to load task", 500)
+		return
+	}
+	audit, err := s.prepareAudit(r.Context(), userID, *submission, *subject)
+	if err != nil {
+		http.Error(w, "AI auditor is temporarily unavailable", 502)
+		return
+	}
+	writeJSON(w, 201, audit)
+}
+
+func (s *Server) prepareAudit(ctx context.Context, userID string, submission store.Submission, subject store.Subject) (*store.AuditSession, error) {
+	trusted, err := s.curriculum.ReadContext(subject)
+	if err != nil {
+		return nil, err
+	}
+	var files map[string]string
+	if json.Unmarshal(submission.SourceFiles, &files) != nil {
+		return nil, fmt.Errorf("invalid stored submission")
+	}
+	prompt := `Generate exactly 3 audit questions as a JSON array. Each item must have an "id" and "prompt". Questions must test the learner's understanding of their actual implementation, including implementation choices, edge cases, complexity or language concepts. Do not include answers, grading criteria, markdown, or generic memorization questions.` + "\n\nTrusted task brief:\n" + limitText(trusted.Brief, 12000) + "\n\nTrusted audit criteria:\n" + limitText(trusted.Audit, 10000) + "\n\nSubmitted files:\n" + formatFiles(files)
+	response, err := s.ai.Complete(ctx, ai.CompleteRequest{Messages: []ai.Message{{Role: "system", Content: "You are the Gauntlex server-side auditor. Return strict JSON only."}, {Role: "user", Content: prompt}}, MaxTokens: 700, Temperature: .35})
+	if err != nil {
+		return nil, err
+	}
+	questions, err := parseAuditQuestions(response.Content)
+	if err != nil {
+		return nil, err
+	}
+	return s.store.CreateAuditSession(ctx, userID, submission, questions)
+}
+
+func parseAuditQuestions(content string) ([]store.AuditQuestion, error) {
+	content = strings.TrimSpace(content)
+	if start := strings.Index(content, "["); start >= 0 {
+		if end := strings.LastIndex(content, "]"); end > start {
+			content = content[start : end+1]
+		}
+	}
+	var questions []store.AuditQuestion
+	if json.Unmarshal([]byte(content), &questions) != nil || len(questions) < 3 || len(questions) > 5 {
+		return nil, fmt.Errorf("auditor returned invalid questions")
+	}
+	seen := map[string]bool{}
+	for i := range questions {
+		questions[i].ID = strings.TrimSpace(questions[i].ID)
+		questions[i].Prompt = strings.TrimSpace(questions[i].Prompt)
+		if questions[i].ID == "" {
+			questions[i].ID = fmt.Sprintf("q%d", i+1)
+		}
+		if seen[questions[i].ID] || len(questions[i].Prompt) < 15 {
+			return nil, fmt.Errorf("auditor returned invalid questions")
+		}
+		seen[questions[i].ID] = true
+	}
+	return questions, nil
+}
+
+func (s *Server) handleAuditSession(w http.ResponseWriter, r *http.Request) {
+	userID, _ := userIDFromContext(r.Context())
+	session, err := s.store.AuditSessionForUser(r.Context(), userID, chi.URLParam(r, "auditID"))
+	if errors.Is(err, store.ErrAuditNotFound) {
+		http.Error(w, "audit not found", 404)
+		return
+	}
+	if err != nil {
+		http.Error(w, "failed to load audit", 500)
+		return
+	}
+	writeJSON(w, 200, session)
+}
+
+func (s *Server) handleAuditAnswer(w http.ResponseWriter, r *http.Request) {
+	userID, _ := userIDFromContext(r.Context())
+	var input struct {
+		QuestionID string `json:"questionId"`
+		Answer     string `json:"answer"`
+	}
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+	if decoder.Decode(&input) != nil || input.QuestionID == "" || len(strings.TrimSpace(input.Answer)) < 12 {
+		http.Error(w, "questionId and a substantive answer are required", 400)
+		return
+	}
+	submission, subject, session, err := s.store.SubmissionAuditContext(r.Context(), userID, chi.URLParam(r, "auditID"))
+	if errors.Is(err, store.ErrAuditNotFound) {
+		http.Error(w, "audit not found", 404)
+		return
+	}
+	if err != nil {
+		http.Error(w, "failed to load audit", 500)
+		return
+	}
+	if session.Status == "passed" || session.Status == "failed" {
+		writeJSON(w, 200, session)
+		return
+	}
+	if len(session.Answers) >= len(session.Questions) {
+		http.Error(w, "audit is already complete", 409)
+		return
+	}
+	question := session.Questions[len(session.Answers)]
+	if question.ID != input.QuestionID {
+		http.Error(w, "answer the current audit question", 409)
+		return
+	}
+	trusted, err := s.curriculum.ReadContext(*subject)
+	if err != nil {
+		http.Error(w, "trusted audit context unavailable", 500)
+		return
+	}
+	var files map[string]string
+	_ = json.Unmarshal(submission.SourceFiles, &files)
+	prompt := `Evaluate the learner's answer to the current audit question. Use the trusted task, audit criteria, and their actual submitted implementation. Return strict JSON: {"passed":true|false,"feedback":"brief constructive feedback"}. Do not reveal an answer key or hidden tests.` + "\n\nTask:\n" + limitText(trusted.Brief, 10000) + "\n\nAudit criteria:\n" + limitText(trusted.Audit, 8000) + "\n\nImplementation:\n" + formatFiles(files) + "\n\nQuestion:\n" + question.Prompt + "\n\nLearner answer:\n" + input.Answer
+	response, err := s.ai.Complete(r.Context(), ai.CompleteRequest{Messages: []ai.Message{{Role: "system", Content: "You are a rigorous Gauntlex audit evaluator. Return strict JSON only."}, {Role: "user", Content: prompt}}, MaxTokens: 350, Temperature: .1})
+	if err != nil {
+		http.Error(w, "AI auditor is temporarily unavailable", 502)
+		return
+	}
+	verdict, err := parseAuditVerdict(response.Content)
+	if err != nil {
+		http.Error(w, "AI auditor returned an invalid evaluation; retry safely", 502)
+		return
+	}
+	answer := store.AuditAnswer{QuestionID: input.QuestionID, Answer: input.Answer, Passed: verdict.Passed, Feedback: verdict.Feedback}
+	final := !verdict.Passed || len(session.Answers)+1 == len(session.Questions)
+	overall := verdict.Passed
+	for _, previous := range session.Answers {
+		overall = overall && previous.Passed
+	}
+	updated, err := s.store.SaveAuditAnswer(r.Context(), userID, session.ID, answer, final, overall, verdict.Feedback)
+	if err != nil {
+		http.Error(w, "failed to save audit answer", 500)
+		return
+	}
+	writeJSON(w, 200, updated)
+}
+
+type auditVerdict struct {
+	Passed   bool   `json:"passed"`
+	Feedback string `json:"feedback"`
+}
+
+func parseAuditVerdict(content string) (auditVerdict, error) {
+	var verdict auditVerdict
+	match := regexp.MustCompile(`(?s)\{.*\}`).FindString(content)
+	var raw map[string]json.RawMessage
+	if match == "" || json.Unmarshal([]byte(match), &raw) != nil || raw["passed"] == nil || raw["feedback"] == nil || json.Unmarshal([]byte(match), &verdict) != nil || strings.TrimSpace(verdict.Feedback) == "" {
+		return verdict, fmt.Errorf("invalid audit verdict")
+	}
+	return verdict, nil
+}
+func limitText(value string, max int) string {
+	if len(value) > max {
+		return value[:max]
+	}
+	return value
+}
+func formatFiles(files map[string]string) string {
+	var b strings.Builder
+	for name, content := range files {
+		b.WriteString("\n--- " + name + " ---\n")
+		b.WriteString(limitText(content, 30000))
+	}
+	return limitText(b.String(), 60000)
+}
