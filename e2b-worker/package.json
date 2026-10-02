@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node src/server.mjs",
     "test": "node --test",
-    "template:build": "e2b template build --name gauntlex-runtime --dockerfile e2b.Dockerfile"
+    "template:build": "e2b template create gauntlex-runtime --dockerfile e2b.Dockerfile"
   },
   "dependencies": {
     "e2b": "2.52.0"
