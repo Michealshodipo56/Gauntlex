@@ -112,7 +112,7 @@ func (s *Store) CreateSubmission(ctx context.Context, userID string, subject Sub
 	if _, err = tx.Exec(ctx, `UPDATE user_progress SET status='submitted',attempts=attempts+1,updated_at=now() WHERE user_id=$1 AND subject_id=$2`, userID, subject.ID); err != nil {
 		return nil, err
 	}
-	if _, err = tx.Exec(ctx, `INSERT INTO learning_events(user_id,event_type,subject_id,submission_id,event_key) VALUES($1,'submission_created',$2,$3,'submission-'||$3) ON CONFLICT(user_id,event_key) DO NOTHING`, userID, subject.ID, submission.ID); err != nil {
+	if _, err = tx.Exec(ctx, `INSERT INTO learning_events(user_id,event_type,subject_id,submission_id,event_key) VALUES($1,'submission_created',$2,$3,$4) ON CONFLICT(user_id,event_key) DO NOTHING`, userID, subject.ID, submission.ID, "submission-"+submission.ID); err != nil {
 		return nil, err
 	}
 	if err = tx.Commit(ctx); err != nil {
@@ -337,10 +337,10 @@ func completeAuditTx(ctx context.Context, tx pgx.Tx, userID, sessionID, submissi
 	if err := tx.QueryRow(ctx, `SELECT slug,title FROM subjects WHERE id=$1`, subjectID).Scan(&slug, &title); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO learning_events(user_id,event_type,subject_id,submission_id,event_key) VALUES($1,'task_passed',$2,$3,'task-passed-'||$2) ON CONFLICT(user_id,event_key) DO NOTHING`, userID, subjectID, submissionID); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO learning_events(user_id,event_type,subject_id,submission_id,event_key) VALUES($1,'task_passed',$2,$3,$4) ON CONFLICT(user_id,event_key) DO NOTHING`, userID, subjectID, submissionID, "task-passed-"+subjectID); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO notifications(user_id,category,title,message,href,event_key) VALUES($1,'progress','Task passed',$3,'/tasks/'||$2,'task-passed-'||$4) ON CONFLICT(user_id,event_key) DO NOTHING`, userID, slug, "You passed "+title+" and earned 150 XP.", subjectID); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO notifications(user_id,category,title,message,href,event_key) VALUES($1,'progress','Task passed',$3,'/tasks/'||$2,$4) ON CONFLICT(user_id,event_key) DO NOTHING`, userID, slug, "You passed "+title+" and earned 150 XP.", "task-passed-"+subjectID); err != nil {
 		return err
 	}
 	var nextID, nextSlug, nextTitle string
@@ -349,8 +349,8 @@ func completeAuditTx(ctx context.Context, tx pgx.Tx, userID, sessionID, submissi
 		if _, err = tx.Exec(ctx, `INSERT INTO user_progress(user_id,subject_id,status,unlocked_at) VALUES($1,$2,'current',now()) ON CONFLICT(user_id,subject_id) DO UPDATE SET status=CASE WHEN user_progress.status='passed' THEN user_progress.status ELSE 'current' END,unlocked_at=COALESCE(user_progress.unlocked_at,now()),updated_at=now()`, userID, nextID); err != nil {
 			return err
 		}
-		_, _ = tx.Exec(ctx, `INSERT INTO notifications(user_id,category,title,message,href,event_key) VALUES($1,'progress','Next task unlocked',$3,'/tasks/'||$2,'task-unlocked-'||$4) ON CONFLICT(user_id,event_key) DO NOTHING`, userID, nextSlug, nextTitle+" is ready.", nextID)
-		_, _ = tx.Exec(ctx, `INSERT INTO learning_events(user_id,event_type,subject_id,event_key) VALUES($1,'task_unlocked',$2,'task-unlocked-'||$2) ON CONFLICT(user_id,event_key) DO NOTHING`, userID, nextID)
+		_, _ = tx.Exec(ctx, `INSERT INTO notifications(user_id,category,title,message,href,event_key) VALUES($1,'progress','Next task unlocked',$3,'/tasks/'||$2,$4) ON CONFLICT(user_id,event_key) DO NOTHING`, userID, nextSlug, nextTitle+" is ready.", "task-unlocked-"+nextID)
+		_, _ = tx.Exec(ctx, `INSERT INTO learning_events(user_id,event_type,subject_id,event_key) VALUES($1,'task_unlocked',$2,$3) ON CONFLICT(user_id,event_key) DO NOTHING`, userID, nextID, "task-unlocked-"+nextID)
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return err
 	}

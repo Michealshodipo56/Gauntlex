@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
-  ArrowLeft, ArrowRight, Bell, Check, ChevronDown, Circle, Clipboard,
+  AlertTriangle, ArrowLeft, ArrowRight, Bell, Check, ChevronDown, Circle, Clipboard,
   FileText, Lightbulb, Menu, Play, Plus,
   Send, Settings, Sparkles, Trash2, X,
 } from "lucide-react";
@@ -121,6 +121,8 @@ export function TaskWorkspace() {
   const [guideSending, setGuideSending] = useState(false);
   const [notes, setNotes] = useState(() => localStorage.getItem(`gauntlex-notes-${subject.slug}`) || "");
   const [showSuccess, setShowSuccess] = useState(false);
+  const [successfulSubmissionId, setSuccessfulSubmissionId] = useState("");
+  const [failureFeedback, setFailureFeedback] = useState("");
   const [showAudit, setShowAudit] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [auditSession, setAuditSession] = useState<AuditSession|null>(null);
@@ -214,6 +216,9 @@ export function TaskWorkspace() {
     setTerminalTab("terminal");
     setShowTerminalSettings(false);
     setShowNewFile(false);
+    setShowSuccess(false);
+    setSuccessfulSubmissionId("");
+    setFailureFeedback("");
     setGuideMessages([]);
     setAuditStep(0);
     setAuditAnswers([]);
@@ -251,15 +256,15 @@ export function TaskWorkspace() {
     } finally { setRunning(false); }
   };
   const submit = async () => {
-    if(running)return;setRunning(true);setSubmitError("");setTerminal(["gauntlex@workspace$ submitting for formal evaluation…"]);setTerminalTab("terminal");
+    if(running)return;setRunning(true);setSubmitError("");setFailureFeedback("");setTerminal(["gauntlex@workspace$ submitting for formal evaluation…"]);setTerminalTab("terminal");
     try{
       const result=await api<SubmissionResult>("/api/submissions",{method:"POST",body:JSON.stringify({subjectSlug:subject.slug,files:Object.fromEntries(files.map(file=>[file.name,file.content]))})});
       setSubmitted(result.submission.status==="awaiting_audit"||result.submission.status==="audit_in_progress");
       setTerminal([result.submission.learnerFeedback]);setProgramOutput([result.submission.learnerFeedback]);
-      if(result.submission.status==="test_failed"){setSubmitError(result.submission.learnerFeedback);return;}
-      let audit=result.audit;
-      if(!audit){audit=await api<AuditSession>(`/api/submissions/${result.submission.id}/audit-session`,{method:"POST"});}
-      setAuditSession(audit);setAuditAnswers(Array(audit.questions.length).fill(""));setAuditStep(0);setShowSuccess(true);
+      if(result.submission.status==="test_failed"){setFailureFeedback(result.submission.learnerFeedback);window.dispatchEvent(new CustomEvent("gauntlex-progress"));return;}
+      setSuccessfulSubmissionId(result.submission.id);
+      if(result.audit){setAuditSession(result.audit);setAuditAnswers(Array(result.audit.questions.length).fill(""));setAuditStep(0);}
+      setShowSuccess(true);
       window.dispatchEvent(new CustomEvent("gauntlex-progress"));
     }catch(error){setSubmitError(error instanceof Error?error.message:"Formal evaluation is unavailable. Please retry.");}
     finally{setRunning(false);}
@@ -281,10 +286,10 @@ export function TaskWorkspace() {
       setGuideMessages(items => [...items, `Guide error: ${error instanceof Error ? error.message : "The AI Guide is unavailable. Please retry."}`]);
     } finally { setGuideSending(false); }
   };
-  const openAudit = async () => {
+  const openAudit = async (submissionId = "") => {
     setAuditFeedback("");
     if(auditSession){setShowAudit(true);return;}
-    const id=authoritativeProgress.submissions[subject.slug]?.id;
+    const id=submissionId||successfulSubmissionId||authoritativeProgress.submissions[subject.slug]?.id;
     if(!id){setSubmitError("No server-approved submission is awaiting audit.");return;}
     try{const session=await api<AuditSession>(`/api/submissions/${id}/audit-session`,{method:"POST"});setAuditSession(session);setAuditAnswers(Array(session.questions.length).fill(""));setAuditStep(session.answers?.length||0);setShowAudit(true);}catch(error){setSubmitError(error instanceof Error?error.message:"The audit could not be prepared.");}
   };
@@ -407,7 +412,8 @@ export function TaskWorkspace() {
       </aside>
     </div>
 
-    {showSuccess && <><Confetti/><div className="fixed inset-0 z-[70] grid place-items-center bg-black/75 p-4 backdrop-blur-sm"><div className="w-full max-w-md rounded-3xl border border-violet-500/50 bg-[#121421] p-8 text-center shadow-2xl"><div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-lime text-[#10130a]"><Check size={34} strokeWidth={3}/></div><h2 className="mt-5 text-2xl font-black text-white">All tests passed!</h2><p className="mt-3 text-sm leading-6 text-slate-400">Excellent work. Your solution produced the expected output. Pass the audit to unlock the next task.</p><button onClick={() => {setShowSuccess(false); setShowAudit(true);}} className="mt-6 w-full rounded-xl bg-violet-bright py-3 font-bold text-white">Proceed with Audit <ArrowRight className="ml-2 inline" size={17}/></button><button onClick={() => setShowSuccess(false)} className="mt-3 text-sm text-slate-400 hover:text-white">I’ll come back later</button></div></div></>}
+    {failureFeedback && <div className="fixed inset-0 z-[70] grid place-items-center bg-black/75 p-4 backdrop-blur-sm"><div className="w-full max-w-md rounded-3xl border border-red-400/35 bg-[#15131d] p-8 text-center shadow-2xl"><div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-red-500/15 text-red-300"><AlertTriangle size={34} strokeWidth={2.5}/></div><h2 className="mt-5 text-2xl font-black text-white">Tests didn’t pass</h2><p className="mt-3 text-sm leading-6 text-slate-300">{failureFeedback}</p><button onClick={() => setFailureFeedback("")} className="mt-6 w-full rounded-xl bg-violet-bright py-3 font-bold text-white">Back to solution</button></div></div>}
+    {showSuccess && <><Confetti/><div className="fixed inset-0 z-[70] grid place-items-center bg-black/75 p-4 backdrop-blur-sm"><div className="w-full max-w-md rounded-3xl border border-violet-500/50 bg-[#121421] p-8 text-center shadow-2xl"><div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-lime text-[#10130a]"><Check size={34} strokeWidth={3}/></div><h2 className="mt-5 text-2xl font-black text-white">All tests passed!</h2><p className="mt-3 text-sm leading-6 text-slate-400">Excellent work. Your solution passed the formal tests. Pass the audit to unlock the next task.</p><button onClick={() => {setShowSuccess(false);void openAudit(successfulSubmissionId);}} className="mt-6 w-full rounded-xl bg-violet-bright py-3 font-bold text-white">Proceed with Audit <ArrowRight className="ml-2 inline" size={17}/></button><button onClick={() => setShowSuccess(false)} className="mt-3 text-sm text-slate-400 hover:text-white">Back to task</button></div></div></>}
     {showAudit && auditSession && <div className="fixed inset-0 z-[90] grid place-items-center bg-black/80 p-4 backdrop-blur-sm"><div className="w-full max-w-xl rounded-3xl border border-white/15 bg-[#11131e] p-7"><div className="flex justify-between"><div><p className="text-xs font-bold text-violet-300">AUDIT {Math.min(auditStep + 1,auditSession.questions.length)} OF {auditSession.questions.length}</p><h2 className="mt-2 text-xl font-black text-white">Explain your solution</h2></div><button onClick={() => setShowAudit(false)}><X/></button></div>{auditSession.status==="failed"?<><p className="mt-6 rounded-xl border border-red-400/20 bg-red-500/10 p-4 text-sm leading-6 text-red-200">{auditFeedback||auditSession.feedback||"The audit was not passed. Review your implementation and submit a new attempt."}</p><button onClick={()=>setShowAudit(false)} className="mt-6 w-full rounded-lg bg-violet-bright py-3 text-sm font-bold">Return to Solve mode</button></>:<><p className="mt-6 text-sm leading-6 text-slate-300">{auditSession.questions[auditStep]?.prompt}</p><textarea value={auditAnswers[auditStep]||""} onChange={e => setAuditAnswers(items => items.map((item, i) => i === auditStep ? e.target.value : item))} className="mt-4 h-36 w-full rounded-xl border border-white/15 bg-black/20 p-4 text-sm outline-none focus:border-violet-500" placeholder="Explain in your own words..."/><p className="mt-2 text-xs text-slate-500">Your answer is evaluated securely against this submission.</p>{auditFeedback && <p className="mt-3 rounded-lg border border-white/10 bg-white/5 p-3 text-xs leading-5 text-slate-300">{auditFeedback}</p>}<div className="mt-6 flex justify-end"><button disabled={auditChecking || (auditAnswers[auditStep]||"").trim().length < 12} onClick={() => void finishAudit()} className="rounded-lg bg-lime px-5 py-2.5 text-sm font-bold text-[#10130a] disabled:bg-white/10 disabled:text-slate-600">{auditChecking ? "Evaluating…" : auditStep + 1 === auditSession.questions.length ? "Complete audit" : "Submit answer"}</button></div></>}</div></div>}
   </div>;
 }
