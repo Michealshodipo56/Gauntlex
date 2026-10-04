@@ -116,6 +116,8 @@ export function CodeEditor({
   return (
     <div
       className={`relative flex w-full flex-col overflow-hidden rounded-t-2xl border transition-colors ${
+        isFullscreen ? "min-h-0 flex-1" : ""
+      } ${
         isDarkTheme
           ? "border-white/10 bg-[#11121B] text-slate-100"
           : "border-slate-300 bg-white text-slate-900"
@@ -240,7 +242,7 @@ export function CodeEditor({
       </div>
 
       {/* Editor Body Area */}
-      <div className="h-[430px]">
+      <div className={isFullscreen ? "min-h-0 flex-1" : "h-[430px]"}>
         <Editor
           path={activeFile?.name}
           language={activeFile?.language === "shell" ? "shell" : activeFile?.language}

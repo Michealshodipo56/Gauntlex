@@ -97,7 +97,7 @@ export function PlaygroundPage() {
   const [files, setFiles] = useState<FileTab[]>(initialWorkspace.files);
   const [activeFileId, setActiveFileId] = useState<string>(initialWorkspace.activeFileId);
   const [isDarkTheme, setIsDarkTheme] = useState(initialWorkspace.isDarkTheme);
-  const [isTerminalExpanded, setIsTerminalExpanded] = useState(false);
+  const [isWorkspaceExpanded, setIsWorkspaceExpanded] = useState(false);
   const [langDropdownOpen, setLangDropdownOpen] = useState(false);
   const [langMenuPosition, setLangMenuPosition] = useState<{ top: number; left: number } | null>(null);
   const langButtonRef = useRef<HTMLButtonElement>(null);
@@ -165,6 +165,22 @@ export function PlaygroundPage() {
     };
   }, [langDropdownOpen, positionLanguageMenu]);
 
+  useEffect(() => {
+    if (!isWorkspaceExpanded) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsWorkspaceExpanded(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [isWorkspaceExpanded]);
+
   useEffect(()=>{const shareId=searchParams.get("share");if(!shareId)return;api<{language:string;code:string}>(`/api/shares/${shareId}`).then(share=>{const option=LANGUAGE_OPTIONS.find(item=>item.lang===share.language)||LANGUAGE_OPTIONS[0];setFiles([{id:"shared",name:`shared.${option.ext}`,language:share.language,code:share.code}]);setActiveFileId("shared");}).catch(()=>setOutput(["This shared playground is unavailable or has expired."]));},[api,searchParams]);
 
   const handleRunCode = async () => {
@@ -226,6 +242,41 @@ export function PlaygroundPage() {
     const newFileName = opt.lang === "java" ? "Main.java" : `${baseName}.${opt.ext}`;
     handleRenameFile(activeFile.id, newFileName);
   };
+
+  const workspace = (
+    <div
+      className={
+        isWorkspaceExpanded
+          ? `fixed inset-0 z-[10000] flex h-dvh flex-col overflow-hidden shadow-2xl ${isDarkTheme ? "bg-[#11121B]" : "bg-white"}`
+          : "space-y-0 overflow-hidden rounded-2xl shadow-2xl lg:col-span-8"
+      }
+    >
+      <CodeEditor
+        files={files}
+        activeFileId={activeFileId}
+        onSelectFile={setActiveFileId}
+        onAddFile={handleAddFile}
+        onCloseFile={handleCloseFile}
+        onRenameFile={handleRenameFile}
+        onCodeChange={handleCodeChange}
+        isDarkTheme={isDarkTheme}
+        onToggleTheme={() => setIsDarkTheme((v) => !v)}
+        isFullscreen={isWorkspaceExpanded}
+        onToggleFullscreen={() => setIsWorkspaceExpanded((expanded) => !expanded)}
+        onRunCode={handleRunCode}
+        isRunning={isRunning}
+      />
+
+      <Terminal
+        output={output}
+        isError={isError}
+        executionTimeMs={executionTime}
+        language={activeFile.language}
+        onClearOutput={() => setOutput([])}
+        isDarkTheme={isDarkTheme}
+      />
+    </div>
+  );
 
   return (
     <div className="min-h-screen bg-bg text-ink flex flex-col font-sans">
@@ -337,36 +388,7 @@ export function PlaygroundPage() {
             {/* Main Workspace Layout (Editor + Terminal on Left, AI & Share Widgets on Right) */}
             <div className="relative z-0 grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
               {/* Left Column (8 cols): Editor & Terminal */}
-              <div className="space-y-0 overflow-hidden rounded-2xl shadow-2xl lg:col-span-8">
-                {/* Code Editor */}
-                <CodeEditor
-                  files={files}
-                  activeFileId={activeFileId}
-                  onSelectFile={setActiveFileId}
-                  onAddFile={handleAddFile}
-                  onCloseFile={handleCloseFile}
-                  onRenameFile={handleRenameFile}
-                  onCodeChange={handleCodeChange}
-                  isDarkTheme={isDarkTheme}
-                  onToggleTheme={() => setIsDarkTheme((v) => !v)}
-                  isFullscreen={isTerminalExpanded}
-                  onToggleFullscreen={() => setIsTerminalExpanded((expanded) => !expanded)}
-                  onRunCode={handleRunCode}
-                  isRunning={isRunning}
-                />
-
-                {/* Terminal Bottom Panel */}
-                <Terminal
-                  output={output}
-                  isError={isError}
-                  executionTimeMs={executionTime}
-                  language={activeFile.language}
-                  onClearOutput={() => setOutput([])}
-                  isDarkTheme={isDarkTheme}
-                  isExpanded={isTerminalExpanded}
-                  onToggleExpanded={() => setIsTerminalExpanded((expanded) => !expanded)}
-                />
-              </div>
+              {isWorkspaceExpanded ? createPortal(workspace, document.body) : workspace}
 
               {/* Right Column (4 cols): AI Guide & Share Widgets */}
               <div className="lg:col-span-4 space-y-6">

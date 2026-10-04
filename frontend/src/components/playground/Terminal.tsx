@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
+import { useState } from "react";
 import { languageOption } from "../../lib/programmingLanguages";
-import { Trash2, CheckCircle2, Play, Maximize2, Minimize2 } from "lucide-react";
+import { Trash2, CheckCircle2, Play } from "lucide-react";
 
 interface TerminalProps {
   output: string[];
@@ -10,8 +9,6 @@ interface TerminalProps {
   language: string;
   onClearOutput: () => void;
   isDarkTheme: boolean;
-  isExpanded?: boolean;
-  onToggleExpanded?: () => void;
 }
 
 export function Terminal({
@@ -21,30 +18,12 @@ export function Terminal({
   language,
   onClearOutput,
   isDarkTheme,
-  isExpanded = false,
-  onToggleExpanded,
 }: TerminalProps) {
   const [activeTab, setActiveTab] = useState<"output" | "test-results" | "console">("output");
   const [consoleInput, setConsoleInput] = useState("");
   const [consoleHistory, setConsoleHistory] = useState<Array<{ input: string; output: string }>>([
     { input: 'name = "Gauntlex"', output: '=> "Gauntlex"' },
   ]);
-
-  useEffect(() => {
-    if (!isExpanded) return;
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onToggleExpanded?.();
-    };
-    window.addEventListener("keydown", closeOnEscape);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [isExpanded, onToggleExpanded]);
 
   const handleConsoleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,13 +69,9 @@ export function Terminal({
     }
   };
 
-  const terminal = (
+  return (
     <div
-      className={`flex w-full flex-col overflow-hidden border transition-colors font-mono ${
-        isExpanded
-          ? "fixed inset-0 z-[10000] h-dvh rounded-none shadow-2xl"
-          : "rounded-b-2xl border-t-0"
-      } ${
+      className={`flex w-full flex-col overflow-hidden rounded-b-2xl border border-t-0 font-mono transition-colors ${
         isDarkTheme
           ? "border-white/10 bg-[#0C0B18] text-slate-200"
           : "border-slate-300 bg-slate-50 text-slate-900"
@@ -169,26 +144,11 @@ export function Terminal({
           >
             <Trash2 size={13} /> Clear
           </button>
-          {onToggleExpanded && (
-            <button
-              type="button"
-              onClick={onToggleExpanded}
-              className={`rounded-lg p-1.5 transition-colors ${
-                isDarkTheme
-                  ? "text-slate-400 hover:bg-white/10 hover:text-white"
-                  : "text-slate-600 hover:bg-slate-200 hover:text-slate-900"
-              }`}
-              title={isExpanded ? "Collapse terminal" : "Expand terminal"}
-              aria-label={isExpanded ? "Collapse terminal" : "Expand terminal"}
-            >
-              {isExpanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
-            </button>
-          )}
         </div>
       </div>
 
       {/* Terminal Content Body */}
-      <div className={`min-h-[140px] overflow-y-auto p-4 text-xs leading-relaxed ${isExpanded ? "flex-1" : "max-h-[220px]"}`}>
+      <div className="min-h-[140px] max-h-[220px] overflow-y-auto p-4 text-xs leading-relaxed">
         {activeTab === "output" && (
           <div>
             {output.length > 0 ? (
@@ -342,6 +302,4 @@ export function Terminal({
       </div>
     </div>
   );
-
-  return isExpanded ? createPortal(terminal, document.body) : terminal;
 }
