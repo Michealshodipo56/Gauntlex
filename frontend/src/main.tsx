@@ -14,7 +14,12 @@ const root = createRoot(document.getElementById("root")!);
 
 root.render(
   <StrictMode>
-    <ClerkProvider publishableKey={CLERK_PUBLISHABLE_KEY} afterSignOutUrl="/">
+    <ClerkProvider
+      publishableKey={CLERK_PUBLISHABLE_KEY}
+      signInUrl="/sign-in"
+      signUpUrl="/sign-up"
+      afterSignOutUrl="/"
+    >
       <ClerkLoading>
         <PageLoader message="Preparing your Gauntlex workspace…" />
       </ClerkLoading>
