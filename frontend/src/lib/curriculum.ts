@@ -47,8 +47,9 @@ function trackRank(track: string) {
 }
 
 const SHELL_TASK_PRIORITY = [
-  "cl", "cl-camp1", "cl-camp2", "cl-camp3", "cl-camp4", "cl-camp5", "cl-camp6", "cl-camp7", "cl-camp8",
-  "explain", "who-are-you", "to-git-or-not-to-git", "now-get-to-work",
+  "to-git-or-not-to-git", "who-are-you",
+  "cl-camp1", "cl-camp2", "cl-camp3", "cl-camp4", "cl-camp5", "cl-camp6", "cl-camp7", "cl-camp8",
+  "now-get-to-work", "explain", "cl",
   "0-shell", "0-shell--job-control", "0-shell--scripting",
 ];
 

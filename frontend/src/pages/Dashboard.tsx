@@ -17,6 +17,7 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import type { ReactNode } from "react";
 import { AppShell } from "../components/platform/AppShell";
+import { PageLoader } from "../components/platform/PageLoader";
 import { SoLongGameGraphic } from "../components/platform/SoLongGameGraphic";
 import {
   CurvedArrowDown,
@@ -121,6 +122,13 @@ export function Dashboard() {
   const [specialEvent,setSpecialEvent]=useState<SpecialEvent|null>(null);
   useEffect(()=>{api<{event:SpecialEvent|null}>("/api/special-events/active").then(data=>setSpecialEvent(data.event)).catch(()=>setSpecialEvent(null));},[api]);
   const progress = useCurriculumProgress();
+  if (progress.isLoading) return <PageLoader message="Loading your current task…" />;
+
+  const currentSubject = curriculum.find(subject => subject.slug === progress.current)
+    || curriculum.find(subject => subjectStatus(subject, progress) === "current");
+  if (!currentSubject) {
+    return <AppShell><main className="gauntlex-page mx-auto grid min-h-[70vh] max-w-[900px] place-items-center p-6 text-center"><section className="rounded-3xl border border-slate-200 bg-white p-10 shadow-sm"><BookOpen className="mx-auto text-violet-bright" size={36}/><h1 className="mt-5 text-2xl font-black text-slate-900">{progress.error ? "Your progress could not be loaded" : "Your learning path is complete"}</h1><p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-slate-500">{progress.error || "There is no unfinished released task on your learning path right now."}</p>{progress.error && <button type="button" onClick={() => window.location.reload()} className="mt-6 rounded-xl bg-violet-bright px-5 py-3 text-sm font-bold text-white">Try again</button>}</section></main></AppShell>;
+  }
   const streak = calculateStreak(progress);
   const completedCount = curriculum.filter(subject => progress.completed.includes(subject.slug)).length;
   const auditCount = curriculum.filter(subject => progress.auditPassed.includes(subject.slug)).length;
@@ -128,7 +136,6 @@ export function Dashboard() {
   const completedPercent = totalTasks ? completedCount / totalTasks * 100 : 0;
   const auditPercent = totalTasks ? auditCount / totalTasks * 100 : 0;
   const codingPercent = Math.min(100, progress.codingSeconds / (40 * 3600) * 100);
-  const currentSubject = curriculum.find(subject => subjectStatus(subject, progress) === "current") || curriculum[0];
   const currentIndex = Math.max(0, curriculum.indexOf(currentSubject));
   const LEARNING_PATH = curriculum.slice(Math.max(0, currentIndex - 3), Math.max(0, currentIndex - 3) + 7).map((subject, index) => ({
     id: String(Math.max(0, currentIndex - 3) + index + 1).padStart(2, "0"),
