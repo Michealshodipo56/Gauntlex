@@ -8,7 +8,8 @@ import "./index.css";
 
 const CLERK_PUBLISHABLE_KEY =
   import.meta.env.VITE_CLERK_PUBLISHABLE_KEY ||
-  "pk_test_bW9jay1jbGVyay1rZXktZm9yLWRldmVsb3BtZW50LWdhdW50bGV4JD";
+  import.meta.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ||
+  "pk_live_Y2xlcmsuZ2F1bnRsZXgudmVyY2VsLmFwcCQ";
 
 const root = createRoot(document.getElementById("root")!);
 
