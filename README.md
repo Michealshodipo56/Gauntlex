@@ -46,7 +46,10 @@ cp .env.example .env   # fill in DATABASE_URL, CLERK_SECRET_KEY, and an AI provi
 go run ./cmd/server
 ```
 
-Health check: `curl http://localhost:8080/health`
+Liveness check: `curl http://localhost:8080/health`
+
+Dependency readiness check: `curl http://localhost:8080/ready`. Readiness only
+returns 200 when Postgres and the configured execution worker are reachable.
 
 Build the sandbox execution images once (needed before any submission can
 actually be graded — see `sandbox/README.md`):
@@ -102,3 +105,25 @@ and the managed E2B worker in `e2b-worker/`. See their README files for setup.
 A production backend intentionally refuses to start when the worker URL or a
 strong token is missing, preventing a deployment whose Run button can never
 work.
+
+At startup the backend reconciles curriculum release status with the trusted
+formal-test catalog. Only non-optional subjects with server-owned tests enter
+sequential progression; imported subjects without a complete evaluator remain
+visible in the curriculum but locked. Adding curriculum content therefore does
+not accidentally create tasks that can be completed by merely compiling.
+
+## Production verification
+
+CI runs Go build/vet/tests against PostgreSQL, builds the production backend
+and execution images, runs the E2B worker tests, and builds/lints the frontend.
+After deployment verify both dependency-aware endpoints:
+
+```bash
+curl --fail https://gauntlex-e2b-worker.onrender.com/ready
+curl --fail https://gauntlex-np5w.onrender.com/ready
+```
+
+The first endpoint proves that the worker can create and execute a disposable
+E2B sandbox. The second proves that the API can reach both Postgres and that
+worker. Keep `/health` for liveness monitors and use `/ready` for deployment
+health checks.

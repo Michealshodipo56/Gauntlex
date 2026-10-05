@@ -33,3 +33,31 @@ func TestReadyFailsClosedWithoutDependencies(t *testing.T) {
 		t.Fatalf("GET /ready status = %d, want 503", recorder.Code)
 	}
 }
+
+func TestSecurityHeadersAndProductionCORS(t *testing.T) {
+	server := New(nil, nil, nil, nil, "https://app.example.com")
+
+	health := httptest.NewRecorder()
+	server.ServeHTTP(health, httptest.NewRequest(http.MethodGet, "/health", nil))
+	if health.Header().Get("X-Content-Type-Options") != "nosniff" || health.Header().Get("X-Frame-Options") != "DENY" {
+		t.Fatalf("security headers missing: %#v", health.Header())
+	}
+
+	allowed := httptest.NewRequest(http.MethodOptions, "/api/me/progress", nil)
+	allowed.Header.Set("Origin", "https://app.example.com")
+	allowed.Header.Set("Access-Control-Request-Method", http.MethodGet)
+	allowedResponse := httptest.NewRecorder()
+	server.ServeHTTP(allowedResponse, allowed)
+	if allowedResponse.Header().Get("Access-Control-Allow-Origin") != "https://app.example.com" {
+		t.Fatalf("configured origin was not allowed: %#v", allowedResponse.Header())
+	}
+
+	untrusted := httptest.NewRequest(http.MethodOptions, "/api/me/progress", nil)
+	untrusted.Header.Set("Origin", "https://untrusted-preview.vercel.app")
+	untrusted.Header.Set("Access-Control-Request-Method", http.MethodGet)
+	untrustedResponse := httptest.NewRecorder()
+	server.ServeHTTP(untrustedResponse, untrusted)
+	if untrustedResponse.Header().Get("Access-Control-Allow-Origin") != "" {
+		t.Fatalf("unconfigured Vercel preview origin was allowed")
+	}
+}

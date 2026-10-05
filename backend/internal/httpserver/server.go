@@ -37,23 +37,22 @@ func New(st *store.Store, aiClient ai.Client, runner sandbox.Runner, resolver *c
 		limiter:    newRequestLimiter(),
 	}
 
-	origins := []string{
-		"http://localhost:*",
-		"http://127.0.0.1:*",
-		"https://*.vercel.app",
-		"https://gauntlex.vercel.app",
-	}
+	origins := []string{"https://gauntlex.vercel.app"}
 	if frontendOrigin != "" {
 		for _, o := range strings.Split(frontendOrigin, ",") {
 			o = strings.TrimSpace(o)
 			if o != "" {
 				origins = append(origins, o)
+				if strings.HasPrefix(o, "http://localhost:") || strings.HasPrefix(o, "http://127.0.0.1:") {
+					origins = append(origins, "http://localhost:*", "http://127.0.0.1:*")
+				}
 			}
 		}
 	}
 
 	s.router.Use(middleware.Logger)
 	s.router.Use(middleware.Recoverer)
+	s.router.Use(securityHeaders)
 	s.router.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   origins,
 		AllowedMethods:   []string{"GET", "HEAD", "POST", "PUT", "DELETE", "OPTIONS"},
@@ -63,6 +62,16 @@ func New(st *store.Store, aiClient ai.Client, runner sandbox.Runner, resolver *c
 
 	s.routes()
 	return s
+}
+
+func securityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("X-Frame-Options", "DENY")
+		w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+		next.ServeHTTP(w, r)
+	})
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {

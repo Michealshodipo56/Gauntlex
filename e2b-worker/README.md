@@ -34,3 +34,13 @@ EXECUTION_SERVICE_TOKEN=<the same strong token>
 ```
 
 Do not put `E2B_API_KEY` in the frontend or in version control.
+
+## Health checks
+
+- `/health` is a lightweight process liveness check.
+- `/ready` creates a small disposable sandbox and only reports ready after E2B
+  successfully executes it. Configure Render to monitor `/ready`.
+
+The API and worker must use the exact same `EXECUTION_SERVICE_TOKEN`. Generate
+it yourself with a cryptographically secure password generator; it is a shared
+service secret, not a credential supplied by E2B.
