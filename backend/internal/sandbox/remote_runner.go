@@ -22,6 +22,27 @@ type RemoteRunner struct {
 func NewRemoteRunner(url, token string) *RemoteRunner {
 	return &RemoteRunner{URL: strings.TrimRight(url, "/"), Token: token, Client: &http.Client{Timeout: 50 * time.Second}}
 }
+
+func (r *RemoteRunner) Ready(ctx context.Context) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, r.URL+"/ready", nil)
+	if err != nil {
+		return err
+	}
+	if r.Token != "" {
+		req.Header.Set("Authorization", "Bearer "+r.Token)
+	}
+	response, err := r.Client.Do(req)
+	if err != nil {
+		return fmt.Errorf("execution worker readiness: %w", err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(io.LimitReader(response.Body, 4<<10))
+		return fmt.Errorf("execution worker is not ready (%s): %s", response.Status, strings.TrimSpace(string(body)))
+	}
+	return nil
+}
+
 func (r *RemoteRunner) Run(ctx context.Context, input SubmitRequest) (*Result, error) {
 	body, err := json.Marshal(input)
 	if err != nil {

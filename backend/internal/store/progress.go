@@ -50,7 +50,7 @@ func (s *Store) ProgressForUser(ctx context.Context, userID string) (*ProgressSn
 		return nil, err
 	}
 	snapshot := &ProgressSnapshot{Completed: []string{}, Submitted: []string{}, AuditPassed: []string{}, Unlocked: []string{}, Locked: []string{}, Attempts: map[string]int{}, CompletedAt: map[string]string{}, RecentActivity: []LearningActivity{}, Submissions: map[string]SubmissionSummary{}, Achievements: []string{}, PendingAudits: map[string]string{}, UpdatedAt: time.Unix(0, 0)}
-	rows, err := s.pool.Query(ctx, `SELECT sub.slug,COALESCE(up.status,'locked'),COALESCE(up.attempts,0),COALESCE(up.updated_at,to_timestamp(0)),up.passed_at FROM subjects sub LEFT JOIN user_progress up ON up.subject_id=sub.id AND up.user_id=$1 WHERE sub.optional=false ORDER BY sub.order_index`, userID)
+	rows, err := s.pool.Query(ctx, `SELECT sub.slug,COALESCE(up.status,'locked'),COALESCE(up.attempts,0),COALESCE(up.updated_at,to_timestamp(0)),up.passed_at FROM subjects sub JOIN phases p ON p.id=sub.phase_id JOIN tracks t ON t.id=p.track_id LEFT JOIN user_progress up ON up.subject_id=sub.id AND up.user_id=$1 WHERE sub.optional=false AND sub.has_automated_tests=true ORDER BY t.order_index,p.order_index,sub.order_index`, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -99,7 +99,7 @@ func (s *Store) ProgressForUser(ctx context.Context, userID string) (*ProgressSn
 	}
 	_ = s.pool.QueryRow(ctx, `SELECT COALESCE(sum(duration_ms),0)/1000 FROM execution_runs WHERE user_id=$1`, userID).Scan(&snapshot.CodingSeconds)
 	_ = s.pool.QueryRow(ctx, `SELECT COALESCE(sum(amount),0) FROM xp_events WHERE user_id=$1`, userID).Scan(&snapshot.XP)
-	_ = s.pool.QueryRow(ctx, `SELECT count(*) FROM subjects WHERE optional=false`).Scan(&snapshot.Total)
+	_ = s.pool.QueryRow(ctx, `SELECT count(*) FROM subjects WHERE optional=false AND has_automated_tests=true`).Scan(&snapshot.Total)
 	var activeDays []time.Time
 	dayRows, dayErr := s.pool.Query(ctx, `SELECT DISTINCT date_trunc('day',passed_at) FROM user_progress WHERE user_id=$1 AND passed_at IS NOT NULL ORDER BY 1 DESC`, userID)
 	if dayErr == nil {
@@ -183,7 +183,7 @@ func (s *Store) CurrentSubjectForUser(ctx context.Context, userID string) (*Subj
 		JOIN user_progress up ON up.subject_id = s.id
 		JOIN phases p ON p.id = s.phase_id
 		JOIN tracks t ON t.id = p.track_id
-		WHERE up.user_id = $1 AND up.status IN ('current','test_failed','audit_failed','submitted','testing','awaiting_audit','audit_in_progress')
+		WHERE up.user_id = $1 AND s.has_automated_tests=true AND up.status IN ('current','test_failed','audit_failed','submitted','testing','awaiting_audit','audit_in_progress')
 		ORDER BY t.order_index, p.order_index, s.order_index
 		LIMIT 1
 	`
@@ -217,7 +217,7 @@ func (s *Store) EnsureUserInitialized(ctx context.Context, userID string) error 
 		SELECT s.id FROM subjects s
 		JOIN phases p ON p.id = s.phase_id
 		JOIN tracks t ON t.id = p.track_id
-		WHERE s.optional=false
+		WHERE s.optional=false AND s.has_automated_tests=true
 		ORDER BY t.order_index, p.order_index, s.order_index
 		LIMIT 1
 	`

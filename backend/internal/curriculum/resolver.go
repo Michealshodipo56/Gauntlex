@@ -1,13 +1,13 @@
 package curriculum
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 
+	"github.com/Michealshodipo56/gauntlex/backend/internal/curriculumtests"
 	"github.com/Michealshodipo56/gauntlex/backend/internal/sandbox"
 	"github.com/Michealshodipo56/gauntlex/backend/internal/store"
 )
@@ -56,28 +56,12 @@ func (r *Resolver) readTrusted(repoPath string) (string, error) {
 	return string(content), nil
 }
 
-var goOutputTests = map[string]string{
-	"hello":                "Hello World!\n",
-	"displayp":             "P\n",
-	"displays":             "S\n",
-	"only1":                "1\n",
-	"onlya":                "a\n",
-	"onlyb":                "b\n",
-	"onlyf":                "f\n",
-	"onlyz":                "z\n",
-	"printalphabet":        "abcdefghijklmnopqrstuvwxyz\n",
-	"printreversealphabet": "zyxwvutsrqponmlkjihgfedcba\n",
-}
-
 // PrepareFormalRequest merges learner files with tests selected exclusively
 // from trusted curriculum data. No test source or expected value is returned
 // to the browser.
 func (r *Resolver) PrepareFormalRequest(subject store.Subject, learnerFiles map[string]string) (sandbox.SubmitRequest, error) {
-	if expected, ok := goOutputTests[subject.Slug]; ok {
-		files := cloneFiles(learnerFiles)
-		files["gauntlex_hidden_test.go"] = goOutputTest(expected)
-		files["go.mod"] = "module gauntlex/submission\n\ngo 1.26\n"
-		return sandbox.SubmitRequest{Language: sandbox.LanguageGo, Mode: "test", Files: files}, nil
+	if request, ok, err := curriculumtests.PrepareFormalRequest(subject.Slug, "go", learnerFiles); ok || err != nil {
+		return request, err
 	}
 
 	testPath, kind := r.javascriptTest(subject.Slug)
@@ -98,6 +82,24 @@ func (r *Resolver) PrepareFormalRequest(subject store.Subject, learnerFiles map[
 	return sandbox.SubmitRequest{}, ErrTestsUnavailable
 }
 
+// SupportsFormalTests is the release gate for the sequential curriculum. A
+// subject is releasable only when the server can construct a trusted hidden
+// evaluation request for it without learner-controlled test configuration.
+func (r *Resolver) SupportsFormalTests(subject store.Subject) bool {
+	if curriculumtests.HasSuite(subject.Slug) {
+		return true
+	}
+	testPath, kind := r.javascriptTest(subject.Slug)
+	if testPath == "" {
+		return false
+	}
+	if kind != "module" {
+		return true
+	}
+	test, err := os.ReadFile(testPath)
+	return err == nil && !strings.HasPrefix(strings.TrimSpace(string(test)), "import ") && !strings.Contains(string(test), "\nimport ")
+}
+
 func (r *Resolver) javascriptTest(slug string) (string, string) {
 	base := filepath.Join(r.Root, "js", "tests")
 	for _, candidate := range []struct{ suffix, kind string }{{"_test.js", "module"}, {".json", "inline"}} {
@@ -115,23 +117,6 @@ func cloneFiles(files map[string]string) map[string]string {
 		copy[name] = content
 	}
 	return copy
-}
-
-func goOutputTest(expected string) string {
-	quoted, _ := json.Marshal(expected)
-	return `package main
-
-import (
-  "os/exec"
-  "testing"
-)
-
-func TestGauntlexHidden(t *testing.T) {
-  out, err := exec.Command("go", "run", ".").CombinedOutput()
-  if err != nil { t.Fatalf("program did not run successfully") }
-  if string(out) != ` + string(quoted) + ` { t.Fatalf("program output did not match the task requirements") }
-}
-`
 }
 
 func javascriptRunner(kind string) string {

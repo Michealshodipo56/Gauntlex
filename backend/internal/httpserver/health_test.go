@@ -23,3 +23,13 @@ func TestHealthSupportsGetAndHead(t *testing.T) {
 		}
 	}
 }
+
+func TestReadyFailsClosedWithoutDependencies(t *testing.T) {
+	server := &Server{router: chi.NewRouter(), limiter: newRequestLimiter()}
+	server.routes()
+	recorder := httptest.NewRecorder()
+	server.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/ready", nil))
+	if recorder.Code != http.StatusServiceUnavailable {
+		t.Fatalf("GET /ready status = %d, want 503", recorder.Code)
+	}
+}

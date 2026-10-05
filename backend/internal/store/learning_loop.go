@@ -66,7 +66,7 @@ func (s *Store) CanAccessSubject(ctx context.Context, userID, subjectID string) 
 		return false, err
 	}
 	var allowed bool
-	err := s.pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM user_progress WHERE user_id=$1 AND subject_id=$2 AND status<>'locked')`, userID, subjectID).Scan(&allowed)
+	err := s.pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM subjects s LEFT JOIN user_progress up ON up.subject_id=s.id AND up.user_id=$1 WHERE s.id=$2 AND (s.optional=true OR (s.has_automated_tests=true AND up.status<>'locked')))`, userID, subjectID).Scan(&allowed)
 	return allowed, err
 }
 
@@ -344,7 +344,7 @@ func completeAuditTx(ctx context.Context, tx pgx.Tx, userID, sessionID, submissi
 		return err
 	}
 	var nextID, nextSlug, nextTitle string
-	err := tx.QueryRow(ctx, `WITH current_order AS (SELECT t.order_index ti,p.order_index pi,s.order_index si FROM subjects s JOIN phases p ON p.id=s.phase_id JOIN tracks t ON t.id=p.track_id WHERE s.id=$2) SELECT s.id,s.slug,s.title FROM subjects s JOIN phases p ON p.id=s.phase_id JOIN tracks t ON t.id=p.track_id,current_order c WHERE s.optional=false AND (t.order_index,p.order_index,s.order_index)>(c.ti,c.pi,c.si) AND NOT EXISTS(SELECT 1 FROM subject_prerequisites sp JOIN subjects prerequisite ON prerequisite.id=sp.prerequisite_id LEFT JOIN user_progress up ON up.subject_id=sp.prerequisite_id AND up.user_id=$1 WHERE sp.subject_id=s.id AND prerequisite.optional=false AND COALESCE(up.status,'locked')<>'passed') ORDER BY t.order_index,p.order_index,s.order_index LIMIT 1`, userID, subjectID).Scan(&nextID, &nextSlug, &nextTitle)
+	err := tx.QueryRow(ctx, `WITH current_order AS (SELECT t.order_index ti,p.order_index pi,s.order_index si FROM subjects s JOIN phases p ON p.id=s.phase_id JOIN tracks t ON t.id=p.track_id WHERE s.id=$2) SELECT s.id,s.slug,s.title FROM subjects s JOIN phases p ON p.id=s.phase_id JOIN tracks t ON t.id=p.track_id,current_order c WHERE s.optional=false AND s.has_automated_tests=true AND (t.order_index,p.order_index,s.order_index)>(c.ti,c.pi,c.si) AND NOT EXISTS(SELECT 1 FROM subject_prerequisites sp JOIN subjects prerequisite ON prerequisite.id=sp.prerequisite_id LEFT JOIN user_progress up ON up.subject_id=sp.prerequisite_id AND up.user_id=$1 WHERE sp.subject_id=s.id AND prerequisite.optional=false AND prerequisite.has_automated_tests=true AND COALESCE(up.status,'locked')<>'passed') ORDER BY t.order_index,p.order_index,s.order_index LIMIT 1`, userID, subjectID).Scan(&nextID, &nextSlug, &nextTitle)
 	if err == nil {
 		if _, err = tx.Exec(ctx, `INSERT INTO user_progress(user_id,subject_id,status,unlocked_at) VALUES($1,$2,'current',now()) ON CONFLICT(user_id,subject_id) DO UPDATE SET status=CASE WHEN user_progress.status='passed' THEN user_progress.status ELSE 'current' END,unlocked_at=COALESCE(user_progress.unlocked_at,now()),updated_at=now()`, userID, nextID); err != nil {
 			return err

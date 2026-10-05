@@ -18,6 +18,30 @@ const execute = createExecutor({
 });
 
 let active = 0;
+let providerReady = false;
+let providerCheckInFlight = null;
+let providerError = "E2B readiness has not completed.";
+let providerCheckedAt = 0;
+
+async function checkProviderReadiness() {
+  if (providerCheckInFlight) return providerCheckInFlight;
+  providerCheckInFlight = (async () => {
+    try {
+      const result = await execute({ language: "javascript", mode: "run", files: { "main.js": "console.log('gauntlex-ready')\n" } });
+      providerReady = result.exitCode === 0 && !result.timedOut && result.stdout.includes("gauntlex-ready");
+      providerError = providerReady ? "" : "The E2B runtime did not complete its readiness program.";
+    } catch (error) {
+      providerReady = false;
+      providerError = publicExecutionError(error);
+      console.error("E2B readiness failed", { name: error?.name, message: error?.message });
+    } finally {
+      providerCheckedAt = Date.now();
+      providerCheckInFlight = null;
+    }
+    return providerReady;
+  })();
+  return providerCheckInFlight;
+}
 
 function authorized(header = "") {
   if (!header.startsWith("Bearer ")) return false;
@@ -68,6 +92,21 @@ const server = createServer(async (request, response) => {
     }
     return respond(response, 200, { status: "ok", provider: "e2b" });
   }
+  if ((request.method === "GET" || request.method === "HEAD") && request.url === "/ready") {
+    if (!providerReady && !providerCheckInFlight && Date.now() - providerCheckedAt > 60_000) void checkProviderReadiness();
+    if (!providerReady) {
+      if (request.method === "HEAD") {
+        response.writeHead(503, { "cache-control": "no-store" });
+        return response.end();
+      }
+      return respond(response, 503, { status: "not_ready", error: providerError });
+    }
+    if (request.method === "HEAD") {
+      response.writeHead(200, { "cache-control": "no-store" });
+      return response.end();
+    }
+    return respond(response, 200, { status: "ready", provider: "e2b" });
+  }
   if (request.method !== "POST" || request.url !== "/execute") return respond(response, 404, { error: "not found" });
   if (!authorized(request.headers.authorization)) return respond(response, 401, { error: "unauthorized" });
   if (active >= maxConcurrent) return respond(response, 429, { error: "execution capacity reached; retry shortly" });
@@ -76,10 +115,18 @@ const server = createServer(async (request, response) => {
   try {
     const input = await readJSON(request);
     const result = await execute(input);
+    providerReady = true;
+    providerError = "";
+    providerCheckedAt = Date.now();
     return respond(response, 200, result);
   } catch (error) {
     const status = error?.status || (error?.message?.startsWith("unsupported") || error?.message?.includes("submission") || error?.message?.includes("source file") || error?.message?.startsWith("mode") || error?.message?.startsWith("files") || error?.message?.startsWith("no ") ? 400 : 502);
     const message = status === 502 ? publicExecutionError(error) : error.message;
+    if (status === 502) {
+      providerReady = false;
+      providerError = message;
+      providerCheckedAt = Date.now();
+    }
     console.error("execution failed", { name: error?.name, message: error?.message });
     return respond(response, status, { error: message });
   } finally {
@@ -89,4 +136,7 @@ const server = createServer(async (request, response) => {
 
 server.requestTimeout = 45_000;
 server.headersTimeout = 5_000;
-server.listen(port, "0.0.0.0", () => console.log(`Gauntlex E2B worker listening on :${port}`));
+server.listen(port, "0.0.0.0", () => {
+  console.log(`Gauntlex E2B worker listening on :${port}`);
+  void checkProviderReadiness();
+});

@@ -101,3 +101,9 @@ func ValidateRequest(req SubmitRequest) error {
 type Runner interface {
 	Run(ctx context.Context, req SubmitRequest) (*Result, error)
 }
+
+// ReadinessChecker is implemented by production runners that can verify their
+// downstream execution service without running learner code in the API process.
+type ReadinessChecker interface {
+	Ready(ctx context.Context) error
+}

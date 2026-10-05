@@ -3,9 +3,9 @@ name: backend-ci
 on:
   push:
     branches: [main]
-    paths: ["backend/**", "sandbox/**", ".github/workflows/backend-ci.yml"]
+    paths: ["backend/**", "sandbox/**", "Dockerfile", "render.yaml", ".github/workflows/backend-ci.yml"]
   pull_request:
-    paths: ["backend/**", "sandbox/**", ".github/workflows/backend-ci.yml"]
+    paths: ["backend/**", "sandbox/**", "Dockerfile", "render.yaml", ".github/workflows/backend-ci.yml"]
 
 defaults:
   run:
@@ -14,6 +14,22 @@ defaults:
 jobs:
   build:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: gauntlex
+          POSTGRES_PASSWORD: gauntlex
+          POSTGRES_DB: gauntlex_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gauntlex -d gauntlex_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://gauntlex:gauntlex@localhost:5432/gauntlex_test?sslmode=disable
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -23,6 +39,9 @@ jobs:
       - run: go build ./...
       - run: go vet ./...
       - run: go test ./...
+      - name: Build production backend image
+        working-directory: .
+        run: docker build -f Dockerfile -t gauntlex-backend:ci .
       - name: Build execution worker image
         working-directory: .
         run: docker build -f sandbox/worker.Dockerfile -t gauntlex-worker:ci .

@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -71,6 +72,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func (s *Server) routes() {
 	s.router.Get("/health", s.handleHealth)
 	s.router.Head("/health", s.handleHealth)
+	s.router.Get("/ready", s.handleReady)
+	s.router.Head("/ready", s.handleReady)
 	s.router.Get("/api/shares/{shareID}", s.handleGetShare)
 
 	s.router.Route("/api", func(r chi.Router) {
@@ -234,6 +237,33 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}
+
+func (s *Server) handleReady(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	if s.store == nil || s.runner == nil {
+		http.Error(w, "service dependencies are not configured", http.StatusServiceUnavailable)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
+	defer cancel()
+	if err := s.store.Ping(ctx); err != nil {
+		log.Printf("readiness database check failed: %v", err)
+		http.Error(w, "database unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	if checker, ok := s.runner.(sandbox.ReadinessChecker); ok {
+		if err := checker.Ready(ctx); err != nil {
+			log.Printf("readiness execution check failed: %v", err)
+			http.Error(w, "execution service unavailable", http.StatusServiceUnavailable)
+			return
+		}
+	}
+	if r.Method == http.MethodHead {
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ready"})
 }
 
 func (s *Server) handleCurrentSubject(w http.ResponseWriter, r *http.Request) {

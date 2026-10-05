@@ -40,6 +40,14 @@ func main() {
 	if err := st.ApplyMigrations(ctx, cfg.MigrationsPath); err != nil {
 		log.Fatalf("database migration error: %v", err)
 	}
+	resolver := curriculum.NewResolver(cfg.CurriculumRoot)
+	releasedSubjects, err := st.SyncFormalTestAvailability(ctx, resolver.SupportsFormalTests)
+	if err != nil {
+		log.Fatalf("curriculum release synchronization error: %v", err)
+	}
+	if releasedSubjects == 0 {
+		log.Fatal("curriculum release synchronization found no subjects with trusted formal tests")
+	}
 
 	aiClient, err := ai.New(cfg.AIProvider, cfg.AnthropicAPIKey, cfg.OpenAIAPIKey, cfg.EvoMapAPIKey, cfg.AIModel)
 	if err != nil {
@@ -50,9 +58,9 @@ func main() {
 	if cfg.ExecutionServiceURL != "" {
 		runner = sandbox.NewRemoteRunner(cfg.ExecutionServiceURL, cfg.ExecutionServiceToken)
 	}
-	srv := httpserver.New(st, aiClient, runner, curriculum.NewResolver(cfg.CurriculumRoot), cfg.FrontendOrigin)
+	srv := httpserver.New(st, aiClient, runner, resolver, cfg.FrontendOrigin)
 
-	log.Printf("gauntlex backend listening on :%s (ai provider: %s)", cfg.Port, cfg.AIProvider)
+	log.Printf("gauntlex backend listening on :%s (ai provider: %s, released subjects: %d)", cfg.Port, cfg.AIProvider, releasedSubjects)
 	if err := http.ListenAndServe(":"+cfg.Port, srv); err != nil {
 		log.Fatalf("server error: %v", err)
 	}

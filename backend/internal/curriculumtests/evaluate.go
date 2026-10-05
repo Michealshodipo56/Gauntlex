@@ -2,11 +2,95 @@ package curriculumtests
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 
 	"github.com/Michealshodipo56/gauntlex/backend/internal/sandbox"
 )
+
+// HasSuite reports whether Gauntlex has a trusted, server-owned formal test
+// suite for the subject. It deliberately excludes the compile/run fallback:
+// compiling successfully is not enough to complete curriculum work.
+func HasSuite(slug string) bool {
+	_, ok := suiteFor(slug)
+	return ok
+}
+
+// PrepareFormalRequest builds the isolated worker request for a trusted suite.
+// Hidden test source is added here on the server and is never accepted from or
+// returned to the learner's browser.
+func PrepareFormalRequest(slug, language string, files map[string]string) (sandbox.SubmitRequest, bool, error) {
+	spec, ok := suiteFor(slug)
+	if !ok {
+		return sandbox.SubmitRequest{}, false, nil
+	}
+	lang := languageOf(language)
+	prepared := copyFiles(files)
+	if lang == sandbox.LanguageGo {
+		// Keep the module directive compatible with the Go toolchain bundled in
+		// the isolated runtime. A future version here can trigger an attempted
+		// network toolchain download, which the sandbox correctly blocks.
+		prepared["go.mod"] = "module gauntlex-submission\n\ngo 1.22\n"
+	}
+
+	switch spec.Kind {
+	case "go_test":
+		prepared["gauntlex_hidden_test.go"] = strings.ReplaceAll(spec.TestFile, "{{pkg}}", packageName(files))
+		return sandbox.SubmitRequest{Language: lang, Mode: "test", Files: prepared}, true, nil
+	case "stdout":
+		testSource, err := stdoutTestSource(packageName(files), spec)
+		if err != nil {
+			return sandbox.SubmitRequest{}, true, err
+		}
+		prepared["gauntlex_hidden_test.go"] = testSource
+		return sandbox.SubmitRequest{Language: lang, Mode: "test", Files: prepared}, true, nil
+	case "js_test", "py_test":
+		// These catalog forms remain available to the evaluator, but release
+		// eligibility only uses suites that can be sent as one isolated request.
+		return sandbox.SubmitRequest{}, false, nil
+	default:
+		return sandbox.SubmitRequest{}, true, fmt.Errorf("unsupported trusted suite kind %q", spec.Kind)
+	}
+}
+
+func stdoutTestSource(pkg string, spec suite) (string, error) {
+	cases := spec.Cases
+	if len(cases) == 0 {
+		cases = []caseSpec{{Expected: spec.Expected}}
+	}
+	encoded, err := json.Marshal(cases)
+	if err != nil {
+		return "", err
+	}
+	return `package ` + pkg + `
+
+import (
+  "encoding/json"
+  "os/exec"
+  "strings"
+  "testing"
+)
+
+func TestGauntlexHidden(t *testing.T) {
+  var cases []struct {
+    Stdin string   ` + "`json:\"Stdin\"`" + `
+    Args []string ` + "`json:\"Args\"`" + `
+    Expected string ` + "`json:\"Expected\"`" + `
+  }
+  if err := json.Unmarshal([]byte(` + fmt.Sprintf("%q", string(encoded)) + `), &cases); err != nil { t.Fatal("invalid trusted tests") }
+  normalize := func(value string) string { return strings.TrimRight(strings.ReplaceAll(value, "\r\n", "\n"), "\n") }
+  for index, item := range cases {
+    args := append([]string{"run", "."}, item.Args...)
+    command := exec.Command("go", args...)
+    command.Stdin = strings.NewReader(item.Stdin)
+    output, err := command.CombinedOutput()
+    if err != nil { t.Fatalf("case %d did not run successfully", index+1) }
+    if normalize(string(output)) != normalize(item.Expected) { t.Fatalf("case %d output did not match", index+1) }
+  }
+}
+`, nil
+}
 
 type Report struct {
 	Passed   bool   `json:"passed"`

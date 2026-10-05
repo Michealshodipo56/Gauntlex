@@ -3,26 +3,26 @@ name: e2b-worker-ci
 on:
   push:
     branches: [main]
-    paths: ["e2b-worker/**", ".github/workflows/e2b-worker-ci.yml"]
+    paths: ["e2b-worker/**", "render.yaml", ".github/workflows/e2b-worker-ci.yml"]
   pull_request:
-    paths: ["e2b-worker/**", ".github/workflows/e2b-worker-ci.yml"]
+    paths: ["e2b-worker/**", "render.yaml", ".github/workflows/e2b-worker-ci.yml"]
 
 defaults:
   run:
     working-directory: e2b-worker
 
 jobs:
-  test:
+  test-and-build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "20"
           cache: npm
           cache-dependency-path: e2b-worker/package-lock.json
       - run: npm ci
       - run: npm test
-      - name: Build worker image
+      - name: Build production worker image
         working-directory: .
-        run: docker build -t gauntlex-e2b-worker:ci e2b-worker
+        run: docker build -f e2b-worker/Dockerfile -t gauntlex-e2b-worker:ci e2b-worker

@@ -27,11 +27,11 @@ func suiteFor(slug string) (suite, bool) {
 var catalog = map[string]suite{
 	"hello":                {Kind: "stdout", Expected: "Hello World!"},
 	"displayp":             {Kind: "stdout", Expected: "P"},
-	"displays":             {Kind: "stdout", Expected: "s"},
+	"displays":             {Kind: "stdout", Expected: "S"},
 	"only1":                {Kind: "stdout", Expected: "1"},
 	"onlya":                {Kind: "stdout", Expected: "a"},
-	"onlyb":                {Kind: "stdout", Expected: "b"},
-	"onlyf":                {Kind: "stdout", Expected: "F"},
+	"onlyb":                {Kind: "stdout", Expected: "B"},
+	"onlyf":                {Kind: "stdout", Expected: "f"},
 	"onlyz":                {Kind: "stdout", Expected: "z"},
 	"printalphabet":        {Kind: "stdout", Expected: "abcdefghijklmnopqrstuvwxyz"},
 	"printreversealphabet": {Kind: "stdout", Expected: "zyxwvutsrqponmlkjihgfedcba"},
@@ -164,18 +164,31 @@ func TestIsPrime(t *testing.T) {
 	}
 }
 `},
-	"printif": {Kind: "stdout", Cases: []caseSpec{
-		{Args: []string{"hello"}, Expected: "G"},
-		{Args: []string{"hi"}, Expected: ""},
-	}},
+	"printif": {Kind: "go_test", TestFile: `package ` + "{{pkg}}" + `
+import "testing"
+
+func TestPrintIf(t *testing.T) {
+	cases := []struct{ input, expected string }{
+		{"abcdefz", "G\n"}, {"abc", "G\n"}, {"", "G\n"}, {"14", "Invalid Input\n"},
+	}
+	for _, item := range cases {
+		if got := PrintIf(item.input); got != item.expected {
+			t.Fatalf("PrintIf(%q) = %q", item.input, got)
+		}
+	}
+}
+`},
 	"displayfirstparam": {Kind: "stdout", Cases: []caseSpec{
 		{Args: []string{"gauntlex", "extra"}, Expected: "gauntlex"},
+		{Args: nil, Expected: ""},
 	}},
 	"displaylastparam": {Kind: "stdout", Cases: []caseSpec{
 		{Args: []string{"one", "two", "last"}, Expected: "last"},
+		{Args: nil, Expected: ""},
 	}},
 	"printparams": {Kind: "stdout", Cases: []caseSpec{
 		{Args: []string{"a", "b"}, Expected: "a\nb"},
+		{Args: nil, Expected: ""},
 	}},
 }
 

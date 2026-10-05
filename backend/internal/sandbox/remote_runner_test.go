@@ -50,3 +50,33 @@ func TestRemoteRunnerReturnsSafeWorkerError(t *testing.T) {
 		t.Fatalf("Run() error = %v", err)
 	}
 }
+
+func TestRemoteRunnerReadiness(t *testing.T) {
+	const token = "readiness-secret"
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/ready" {
+			t.Fatalf("path = %s", r.URL.Path)
+		}
+		if r.Header.Get("Authorization") != "Bearer "+token {
+			t.Fatal("missing readiness authorization")
+		}
+		_ = json.NewEncoder(w).Encode(map[string]string{"status": "ready"})
+	}))
+	defer server.Close()
+
+	if err := NewRemoteRunner(server.URL, token).Ready(context.Background()); err != nil {
+		t.Fatalf("Ready() error = %v", err)
+	}
+}
+
+func TestRemoteRunnerReadinessFailure(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusServiceUnavailable)
+		_ = json.NewEncoder(w).Encode(map[string]string{"status": "not_ready"})
+	}))
+	defer server.Close()
+
+	if err := NewRemoteRunner(server.URL, "secret").Ready(context.Background()); err == nil {
+		t.Fatal("Ready() accepted an unavailable worker")
+	}
+}
