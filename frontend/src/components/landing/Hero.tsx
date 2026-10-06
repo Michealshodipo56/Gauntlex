@@ -1,4 +1,4 @@
-import { useUser } from "@clerk/clerk-react";
+import { useUser } from "../../lib/auth";
 import { motion } from "framer-motion";
 import { ArrowRight, Box, Star, Users } from "lucide-react";
 import { Link } from "react-router-dom";

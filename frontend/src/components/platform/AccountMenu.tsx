@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { LogOut, NotebookPen, Settings, UserRound } from "lucide-react";
 import { Link } from "react-router-dom";
-import { useClerk, useUser } from "@clerk/clerk-react";
+import { useAuthActions, useUser } from "../../lib/auth";
 import { getProfileImage } from "../../lib/userProfile";
 
 export function AccountMenu({ dark = false, onNavigate }: { dark?: boolean; onNavigate?: () => void }) {
   const { user } = useUser();
-  const { signOut } = useClerk();
+  const { signOut } = useAuthActions();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const image = getProfileImage(user);

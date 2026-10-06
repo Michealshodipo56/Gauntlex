@@ -2,38 +2,159 @@ package httpserver
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
 	"net/http"
 	"strings"
+	"sync"
+	"time"
 
-	"github.com/clerk/clerk-sdk-go/v2/jwt"
+	"github.com/go-jose/go-jose/v3"
+	"github.com/go-jose/go-jose/v3/jwt"
 )
 
 type contextKey string
 
 const userIDContextKey contextKey = "userID"
 
-// requireAuth verifies the Clerk session JWT sent as "Authorization: Bearer
-// <token>" and stashes the Clerk user ID in the request context. Clerk's
-// package-level clerk.SetKey (called once at startup, see main.go) supplies
-// the secret key used for JWKS verification.
-func requireAuth(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		authHeader := r.Header.Get("Authorization")
-		token, ok := strings.CutPrefix(authHeader, "Bearer ")
-		if !ok || token == "" {
-			http.Error(w, "missing bearer token", http.StatusUnauthorized)
-			return
-		}
+type sessionTokenVerifier interface {
+	Verify(context.Context, string) (string, error)
+}
 
-		claims, err := jwt.Verify(r.Context(), &jwt.VerifyParams{Token: token})
-		if err != nil {
-			http.Error(w, "invalid session token", http.StatusUnauthorized)
-			return
-		}
+type neonJWTVerifier struct {
+	authURL   string
+	jwksURL   string
+	client    *http.Client
+	mu        sync.RWMutex
+	keys      jose.JSONWebKeySet
+	fetchedAt time.Time
+}
 
-		ctx := context.WithValue(r.Context(), userIDContextKey, claims.Subject)
-		next.ServeHTTP(w, r.WithContext(ctx))
-	})
+func newNeonJWTVerifier(authURL string) *neonJWTVerifier {
+	authURL = strings.TrimRight(strings.TrimSpace(authURL), "/")
+	return &neonJWTVerifier{
+		authURL: authURL,
+		jwksURL: authURL + "/jwks",
+		client:  &http.Client{Timeout: 5 * time.Second},
+	}
+}
+
+func (v *neonJWTVerifier) Verify(ctx context.Context, rawToken string) (string, error) {
+	parsed, err := jwt.ParseSigned(rawToken)
+	if err != nil || len(parsed.Headers) != 1 {
+		return "", errors.New("malformed session token")
+	}
+	header := parsed.Headers[0]
+	if header.KeyID == "" || !allowedNeonJWTAlgorithm(header.Algorithm) {
+		return "", errors.New("unsupported session token")
+	}
+
+	key, err := v.keyForID(ctx, header.KeyID, false)
+	if err != nil {
+		// Refresh once so normal Neon signing-key rotation does not log users out.
+		key, err = v.keyForID(ctx, header.KeyID, true)
+	}
+	if err != nil {
+		return "", err
+	}
+
+	var claims jwt.Claims
+	if err := parsed.Claims(key.Key, &claims); err != nil {
+		return "", errors.New("invalid session signature")
+	}
+	if err := claims.ValidateWithLeeway(jwt.Expected{Issuer: v.authURL, Time: time.Now()}, 30*time.Second); err != nil {
+		return "", errors.New("expired or invalid session token")
+	}
+	if strings.TrimSpace(claims.Subject) == "" {
+		return "", errors.New("session token has no subject")
+	}
+	return claims.Subject, nil
+}
+
+func allowedNeonJWTAlgorithm(algorithm string) bool {
+	switch algorithm {
+	case string(jose.RS256), string(jose.ES256), string(jose.EdDSA):
+		return true
+	default:
+		return false
+	}
+}
+
+func (v *neonJWTVerifier) keyForID(ctx context.Context, keyID string, forceRefresh bool) (jose.JSONWebKey, error) {
+	v.mu.RLock()
+	if !forceRefresh && time.Since(v.fetchedAt) < 10*time.Minute {
+		if keys := v.keys.Key(keyID); len(keys) == 1 {
+			v.mu.RUnlock()
+			return keys[0], nil
+		}
+	}
+	v.mu.RUnlock()
+
+	if err := v.refreshKeys(ctx); err != nil {
+		return jose.JSONWebKey{}, err
+	}
+	v.mu.RLock()
+	defer v.mu.RUnlock()
+	keys := v.keys.Key(keyID)
+	if len(keys) != 1 {
+		return jose.JSONWebKey{}, errors.New("session signing key not found")
+	}
+	return keys[0], nil
+}
+
+func (v *neonJWTVerifier) refreshKeys(ctx context.Context) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, v.jwksURL, nil)
+	if err != nil {
+		return err
+	}
+	response, err := v.client.Do(req)
+	if err != nil {
+		return fmt.Errorf("load Neon Auth signing keys: %w", err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		return fmt.Errorf("load Neon Auth signing keys: status %d", response.StatusCode)
+	}
+	var keys jose.JSONWebKeySet
+	if err := json.NewDecoder(io.LimitReader(response.Body, 1<<20)).Decode(&keys); err != nil {
+		return fmt.Errorf("decode Neon Auth signing keys: %w", err)
+	}
+	if len(keys.Keys) == 0 {
+		return errors.New("Neon Auth returned no signing keys")
+	}
+	v.mu.Lock()
+	v.keys = keys
+	v.fetchedAt = time.Now()
+	v.mu.Unlock()
+	return nil
+}
+
+// requireAuth accepts only a signed Neon Auth JWT and stores its immutable
+// subject as the owner ID used by every private database query.
+func requireAuth(verifier sessionTokenVerifier) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			authHeader := r.Header.Get("Authorization")
+			token, ok := strings.CutPrefix(authHeader, "Bearer ")
+			if !ok || strings.TrimSpace(token) == "" {
+				http.Error(w, "missing bearer token", http.StatusUnauthorized)
+				return
+			}
+			if verifier == nil {
+				http.Error(w, "authentication service unavailable", http.StatusServiceUnavailable)
+				return
+			}
+			userID, err := verifier.Verify(r.Context(), token)
+			if err != nil {
+				http.Error(w, "invalid session token", http.StatusUnauthorized)
+				return
+			}
+			ctx := context.WithValue(r.Context(), userIDContextKey, userID)
+			next.ServeHTTP(w, r.WithContext(ctx))
+		})
+	}
 }
 
 func userIDFromContext(ctx context.Context) (string, bool) {

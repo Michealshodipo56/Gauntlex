@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { useAuth } from "@clerk/clerk-react";
+import { useAuth } from "../lib/auth";
 import { ArrowRight, Bell, Check, CheckCheck, LoaderCircle, Settings, Trophy } from "lucide-react";
 import { AppShell } from "../components/platform/AppShell";
 import { useApi } from "../lib/useApi";

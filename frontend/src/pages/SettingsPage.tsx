@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useClerk, useUser } from "@clerk/clerk-react";
+import { authClient, useAuthActions, useUser } from "../lib/auth";
 import {
   Bell, ChevronRight, Download, Eye,
   KeyRound, Lock, LogOut, Plus,
@@ -49,12 +49,17 @@ function SettingsCard({ icon: Icon, title, detail, children }: { icon: typeof Us
 
 export function SettingsPage() {
   const { user } = useUser();
-  const { signOut, openUserProfile } = useClerk();
+  const { signOut } = useAuthActions();
   const progress = useCurriculumProgress();
   const api = useApi();
   const [prefs, setPrefs] = useState<Preferences>(loadSettings);
   const [saved, setSaved] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [passwordError, setPasswordError] = useState("");
+  const [changingPassword, setChangingPassword] = useState(false);
   const [deleteText, setDeleteText] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -97,8 +102,8 @@ export function SettingsPage() {
     if (!user || !file) return;
     setUploadingPhoto(true);
     try {
-      await user.setProfileImage({ file });
-      await api("/api/me/profile", { method: "PUT", body: JSON.stringify({ displayName: prefs.displayName, username: prefs.username, bio: prefs.bio, email: user.primaryEmailAddress?.emailAddress || "", avatarUrl: user.imageUrl, publicProfile: prefs.publicProfile, showProgress: prefs.showProgress }) }).catch(() => undefined);
+      const avatarUrl = await user.setProfileImage({ file });
+      await api("/api/me/profile", { method: "PUT", body: JSON.stringify({ displayName: prefs.displayName, username: prefs.username, bio: prefs.bio, email: user.primaryEmailAddress?.emailAddress || "", avatarUrl, publicProfile: prefs.publicProfile, showProgress: prefs.showProgress }) }).catch(() => undefined);
     } finally {
       setUploadingPhoto(false);
       if (photoInputRef.current) photoInputRef.current.value = "";
@@ -109,6 +114,21 @@ export function SettingsPage() {
     setDeleting(true);
     try { await api("/api/me", { method: "DELETE" }); await user.delete(); window.location.assign("/"); }
     finally { setDeleting(false); }
+  };
+  const changePassword = async () => {
+    setPasswordError("");
+    if (newPassword.length < 8) return setPasswordError("Use at least 8 characters for the new password.");
+    setChangingPassword(true);
+    try {
+      await authClient.changePassword({ currentPassword, newPassword, revokeOtherSessions: true });
+      setPasswordOpen(false);
+      setCurrentPassword("");
+      setNewPassword("");
+    } catch (err: unknown) {
+      setPasswordError(err instanceof Error ? err.message : "Your password could not be changed.");
+    } finally {
+      setChangingPassword(false);
+    }
   };
 
   const xp = progress.completed.length * 150 + progress.auditPassed.length * 50;
@@ -153,9 +173,9 @@ export function SettingsPage() {
 
           <SettingsCard icon={Settings} title="Account" detail="Password, email, and other account security settings.">
             <div className="space-y-3">
-              <button onClick={() => openUserProfile()} className="flex w-full items-center rounded-2xl border border-slate-200 p-4 text-left">
+              <button onClick={() => setPasswordOpen(true)} className="flex w-full items-center rounded-2xl border border-slate-200 p-4 text-left">
                 <Lock className="mr-3 text-violet-strong" size={18}/>
-                <div className="flex-1"><b className="text-sm">Account manager</b><p className="text-xs text-slate-400">Change password, connected accounts, and sign-in methods.</p></div>
+                <div className="flex-1"><b className="text-sm">Change password</b><p className="text-xs text-slate-400">Update the password used for email sign-in.</p></div>
                 <ChevronRight size={16} className="text-slate-400"/>
               </button>
               <button onClick={exportData} className="flex w-full items-center rounded-2xl border border-slate-200 p-4 text-left">
@@ -205,8 +225,9 @@ export function SettingsPage() {
         </div>
       </section>
 
-      <aside className="space-y-5"><section className="rounded-3xl bg-gradient-to-br from-lime-soft to-white p-6"><KeyRound className="text-violet-strong" size={32}/><h2 className="mt-4 text-xl font-black">A better you every day.</h2><p className="mt-2 text-sm text-slate-500">Customize your experience and stay in control.</p></section><section className="rounded-3xl border border-slate-200 bg-white p-5"><h2 className="font-black">Account Overview</h2><div className="mt-4 divide-y divide-slate-100 text-xs"><p className="flex justify-between py-3"><span>Member since</span><b>{user?.createdAt ? new Date(user.createdAt).toLocaleDateString(undefined,{month:"short",year:"numeric"}) : "—"}</b></p><p className="flex justify-between py-3"><span>Plan</span><b>Free</b></p><p className="flex justify-between py-3"><span>XP</span><b>{xp} XP</b></p><p className="flex justify-between py-3"><span>Projects completed</span><b>{progress.completed.length}</b></p><p className="flex justify-between py-3"><span>Current streak</span><b>{streak} days</b></p></div></section><section className="rounded-3xl border border-slate-200 bg-white p-5"><h2 className="font-black">Quick Actions</h2><div className="mt-4 space-y-2"><button onClick={() => openUserProfile()} className="flex w-full items-center rounded-xl border border-slate-200 p-3 text-xs"><Lock className="mr-3" size={16}/>Change Password<ChevronRight className="ml-auto" size={15}/></button><button onClick={exportData} className="flex w-full items-center rounded-xl border border-slate-200 p-3 text-xs"><Download className="mr-3" size={16}/>Download My Data<ChevronRight className="ml-auto" size={15}/></button><button onClick={() => signOut()} className="flex w-full items-center rounded-xl border border-slate-200 p-3 text-xs"><LogOut className="mr-3" size={16}/>Log Out<ChevronRight className="ml-auto" size={15}/></button></div></section></aside>
+      <aside className="space-y-5"><section className="rounded-3xl bg-gradient-to-br from-lime-soft to-white p-6"><KeyRound className="text-violet-strong" size={32}/><h2 className="mt-4 text-xl font-black">A better you every day.</h2><p className="mt-2 text-sm text-slate-500">Customize your experience and stay in control.</p></section><section className="rounded-3xl border border-slate-200 bg-white p-5"><h2 className="font-black">Account Overview</h2><div className="mt-4 divide-y divide-slate-100 text-xs"><p className="flex justify-between py-3"><span>Member since</span><b>{user?.createdAt ? new Date(user.createdAt).toLocaleDateString(undefined,{month:"short",year:"numeric"}) : "—"}</b></p><p className="flex justify-between py-3"><span>Plan</span><b>Free</b></p><p className="flex justify-between py-3"><span>XP</span><b>{xp} XP</b></p><p className="flex justify-between py-3"><span>Projects completed</span><b>{progress.completed.length}</b></p><p className="flex justify-between py-3"><span>Current streak</span><b>{streak} days</b></p></div></section><section className="rounded-3xl border border-slate-200 bg-white p-5"><h2 className="font-black">Quick Actions</h2><div className="mt-4 space-y-2"><button onClick={() => setPasswordOpen(true)} className="flex w-full items-center rounded-xl border border-slate-200 p-3 text-xs"><Lock className="mr-3" size={16}/>Change Password<ChevronRight className="ml-auto" size={15}/></button><button onClick={exportData} className="flex w-full items-center rounded-xl border border-slate-200 p-3 text-xs"><Download className="mr-3" size={16}/>Download My Data<ChevronRight className="ml-auto" size={15}/></button><button onClick={() => signOut()} className="flex w-full items-center rounded-xl border border-slate-200 p-3 text-xs"><LogOut className="mr-3" size={16}/>Log Out<ChevronRight className="ml-auto" size={15}/></button></div></section></aside>
     </div>
     {deleteOpen && <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/70 p-4 backdrop-blur-sm"><div className="w-full max-w-md rounded-3xl bg-white p-7 shadow-2xl"><div className="grid h-12 w-12 place-items-center rounded-2xl bg-red-100 text-red-600"><Trash2/></div><h2 className="mt-5 text-xl font-black">Delete your account?</h2><p className="mt-2 text-sm leading-6 text-slate-500">This permanently removes your Gauntlex account. Type <b>DELETE</b> to confirm.</p><input value={deleteText} onChange={event => setDeleteText(event.target.value)} className="mt-5 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-red-400" placeholder="Type DELETE"/><div className="mt-5 flex gap-3"><button onClick={() => {setDeleteOpen(false);setDeleteText("");}} className="flex-1 rounded-xl border border-slate-200 py-3 text-sm font-bold">Cancel</button><button disabled={deleteText !== "DELETE" || deleting} onClick={() => void deleteAccount()} className="flex-1 rounded-xl bg-red-500 py-3 text-sm font-bold text-white disabled:opacity-40">{deleting ? "Deleting…" : "Delete account"}</button></div></div></div>}
+    {passwordOpen && <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/70 p-4 backdrop-blur-sm"><div className="w-full max-w-md rounded-3xl bg-white p-7 shadow-2xl"><div className="grid h-12 w-12 place-items-center rounded-2xl bg-violet-soft text-violet-strong"><Lock/></div><h2 className="mt-5 text-xl font-black">Change your password</h2><p className="mt-2 text-sm leading-6 text-slate-500">This applies to email-and-password sign-in. Social sign-in accounts continue through their provider.</p><div className="mt-5 space-y-3"><input type="password" autoComplete="current-password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-violet-400" placeholder="Current password"/><input type="password" autoComplete="new-password" value={newPassword} onChange={event => setNewPassword(event.target.value)} className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-violet-400" placeholder="New password"/>{passwordError && <p className="text-xs text-red-500">{passwordError}</p>}</div><div className="mt-5 flex gap-3"><button onClick={() => {setPasswordOpen(false);setCurrentPassword("");setNewPassword("");setPasswordError("");}} className="flex-1 rounded-xl border border-slate-200 py-3 text-sm font-bold">Cancel</button><button disabled={!currentPassword || !newPassword || changingPassword} onClick={() => void changePassword()} className="flex-1 rounded-xl bg-violet-bright py-3 text-sm font-bold text-white disabled:opacity-40">{changingPassword ? "Updating…" : "Update password"}</button></div></div></div>}
   </main></AppShell>;
 }

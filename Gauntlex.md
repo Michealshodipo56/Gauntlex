@@ -33,7 +33,7 @@ Gauntlex replaces the traditional human peer-audit process (used at 01-edu schoo
 * Backend: GO
 * Database: neon
 * AI: 
-* Auth: Clerk
+* Auth: Neon Auth
 * Code execution: Docker-based sandbox for running each subject's own test suite in isolation
 * Hosting: Vercel, render  "gauntlex.vercel.app" 
 

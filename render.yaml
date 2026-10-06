@@ -17,7 +17,7 @@ services:
         value: /curriculum
       - key: DATABASE_URL
         sync: false
-      - key: CLERK_SECRET_KEY
+      - key: NEON_AUTH_URL
         sync: false
       - key: AI_PROVIDER
         value: evomap

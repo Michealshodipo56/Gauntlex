@@ -5,7 +5,6 @@ import (
 	"log"
 	"net/http"
 
-	"github.com/clerk/clerk-sdk-go/v2"
 	"github.com/joho/godotenv"
 
 	"github.com/Michealshodipo56/gauntlex/backend/internal/ai"
@@ -25,8 +24,6 @@ func main() {
 	if err != nil {
 		log.Fatalf("config error: %v", err)
 	}
-
-	clerk.SetKey(cfg.ClerkSecretKey)
 
 	ctx := context.Background()
 
@@ -58,7 +55,7 @@ func main() {
 	if cfg.ExecutionServiceURL != "" {
 		runner = sandbox.NewRemoteRunner(cfg.ExecutionServiceURL, cfg.ExecutionServiceToken)
 	}
-	srv := httpserver.New(st, aiClient, runner, resolver, cfg.FrontendOrigin)
+	srv := httpserver.New(st, aiClient, runner, resolver, cfg.FrontendOrigin, cfg.NeonAuthURL)
 
 	log.Printf("gauntlex backend listening on :%s (ai provider: %s, released subjects: %d)", cfg.Port, cfg.AIProvider, releasedSubjects)
 	if err := http.ListenAndServe(":"+cfg.Port, srv); err != nil {

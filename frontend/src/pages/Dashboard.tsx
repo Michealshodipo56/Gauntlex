@@ -12,7 +12,7 @@ import {
   Zap,
 } from "lucide-react";
 import { Link } from "react-router-dom";
-import { useUser } from "@clerk/clerk-react";
+import { useUser } from "../lib/auth";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import type { ReactNode } from "react";

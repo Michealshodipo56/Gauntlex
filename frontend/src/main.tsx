@@ -1,27 +1,20 @@
-import { ClerkLoaded, ClerkProvider } from "@clerk/clerk-react";
-import { Component, StrictMode, useEffect, useState } from "react";
+import { Component, StrictMode } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App.tsx";
-import { PageLoader } from "./components/platform/PageLoader.tsx";
+import { NEON_AUTH_URL } from "./lib/auth.tsx";
 import "./index.css";
 
-const CLERK_PUBLISHABLE_KEY =
-  import.meta.env.VITE_CLERK_PUBLISHABLE_KEY ||
-  import.meta.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ||
-  "";
-
-function StartupFailure({ configurationMissing = false }: { configurationMissing?: boolean }) {
+function StartupFailure() {
   return (
     <main className="grid min-h-screen place-items-center bg-[#080b12] px-6 text-center text-white">
       <section className="w-full max-w-lg rounded-3xl border border-white/10 bg-[#101522] p-8 shadow-2xl">
         <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[#6A30FF]/15 text-2xl">!</div>
         <h1 className="mt-5 text-2xl font-black">Authentication could not start</h1>
         <p className="mt-3 text-sm leading-6 text-slate-400">
-          {configurationMissing
-            ? "Gauntlex is missing its Clerk publishable key. Add the production key to the frontend environment and redeploy."
-            : "The authentication service could not be reached. Check the Clerk production domain and DNS settings, then try again."}
+          Gauntlex is missing its Neon Auth URL. Enable Auth for the production database branch, add
+          VITE_NEON_AUTH_URL to the frontend environment, and redeploy.
         </p>
         <button
           type="button"
@@ -35,44 +28,7 @@ function StartupFailure({ configurationMissing = false }: { configurationMissing
   );
 }
 
-function ClerkReady({ onReady, children }: { onReady: () => void; children: ReactNode }) {
-  useEffect(() => onReady(), [onReady]);
-  return children;
-}
-
-function GauntlexRoot() {
-  const [clerkReady, setClerkReady] = useState(false);
-  const [clerkTimedOut, setClerkTimedOut] = useState(false);
-
-  useEffect(() => {
-    if (!CLERK_PUBLISHABLE_KEY || clerkReady) return;
-    const timer = window.setTimeout(() => setClerkTimedOut(true), 12_000);
-    return () => window.clearTimeout(timer);
-  }, [clerkReady]);
-
-  if (!CLERK_PUBLISHABLE_KEY) return <StartupFailure configurationMissing />;
-
-  return (
-    <ClerkProvider
-      publishableKey={CLERK_PUBLISHABLE_KEY}
-      signInUrl="/sign-in"
-      signUpUrl="/sign-up"
-      afterSignOutUrl="/"
-    >
-      {!clerkReady && !clerkTimedOut && <PageLoader message="Preparing your Gauntlex workspace…" />}
-      {!clerkReady && clerkTimedOut && <StartupFailure />}
-      <ClerkLoaded>
-        <ClerkReady onReady={() => setClerkReady(true)}>
-          <BrowserRouter>
-            <App />
-          </BrowserRouter>
-        </ClerkReady>
-      </ClerkLoaded>
-    </ClerkProvider>
-  );
-}
-
-// Root-level error boundary so Clerk or routing errors never produce a blank screen
+// Root-level error boundary so authentication or routing errors never produce a blank screen.
 class RootErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
   constructor(props: { children: ReactNode }) {
     super(props);
@@ -106,7 +62,7 @@ const root = createRoot(document.getElementById("root")!);
 root.render(
   <StrictMode>
     <RootErrorBoundary>
-      <GauntlexRoot />
+      {NEON_AUTH_URL ? <BrowserRouter><App /></BrowserRouter> : <StartupFailure />}
     </RootErrorBoundary>
   </StrictMode>,
 );

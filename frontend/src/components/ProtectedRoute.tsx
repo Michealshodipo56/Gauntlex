@@ -1,4 +1,4 @@
-import { useAuth } from "@clerk/clerk-react";
+import { useAuth } from "../lib/auth";
 import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { RouteLoader } from "./platform/PageLoader";

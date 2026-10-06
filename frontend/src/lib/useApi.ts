@@ -1,8 +1,8 @@
-import { useAuth } from "@clerk/clerk-react";
+import { useAuth } from "./auth";
 import { useCallback, useEffect, useRef } from "react";
 import { apiFetch } from "./api";
 
-/** Returns a fetch function pre-wired with the current Clerk session token. */
+/** Returns a fetch function pre-wired with the current Neon Auth JWT. */
 export function useApi() {
   const { getToken } = useAuth();
   const getTokenRef = useRef(getToken);

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useUser } from "@clerk/clerk-react";
+import { useUser } from "../lib/auth";
 import {
   Check, Crown, Flame, Lock, Medal, Star, Trophy, Users,
 } from "lucide-react";

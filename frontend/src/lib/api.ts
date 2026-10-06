@@ -10,9 +10,9 @@ export class ApiError extends Error {
 }
 
 /**
- * Thin fetch wrapper. Pass the Clerk session token as `token` so every
+ * Thin fetch wrapper. Pass the Neon Auth JWT as `token` so every
  * request carries `Authorization: Bearer <jwt>` for the Go backend's
- * Clerk-verifying middleware.
+ * server-side authentication middleware.
  */
 export async function apiFetch<T>(
   path: string,

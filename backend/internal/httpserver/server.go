@@ -25,9 +25,10 @@ type Server struct {
 	runner     sandbox.Runner
 	curriculum *curriculum.Resolver
 	limiter    *requestLimiter
+	auth       sessionTokenVerifier
 }
 
-func New(st *store.Store, aiClient ai.Client, runner sandbox.Runner, resolver *curriculum.Resolver, frontendOrigin string) *Server {
+func New(st *store.Store, aiClient ai.Client, runner sandbox.Runner, resolver *curriculum.Resolver, frontendOrigin string, neonAuthURL ...string) *Server {
 	s := &Server{
 		router:     chi.NewRouter(),
 		store:      st,
@@ -35,6 +36,9 @@ func New(st *store.Store, aiClient ai.Client, runner sandbox.Runner, resolver *c
 		runner:     runner,
 		curriculum: resolver,
 		limiter:    newRequestLimiter(),
+	}
+	if len(neonAuthURL) > 0 && strings.TrimSpace(neonAuthURL[0]) != "" {
+		s.auth = newNeonJWTVerifier(neonAuthURL[0])
 	}
 
 	origins := []string{"https://gauntlex.vercel.app"}
@@ -86,7 +90,7 @@ func (s *Server) routes() {
 	s.router.Get("/api/shares/{shareID}", s.handleGetShare)
 
 	s.router.Route("/api", func(r chi.Router) {
-		r.Use(requireAuth)
+		r.Use(requireAuth(s.auth))
 		r.Get("/me/current-subject", s.handleCurrentSubject)
 		r.Get("/me/progress", s.handleProgress)
 		r.With(s.limitExpensive(20)).Post("/guide", s.handleGuide)

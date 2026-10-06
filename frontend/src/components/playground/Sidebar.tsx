@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { Logo } from "../landing/Logo";
 import { CrownDoodle } from "../landing/Doodles";
-import { useClerk, useUser } from "@clerk/clerk-react";
+import { useAuthActions, useUser } from "../../lib/auth";
 import boyAvatar from "../../assets/boy.webp";
 import { getProfileImage } from "../../lib/userProfile";
 
@@ -25,7 +25,7 @@ interface SidebarProps {
 export function Sidebar({ className = "", onNavigate }: SidebarProps) {
   const location = useLocation();
   const { user } = useUser();
-  const { signOut } = useClerk();
+  const { signOut } = useAuthActions();
 
   const NAV_ITEMS = [
     { name: "Home", path: "/dashboard", icon: Home },

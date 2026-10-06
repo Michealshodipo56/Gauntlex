@@ -2,14 +2,16 @@ package config
 
 import (
 	"fmt"
+	"net/url"
 	"os"
+	"strings"
 )
 
 type Config struct {
 	Environment           string
 	Port                  string
 	DatabaseURL           string
-	ClerkSecretKey        string
+	NeonAuthURL           string
 	AIProvider            string // "anthropic" | "openai" | "evomap"
 	AnthropicAPIKey       string
 	OpenAIAPIKey          string
@@ -27,7 +29,7 @@ func Load() (*Config, error) {
 		Environment:           getEnv("APP_ENV", "development"),
 		Port:                  getEnv("PORT", "8080"),
 		DatabaseURL:           os.Getenv("DATABASE_URL"),
-		ClerkSecretKey:        os.Getenv("CLERK_SECRET_KEY"),
+		NeonAuthURL:           strings.TrimRight(strings.TrimSpace(os.Getenv("NEON_AUTH_URL")), "/"),
 		AIProvider:            getEnv("AI_PROVIDER", "anthropic"),
 		AnthropicAPIKey:       os.Getenv("ANTHROPIC_API_KEY"),
 		OpenAIAPIKey:          os.Getenv("OPENAI_API_KEY"),
@@ -43,8 +45,12 @@ func Load() (*Config, error) {
 	if cfg.DatabaseURL == "" {
 		return nil, fmt.Errorf("DATABASE_URL is required")
 	}
-	if cfg.ClerkSecretKey == "" {
-		return nil, fmt.Errorf("CLERK_SECRET_KEY is required")
+	if cfg.NeonAuthURL == "" {
+		return nil, fmt.Errorf("NEON_AUTH_URL is required")
+	}
+	authURL, err := url.Parse(cfg.NeonAuthURL)
+	if err != nil || authURL.Host == "" || (authURL.Scheme != "https" && authURL.Hostname() != "localhost") {
+		return nil, fmt.Errorf("NEON_AUTH_URL must be a valid HTTPS URL (HTTP is allowed only for localhost)")
 	}
 	if cfg.ExecutionServiceURL != "" && len(cfg.ExecutionServiceToken) < 32 {
 		return nil, fmt.Errorf("EXECUTION_SERVICE_TOKEN must contain at least 32 characters when EXECUTION_SERVICE_URL is set")

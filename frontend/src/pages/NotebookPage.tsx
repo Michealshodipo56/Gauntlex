@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useAuth } from "@clerk/clerk-react";
+import { useAuth } from "../lib/auth";
 import { Bold, Check, Clock3, Code2, FileText, Folder, Italic, Link as LinkIcon, List, LoaderCircle, Plus, Save, Search, Star, Trash2, X } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { AppShell } from "../components/platform/AppShell";

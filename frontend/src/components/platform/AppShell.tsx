@@ -2,7 +2,7 @@ import { Bell, BookOpen, FileText, LogOut, Menu, Search, Settings, User, X } fro
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useClerk, useUser } from "@clerk/clerk-react";
+import { useAuthActions, useUser } from "../../lib/auth";
 import { Sidebar } from "../playground/Sidebar";
 import { calculateStreak, curriculum } from "../../lib/curriculum";
 import { useCurriculumProgress } from "../../lib/useCurriculumProgress";
@@ -21,7 +21,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [unread, setUnread] = useState(0);
   const api = useApi();
   const navigate = useNavigate();
-  const { signOut } = useClerk();
+  const { signOut } = useAuthActions();
   const { user } = useUser();
   const searchRef = useRef<HTMLInputElement>(null);
   const streak = calculateStreak(useCurriculumProgress());

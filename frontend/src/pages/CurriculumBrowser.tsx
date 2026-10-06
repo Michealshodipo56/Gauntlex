@@ -34,7 +34,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Logo } from "../components/landing/Logo";
 import { curriculum, curriculumTracks, getCurriculumStages, specialTasks, subjectStatus, type CurriculumSubject } from "../lib/curriculum";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
-import { useUser } from "@clerk/clerk-react";
+import { useUser } from "../lib/auth";
 import { AccountMenu } from "../components/platform/AccountMenu";
 
 // ── Types ──────────────────────────────────────────────────────────────────

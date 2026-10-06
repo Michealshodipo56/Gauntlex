@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
-import { useUser } from "@clerk/clerk-react";
+import { useUser } from "../lib/auth";
 import { Sidebar } from "../components/playground/Sidebar";
 import { TopNav } from "../components/playground/TopNav";
 import {

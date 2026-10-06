@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Search, Bell, Menu } from "lucide-react";
 import { Logo } from "../landing/Logo";
-import { useUser } from "@clerk/clerk-react";
+import { useUser } from "../../lib/auth";
 import { calculateStreak } from "../../lib/curriculum";
 import { useCurriculumProgress } from "../../lib/useCurriculumProgress";
 import { getProfileImage } from "../../lib/userProfile";

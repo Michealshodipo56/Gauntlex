@@ -8,7 +8,7 @@ curriculum research this platform is built on.
 ## Repo layout
 
 ```
-frontend/   Vite + React + TypeScript, Clerk auth, React Router
+frontend/   Vite + React + TypeScript, Neon Auth, React Router
 backend/    Go HTTP API — Postgres (Neon) store, provider-agnostic AI client
             for the Guide/Auditor, Docker-based sandbox test runner
 sandbox/    Self-hosted Docker execution worker and per-language images
@@ -21,8 +21,7 @@ e2b-worker/ Hosted E2B execution worker used when the API host has no Docker
 
 - Node 20+, Go 1.26+, Docker
 - A [Neon](https://neon.tech) Postgres database
-- A [Clerk](https://clerk.com) application (frontend publishable key +
-  backend secret key)
+- [Neon Auth](https://neon.com/docs/neon-auth/overview) enabled on the database branch
 - An API key for at least one AI provider: Anthropic or OpenAI
 
 ### 1. Database
@@ -42,7 +41,7 @@ Regenerate it after curriculum changes with
 
 ```bash
 cd backend
-cp .env.example .env   # fill in DATABASE_URL, CLERK_SECRET_KEY, and an AI provider key
+cp .env.example .env   # fill in DATABASE_URL, NEON_AUTH_URL, and an AI provider key
 go run ./cmd/server
 ```
 
@@ -62,13 +61,13 @@ actually be graded — see `sandbox/README.md`):
 
 ```bash
 cd frontend
-cp .env.example .env.local   # fill in VITE_CLERK_PUBLISHABLE_KEY
+cp .env.example .env.local   # fill in VITE_NEON_AUTH_URL
 npm install
 npm run dev
 ```
 
-Opens on `http://localhost:5173`. Sign in via Clerk, then `/dashboard` calls
-the backend's `/api/me/current-subject` (Clerk JWT verified server-side).
+Opens on `http://localhost:5173`. Sign in via Neon Auth, then `/dashboard` calls
+the backend's `/api/me/current-subject` (Neon JWT verified server-side).
 
 ## Deployment
 
@@ -80,6 +79,19 @@ the backend's `/api/me/current-subject` (Clerk JWT verified server-side).
   Render's dashboard — `sync: false` vars in `render.yaml` are secrets not
   committed anywhere.
 
+Enable Auth on the same Neon production branch used by `DATABASE_URL`, then:
+
+1. Add `https://gauntlex.vercel.app` and `http://localhost:5173` as trusted
+   origins in Neon Auth. A custom domain is not required.
+2. Enable email/password plus the Google and GitHub providers you want to use.
+3. Copy that branch's Auth URL into Vercel as `VITE_NEON_AUTH_URL` and into
+   Render as `NEON_AUTH_URL`, then redeploy both services.
+
+OAuth users keep their provider avatar through Neon Auth. Neon creates new
+user IDs, so existing Clerk-owned progress is not automatically reassigned;
+perform an explicit ID migration before removing Clerk if that historical
+progress must be retained.
+
 ## CI
 
 `.github/workflows/frontend-ci.yml` and `backend-ci.yml` build/lint/test each
@@ -88,7 +100,7 @@ trigger a frontend build and vice versa.
 
 ## Production services
 
-The frontend uses Clerk sessions and the authenticated Go API. Profiles,
+The frontend uses Neon Auth sessions and the authenticated Go API. Profiles,
 preferences, notes, notifications, progress, XP, shares, execution history,
 and curriculum state are persisted in Postgres. AI Guide and Auditor calls
 use the configured provider.

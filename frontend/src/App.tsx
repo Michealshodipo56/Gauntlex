@@ -1,6 +1,5 @@
 import { lazy, Suspense } from "react";
 import type { ReactNode } from "react";
-import { AuthenticateWithRedirectCallback } from "@clerk/clerk-react";
 import { Route, Routes } from "react-router-dom";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { PageLoader, RouteTransition } from "./components/platform/PageLoader";
@@ -10,6 +9,7 @@ const AboutPage = lazy(() => import("./pages/AboutPage").then(module => ({ defau
 const PlaygroundPage = lazy(() => import("./pages/PlaygroundPage").then(module => ({ default: module.PlaygroundPage })));
 const SignInPage = lazy(() => import("./pages/SignIn").then(module => ({ default: module.SignInPage })));
 const SignUpPage = lazy(() => import("./pages/SignUp").then(module => ({ default: module.SignUpPage })));
+const ResetPasswordPage = lazy(() => import("./pages/ResetPassword").then(module => ({ default: module.ResetPasswordPage })));
 const Dashboard = lazy(() => import("./pages/Dashboard").then(module => ({ default: module.Dashboard })));
 const CurriculumBrowser = lazy(() => import("./pages/CurriculumBrowser").then(module => ({ default: module.CurriculumBrowser })));
 const ProgressDashboard = lazy(() => import("./pages/ProgressDashboard").then(module => ({ default: module.ProgressDashboard })));
@@ -36,7 +36,7 @@ function App() {
         <Route path="/playground" element={<PlaygroundPage />} />
         <Route path="/sign-in/*" element={<SignInPage />} />
         <Route path="/sign-up/*" element={<SignUpPage />} />
-        <Route path="/sso-callback" element={<><AuthenticateWithRedirectCallback /><PageLoader message="Signing you into Gauntlex…" /></>} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/dashboard" element={protectedPage(<Dashboard />)} />
         <Route path="/curriculum" element={protectedPage(<CurriculumBrowser />)} />
         <Route path="/progress" element={protectedPage(<ProgressDashboard />)} />

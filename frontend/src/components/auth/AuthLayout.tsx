@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Logo } from "../landing/Logo";
-import { useSignIn, useSignUp } from "@clerk/clerk-react";
+import { authClient } from "../../lib/auth";
 import { Mail, Lock, Eye, EyeOff, User } from "lucide-react";
 import { FcGoogle } from "react-icons/fc";
 import { SiGithub } from "react-icons/si";
@@ -18,9 +18,6 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
   const requestedDestination = new URLSearchParams(location.search).get("redirect_url");
   const destination = requestedDestination?.startsWith("/") && !requestedDestination.startsWith("//") ? requestedDestination : "/dashboard";
 
-  const { signIn, isLoaded: isSignInLoaded, setActive: setSignInActive } = useSignIn();
-  const { signUp, isLoaded: isSignUpLoaded, setActive: setSignUpActive } = useSignUp();
-
   // Form states
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -28,10 +25,8 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [infoMsg, setInfoMsg] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [verificationCode, setVerificationCode] = useState("");
-  const [needsVerification, setNeedsVerification] = useState(false);
-
   // Form Submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,89 +35,52 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
 
     try {
       if (isSignIn) {
-        if (isSignInLoaded && signIn) {
-          const result = await signIn.create({
-            identifier: email,
-            password,
-          });
-
-          if (result.status === "complete") {
-            await setSignInActive({ session: result.createdSessionId });
-            navigate(destination);
-            return;
-          } else {
-            setErrorMsg("Additional verification step required.");
-            return;
-          }
-        }
-        setErrorMsg("Authentication is still loading. Please try again.");
+        await authClient.signIn.email({ email, password, rememberMe });
+        navigate(destination);
+        return;
       } else {
-        if (isSignUpLoaded && signUp) {
-          const result = await signUp.create({
-            emailAddress: email,
-            password,
-            firstName: name.split(" ")[0] || name,
-            lastName: name.split(" ").slice(1).join(" ") || "",
-          });
-
-          if (result.status === "complete") {
-            await setSignUpActive({ session: result.createdSessionId });
-            navigate(destination);
-            return;
-          } else {
-            try {
-              await signUp.prepareEmailAddressVerification({ strategy: "email_code" });
-              setNeedsVerification(true);
-              setErrorMsg("");
-            } catch { setErrorMsg("We could not send the verification code. Please try again."); }
-            return;
-          }
+        const result = await authClient.signUp.email({ email, password, name: name.trim() });
+        if (!result?.user) {
+          setErrorMsg("Check your email to verify your account, then sign in.");
+          return;
         }
-        setErrorMsg("Authentication is still loading. Please try again.");
+        navigate(destination);
+        return;
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Authentication note:", err);
-      const msg = err.errors?.[0]?.message || err.message || "Authentication failed.";
+      const msg = err instanceof Error ? err.message : typeof err === "object" && err && "message" in err ? String(err.message) : "Authentication failed.";
       setErrorMsg(msg);
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const verifyEmail = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!signUp || !isSignUpLoaded) return;
-    setIsSubmitting(true); setErrorMsg("");
+  // OAuth Handler
+  const handleOAuth = async (provider: "github" | "google") => {
     try {
-      const result = await signUp.attemptEmailAddressVerification({ code: verificationCode });
-      if (result.status === "complete") {
-        await setSignUpActive({ session: result.createdSessionId });
-        navigate(destination);
-      } else setErrorMsg("More verification is required before your account can be opened.");
-    } catch (err: any) {
-      setErrorMsg(err.errors?.[0]?.message || "That verification code could not be confirmed.");
-    } finally { setIsSubmitting(false); }
+      await authClient.signIn.social({ provider, callbackURL: new URL(destination, window.location.origin).toString() });
+    } catch (err: unknown) {
+      console.error("OAuth note:", err);
+      setErrorMsg(err instanceof Error ? err.message : typeof err === "object" && err && "message" in err ? String(err.message) : "Social sign-in could not be started.");
+    }
   };
 
-  // OAuth Handler
-  const handleOAuth = async (strategy: "oauth_github" | "oauth_google") => {
+  const requestPasswordReset = async () => {
+    setErrorMsg("");
+    setInfoMsg("");
+    if (!email.trim()) {
+      setErrorMsg("Enter your email address first.");
+      return;
+    }
     try {
-      if (isSignIn && isSignInLoaded && signIn) {
-        await signIn.authenticateWithRedirect({
-          strategy,
-          redirectUrl: "/sso-callback",
-          redirectUrlComplete: destination,
-        });
-      } else if (!isSignIn && isSignUpLoaded && signUp) {
-        await signUp.authenticateWithRedirect({
-          strategy,
-          redirectUrl: "/sso-callback",
-          redirectUrlComplete: destination,
-        });
-      } else setErrorMsg("Authentication is still loading. Please try again.");
-    } catch (err: any) {
-      console.error("OAuth note:", err);
-      setErrorMsg(err.errors?.[0]?.message || "Social sign-in could not be started.");
+      await authClient.requestPasswordReset({
+        email: email.trim(),
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      setInfoMsg("If an account exists for that email, a password reset link has been sent.");
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : "The reset email could not be sent. Please try again.");
     }
   };
 
@@ -300,12 +258,16 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
                 {errorMsg}
               </div>
             )}
+            {infoMsg && (
+              <div className="rounded-xl border border-[#BDFB47]/30 bg-[#BDFB47]/10 px-4 py-2.5 text-center text-xs font-semibold text-[#BDFB47]">
+                {infoMsg}
+              </div>
+            )}
 
             {/* Form */}
-            <form onSubmit={needsVerification ? verifyEmail : handleSubmit} className="space-y-4">
-              {needsVerification && <div className="space-y-2"><p className="text-center text-xs text-slate-300">We sent a verification code to {email}.</p><div className="rounded-xl border border-slate-700/80 bg-[#151722] px-4 py-3.5"><input required inputMode="numeric" autoComplete="one-time-code" placeholder="Verification code" value={verificationCode} onChange={e => setVerificationCode(e.target.value)} className="w-full bg-transparent text-center tracking-[.35em] text-white outline-none placeholder:tracking-normal placeholder:text-slate-500" /></div></div>}
+            <form onSubmit={handleSubmit} className="space-y-4">
               {/* Name Input (For Sign Up) */}
-              {!isSignIn && !needsVerification && (
+              {!isSignIn && (
                 <div className="space-y-1">
                   <div className="flex items-center gap-3 rounded-xl border border-slate-700/80 bg-[#151722] px-4 py-3.5 text-sm text-white focus-within:border-[#BDFB47] transition-colors">
                     <User size={18} className="text-slate-400 shrink-0" />
@@ -322,7 +284,7 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
               )}
 
               {/* Email Input */}
-              {!needsVerification && <div className="space-y-1">
+              <div className="space-y-1">
                 <div className="flex items-center gap-3 rounded-xl border border-slate-700/80 bg-[#151722] px-4 py-3.5 text-sm text-white focus-within:border-[#BDFB47] transition-colors">
                   <Mail size={18} className="text-slate-400 shrink-0" />
                   <input
@@ -334,10 +296,10 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
                     className="w-full bg-transparent outline-none placeholder:text-slate-500 text-xs sm:text-sm text-white"
                   />
                 </div>
-              </div>}
+              </div>
 
               {/* Password Input */}
-              {!needsVerification && <div className="space-y-1">
+              <div className="space-y-1">
                 <div className="flex items-center gap-3 rounded-xl border border-slate-700/80 bg-[#151722] px-4 py-3.5 text-sm text-white focus-within:border-[#BDFB47] transition-colors">
                   <Lock size={18} className="text-slate-400 shrink-0" />
                   <input
@@ -356,10 +318,10 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
                 </div>
-              </div>}
+              </div>
 
               {/* Remember me & Forgot Password Bar */}
-              {isSignIn && !needsVerification && (
+              {isSignIn && (
                 <div className="flex items-center justify-between text-xs pt-1">
                   <label className="flex items-center gap-2 cursor-pointer select-none text-slate-300">
                     <input
@@ -371,9 +333,9 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
                     <span>Remember me</span>
                   </label>
 
-                  <a href="#forgot" className="font-semibold text-[#BDFB47] hover:underline">
+                  <button type="button" onClick={() => void requestPasswordReset()} className="font-semibold text-[#BDFB47] hover:underline">
                     Forgot password?
-                  </a>
+                  </button>
                 </div>
               )}
 
@@ -383,7 +345,7 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
                 disabled={isSubmitting}
                 className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#BDFB47] py-3.5 text-xs sm:text-sm font-extrabold text-[#11121B] shadow-md hover:bg-[#aef130] transition-all disabled:opacity-60 cursor-pointer mt-2"
               >
-                <span>{isSubmitting ? "Processing..." : needsVerification ? "Verify email →" : isSignIn ? "Log in →" : "Sign up →"}</span>
+                <span>{isSubmitting ? "Processing..." : isSignIn ? "Log in →" : "Sign up →"}</span>
               </button>
             </form>
 
@@ -400,7 +362,7 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
               {/* GitHub */}
               <button
                 type="button"
-                onClick={() => handleOAuth("oauth_github")}
+                onClick={() => handleOAuth("github")}
                 className="w-full flex items-center justify-center gap-3 rounded-xl border border-slate-700/80 bg-[#151722] py-3 text-xs sm:text-sm font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer"
               >
                 <SiGithub size={18} />
@@ -410,7 +372,7 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
               {/* Google */}
               <button
                 type="button"
-                onClick={() => handleOAuth("oauth_google")}
+                onClick={() => handleOAuth("google")}
                 className="w-full flex items-center justify-center gap-3 rounded-xl border border-slate-700/80 bg-[#151722] py-3 text-xs sm:text-sm font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer"
               >
                 <FcGoogle size={19} />
