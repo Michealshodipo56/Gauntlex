@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Logo } from "../landing/Logo";
 import { authClient } from "../../lib/auth";
 import { Mail, Lock, Eye, EyeOff, User } from "lucide-react";
@@ -13,7 +13,6 @@ interface AuthLayoutProps {
 
 export function AuthLayout({ mode }: AuthLayoutProps) {
   const isSignIn = mode === "sign-in";
-  const navigate = useNavigate();
   const location = useLocation();
   const requestedDestination = new URLSearchParams(location.search).get("redirect_url");
   const destination = requestedDestination?.startsWith("/") && !requestedDestination.startsWith("//") ? requestedDestination : "/dashboard";
@@ -31,20 +30,44 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg("");
+    setInfoMsg("");
     setIsSubmitting(true);
 
     try {
       if (isSignIn) {
-        await authClient.signIn.email({ email, password, rememberMe });
-        navigate(destination);
+        const result = await authClient.signIn.email({ email, password, rememberMe });
+        if (!result?.token || !result.user) {
+          setErrorMsg("Your account needs to be verified before you can sign in. Check your email for the verification link.");
+          return;
+        }
+        // A full navigation makes the freshly-issued cross-origin Neon session
+        // available before any protected page checks it.
+        window.location.assign(destination);
         return;
       } else {
         const result = await authClient.signUp.email({ email, password, name: name.trim() });
         if (!result?.user) {
-          setErrorMsg("Check your email to verify your account, then sign in.");
+          setErrorMsg("Your account could not be created. Please try again.");
           return;
         }
-        navigate(destination);
+        if (!result.token) {
+          // Some Neon branches disable automatic sign-in after registration.
+          // Try the normal sign-in endpoint before asking the learner to take
+          // an additional step; verified-email branches reject this safely.
+          try {
+            const signedIn = await authClient.signIn.email({ email, password, rememberMe: true });
+            if (signedIn?.token && signedIn.user) {
+              window.location.assign(destination);
+              return;
+            }
+          } catch {
+            // The usual reason is required email verification. Keep the
+            // account and show the appropriate next step below.
+          }
+          setInfoMsg("Your account was created. Check your email for a verification link, then sign in.");
+          return;
+        }
+        window.location.assign(destination);
         return;
       }
     } catch (err: unknown) {
