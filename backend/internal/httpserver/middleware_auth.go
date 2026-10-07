@@ -36,7 +36,7 @@ func newNeonJWTVerifier(authURL string) *neonJWTVerifier {
 	authURL = strings.TrimRight(strings.TrimSpace(authURL), "/")
 	return &neonJWTVerifier{
 		authURL: authURL,
-		jwksURL: authURL + "/jwks",
+		jwksURL: authURL + "/.well-known/jwks.json",
 		client:  &http.Client{Timeout: 5 * time.Second},
 	}
 }

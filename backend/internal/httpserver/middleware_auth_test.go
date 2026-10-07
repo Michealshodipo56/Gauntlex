@@ -59,7 +59,7 @@ func testNeonVerifier(t *testing.T) (*neonJWTVerifier, func(*testing.T, string, 
 	publicKey := jose.JSONWebKey{Key: &privateKey.PublicKey, KeyID: "trusted-key", Algorithm: string(jose.RS256), Use: "sig"}
 	var issuer string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/jwks" {
+		if r.URL.Path != "/.well-known/jwks.json" {
 			http.NotFound(w, r)
 			return
 		}
