@@ -5,7 +5,7 @@ services:
     dockerfilePath: ./Dockerfile
     dockerContext: .
     plan: starter
-    healthCheckPath: /ready
+    healthCheckPath: /health
     envVars:
       - key: PORT
         value: 8080
@@ -40,7 +40,7 @@ services:
     dockerfilePath: ./e2b-worker/Dockerfile
     dockerContext: ./e2b-worker
     plan: starter
-    healthCheckPath: /ready
+    healthCheckPath: /health
     envVars:
       - key: PORT
         value: 8090

@@ -79,12 +79,27 @@ export function createExecutor({
     const started = Date.now();
     let sandbox;
     try {
-      sandbox = await sandboxFactory(template, {
-        apiKey,
-        timeoutMs: sandboxTimeoutMs,
-        allowInternetAccess: false,
-        metadata: { app: "gauntlex", mode: input.mode, language: input.language },
-      });
+      try {
+        sandbox = await sandboxFactory(template, {
+          apiKey,
+          timeoutMs: sandboxTimeoutMs,
+          allowInternetAccess: false,
+          metadata: { app: "gauntlex", mode: input.mode, language: input.language },
+        });
+      } catch (err) {
+        const msg = String(err?.message || "").toLowerCase();
+        if (template !== "base" && (msg.includes("template") || msg.includes("not found") || msg.includes("does not exist") || msg.includes("access"))) {
+          console.warn(`Template "${template}" unavailable (${err.message}), falling back to "base" template...`);
+          sandbox = await sandboxFactory("base", {
+            apiKey,
+            timeoutMs: sandboxTimeoutMs,
+            allowInternetAccess: false,
+            metadata: { app: "gauntlex", mode: input.mode, language: input.language },
+          });
+        } else {
+          throw err;
+        }
+      }
       await sandbox.files.write(entries.map(([name, data]) => ({ path: `/home/user/submission/${name}`, data })));
 
       try {
