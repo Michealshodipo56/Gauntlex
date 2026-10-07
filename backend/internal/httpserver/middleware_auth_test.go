@@ -50,6 +50,13 @@ func TestNeonJWTVerifierRejectsWrongIssuerAndForgery(t *testing.T) {
 	}
 }
 
+func TestNeonJWTVerifierRejectsAnonymousToken(t *testing.T) {
+	verifier, sign := testNeonVerifier(t)
+	if _, err := verifier.Verify(context.Background(), sign(t, "anonymous", "")); err == nil {
+		t.Fatal("accepted an anonymous token for the private API")
+	}
+}
+
 func testNeonVerifier(t *testing.T) (*neonJWTVerifier, func(*testing.T, string, string) string) {
 	t.Helper()
 	privateKey, err := rsa.GenerateKey(rand.Reader, 2048)

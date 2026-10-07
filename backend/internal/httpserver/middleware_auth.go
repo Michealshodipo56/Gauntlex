@@ -32,6 +32,10 @@ type neonJWTVerifier struct {
 	fetchedAt time.Time
 }
 
+type neonTokenClaims struct {
+	Role string `json:"role"`
+}
+
 func newNeonJWTVerifier(authURL string) *neonJWTVerifier {
 	authURL = strings.TrimRight(strings.TrimSpace(authURL), "/")
 	return &neonJWTVerifier{
@@ -61,7 +65,8 @@ func (v *neonJWTVerifier) Verify(ctx context.Context, rawToken string) (string, 
 	}
 
 	var claims jwt.Claims
-	if err := parsed.Claims(key.Key, &claims); err != nil {
+	var neonClaims neonTokenClaims
+	if err := parsed.Claims(key.Key, &claims, &neonClaims); err != nil {
 		return "", errors.New("invalid session signature")
 	}
 	if err := claims.ValidateWithLeeway(jwt.Expected{Issuer: v.authURL, Time: time.Now()}, 30*time.Second); err != nil {
@@ -69,6 +74,9 @@ func (v *neonJWTVerifier) Verify(ctx context.Context, rawToken string) (string, 
 	}
 	if strings.TrimSpace(claims.Subject) == "" {
 		return "", errors.New("session token has no subject")
+	}
+	if claims.Subject == "anonymous" || neonClaims.Role == "anonymous" {
+		return "", errors.New("anonymous token cannot access private API")
 	}
 	return claims.Subject, nil
 }
