@@ -1,4 +1,4 @@
-import { createAuthClient, createInternalNeonAuth } from "@neondatabase/auth";
+import { createAuthClient } from "@neondatabase/auth";
 import { BetterAuthReactAdapter } from "@neondatabase/auth/react/adapters";
 import type { ReactNode } from "react";
 
@@ -11,9 +11,6 @@ const authURL = NEON_AUTH_URL || "http://localhost.invalid/auth";
 export const authClient = createAuthClient(authURL, {
   adapter: BetterAuthReactAdapter(),
 });
-// Keep Neon's JWT wrapper separate from the React hook adapter. Both use the
-// same secure Neon Auth cookie, while this wrapper exposes getJWTToken().
-const tokenAuth = createInternalNeonAuth(authURL);
 
 type AuthResult<T> = {
   data?: T | null;
@@ -77,10 +74,21 @@ function mapUser(user: SessionUser | undefined): GauntlexUser | null {
 }
 
 export async function getAuthToken() {
-  // session.token is Better Auth's session credential and is not guaranteed
-  // to be a signed JWT. Gauntlex's API accepts only Neon's short-lived,
-  // JWKS-verifiable access token.
-  return tokenAuth.getJWTToken();
+  // Fetch Neon's dedicated short-lived JWT. The session object's token is an
+  // opaque Better Auth session credential and cannot be verified with JWKS.
+  const response = await fetch(`${authURL}/token`, {
+    method: "GET",
+    credentials: "include",
+    headers: { Accept: "application/json" },
+  });
+  if (response.status === 401) return null;
+  if (!response.ok) throw new Error("Unable to create a Neon access token.");
+  const data = await response.json() as { token?: string };
+  const token = data.token || null;
+  if (token && token.split(".").length !== 3) {
+    throw new Error("Neon Auth returned an invalid access token.");
+  }
+  return token;
 }
 
 export function useAuth() {
