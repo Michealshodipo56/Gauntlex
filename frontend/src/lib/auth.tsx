@@ -1,5 +1,5 @@
-import { createAuthClient } from "better-auth/react";
-import { jwtClient } from "better-auth/client/plugins";
+import { createAuthClient } from "@neondatabase/auth";
+import { BetterAuthReactAdapter } from "@neondatabase/auth/react/adapters";
 import type { ReactNode } from "react";
 
 export const NEON_AUTH_URL = (import.meta.env.VITE_NEON_AUTH_URL || "").replace(/\/$/, "");
@@ -7,11 +7,19 @@ export const NEON_AUTH_URL = (import.meta.env.VITE_NEON_AUTH_URL || "").replace(
 // A syntactically valid fallback keeps module initialization deterministic.
 // main.tsx blocks the application before this client is used when the real URL
 // is absent.
-export const authClient = createAuthClient({
-  baseURL: NEON_AUTH_URL || "http://localhost.invalid/auth",
-  fetchOptions: { throw: true },
-  plugins: [jwtClient()],
+export const authClient = createAuthClient(NEON_AUTH_URL || "http://localhost.invalid/auth", {
+  adapter: BetterAuthReactAdapter(),
 });
+
+type AuthResult<T> = {
+  data?: T | null;
+  error?: { message?: string; code?: string } | null;
+};
+
+export function authResultData<T>(result: AuthResult<T>): T | null {
+  if (result.error) throw new Error(result.error.message || result.error.code || "Authentication request failed.");
+  return result.data ?? null;
+}
 
 type SessionUser = {
   id: string;
@@ -54,24 +62,21 @@ function mapUser(user: SessionUser | undefined): GauntlexUser | null {
     imageUrl: user.image || "",
     createdAt: user.createdAt,
     primaryEmailAddress: { emailAddress: user.email },
-    update: ({ firstName, lastName }) => authClient.updateUser({ name: [firstName, lastName].filter(Boolean).join(" ") }),
+    update: async ({ firstName, lastName }) => authResultData(await authClient.updateUser({ name: [firstName, lastName].filter(Boolean).join(" ") })),
     setProfileImage: async ({ file }) => {
       const image = await fileAsDataURL(file);
-      await authClient.updateUser({ image });
+      authResultData(await authClient.updateUser({ image }));
       return image;
     },
-    delete: () => authClient.deleteUser(),
+    delete: async () => authResultData(await authClient.deleteUser()),
   };
 }
 
 export async function getAuthToken() {
-  const result = await authClient.token() as unknown as {
-    token?: string;
-    data?: { token?: string };
-    error?: { message?: string };
-  };
-  if (result.error) throw new Error(result.error.message || "Unable to create an API session token.");
-  return result.token || result.data?.token || null;
+  const session = authResultData(await authClient.getSession()) as {
+    session?: { token?: string };
+  } | null;
+  return session?.session?.token || null;
 }
 
 export function useAuth() {
@@ -94,7 +99,7 @@ export function useUser() {
 export function useAuthActions() {
   return {
     signOut: async (options?: { redirectUrl?: string }) => {
-      await authClient.signOut();
+      authResultData(await authClient.signOut());
       window.location.assign(options?.redirectUrl || "/");
     },
     openUserProfile: () => window.location.assign("/settings"),

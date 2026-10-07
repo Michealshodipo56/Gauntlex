@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Lock } from "lucide-react";
 import { Logo } from "../components/landing/Logo";
-import { authClient } from "../lib/auth";
+import { authClient, authResultData } from "../lib/auth";
 
 export function ResetPasswordPage() {
   const [searchParams] = useSearchParams();
@@ -21,7 +21,7 @@ export function ResetPasswordPage() {
     if (password !== confirmPassword) return setError("The passwords do not match.");
     setSubmitting(true);
     try {
-      await authClient.resetPassword({ newPassword: password, token });
+      authResultData(await authClient.resetPassword({ newPassword: password, token }));
       navigate("/sign-in", { replace: true });
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "This reset link could not be used. Request a new one.");

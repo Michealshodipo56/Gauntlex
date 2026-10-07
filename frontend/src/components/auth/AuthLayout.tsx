@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Logo } from "../landing/Logo";
-import { authClient } from "../../lib/auth";
+import { authClient, authResultData } from "../../lib/auth";
 import { Mail, Lock, Eye, EyeOff, User } from "lucide-react";
 import { FcGoogle } from "react-icons/fc";
 import { SiGithub } from "react-icons/si";
@@ -13,6 +13,7 @@ interface AuthLayoutProps {
 
 export function AuthLayout({ mode }: AuthLayoutProps) {
   const isSignIn = mode === "sign-in";
+  const navigate = useNavigate();
   const location = useLocation();
   const requestedDestination = new URLSearchParams(location.search).get("redirect_url");
   const destination = requestedDestination?.startsWith("/") && !requestedDestination.startsWith("//") ? requestedDestination : "/dashboard";
@@ -35,39 +36,38 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
 
     try {
       if (isSignIn) {
-        const result = await authClient.signIn.email({ email, password, rememberMe });
-        if (!result?.token || !result.user) {
+        authResultData(await authClient.signIn.email({ email, password, rememberMe }));
+        const session = authResultData(await authClient.getSession());
+        if (!session?.user) {
           setErrorMsg("Your account needs to be verified before you can sign in. Check your email for the verification link.");
           return;
         }
-        // A full navigation makes the freshly-issued cross-origin Neon session
-        // available before any protected page checks it.
-        window.location.assign(destination);
+        navigate(destination, { replace: true });
         return;
       } else {
-        const result = await authClient.signUp.email({ email, password, name: name.trim() });
-        if (!result?.user) {
+        const created = authResultData(await authClient.signUp.email({ email, password, name: name.trim() }));
+        if (!created?.user) {
           setErrorMsg("Your account could not be created. Please try again.");
           return;
         }
-        if (!result.token) {
+        let session = authResultData(await authClient.getSession());
+        if (!session?.user) {
           // Some Neon branches disable automatic sign-in after registration.
           // Try the normal sign-in endpoint before asking the learner to take
           // an additional step; verified-email branches reject this safely.
           try {
-            const signedIn = await authClient.signIn.email({ email, password, rememberMe: true });
-            if (signedIn?.token && signedIn.user) {
-              window.location.assign(destination);
-              return;
-            }
+            authResultData(await authClient.signIn.email({ email, password, rememberMe: true }));
+            session = authResultData(await authClient.getSession());
           } catch {
             // The usual reason is required email verification. Keep the
             // account and show the appropriate next step below.
           }
-          setInfoMsg("Your account was created. Check your email for a verification link, then sign in.");
-          return;
+          if (!session?.user) {
+            setInfoMsg("Your account was created. Check your email for a verification link, then sign in.");
+            return;
+          }
         }
-        window.location.assign(destination);
+        navigate(destination, { replace: true });
         return;
       }
     } catch (err: unknown) {
@@ -82,7 +82,7 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
   // OAuth Handler
   const handleOAuth = async (provider: "github" | "google") => {
     try {
-      await authClient.signIn.social({ provider, callbackURL: new URL(destination, window.location.origin).toString() });
+      authResultData(await authClient.signIn.social({ provider, callbackURL: new URL(destination, window.location.origin).toString() }));
     } catch (err: unknown) {
       console.error("OAuth note:", err);
       setErrorMsg(err instanceof Error ? err.message : typeof err === "object" && err && "message" in err ? String(err.message) : "Social sign-in could not be started.");
@@ -97,10 +97,10 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
       return;
     }
     try {
-      await authClient.requestPasswordReset({
+      authResultData(await authClient.requestPasswordReset({
         email: email.trim(),
         redirectTo: `${window.location.origin}/reset-password`,
-      });
+      }));
       setInfoMsg("If an account exists for that email, a password reset link has been sent.");
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "The reset email could not be sent. Please try again.");

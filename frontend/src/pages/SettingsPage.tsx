@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { authClient, useAuthActions, useUser } from "../lib/auth";
+import { authClient, authResultData, useAuthActions, useUser } from "../lib/auth";
 import {
   Bell, ChevronRight, Download, Eye,
   KeyRound, Lock, LogOut, Plus,
@@ -120,7 +120,7 @@ export function SettingsPage() {
     if (newPassword.length < 8) return setPasswordError("Use at least 8 characters for the new password.");
     setChangingPassword(true);
     try {
-      await authClient.changePassword({ currentPassword, newPassword, revokeOtherSessions: true });
+      authResultData(await authClient.changePassword({ currentPassword, newPassword, revokeOtherSessions: true }));
       setPasswordOpen(false);
       setCurrentPassword("");
       setNewPassword("");

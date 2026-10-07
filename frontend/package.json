@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
-    "better-auth": "^1.7.7",
+    "@neondatabase/auth": "^0.5.0-beta",
     "framer-motion": "^13.2.0",
     "lucide-react": "^1.45.0",
     "monaco-editor": "^0.57.0",
