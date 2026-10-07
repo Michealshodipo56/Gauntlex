@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
 import type { ReactNode } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Link, Route, Routes } from "react-router-dom";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { PageLoader, RouteTransition } from "./components/platform/PageLoader";
 
@@ -26,6 +26,19 @@ function protectedPage(page: ReactNode) {
   return <ProtectedRoute>{page}</ProtectedRoute>;
 }
 
+function NotFoundPage() {
+  return (
+    <main className="grid min-h-screen place-items-center bg-[#080b12] px-6 text-center text-white">
+      <section className="w-full max-w-lg rounded-3xl border border-white/10 bg-[#101522] p-8 shadow-2xl">
+        <p className="text-xs font-black uppercase tracking-[.2em] text-[#BDFB47]">Page not found</p>
+        <h1 className="mt-3 text-3xl font-black">This task is no longer available.</h1>
+        <p className="mt-3 text-sm leading-6 text-slate-400">Return to your dashboard to open the current task in your learning path.</p>
+        <Link to="/dashboard" className="mt-6 inline-flex rounded-xl bg-[#BDFB47] px-6 py-3 text-sm font-extrabold text-[#080b12]">Back to dashboard</Link>
+      </section>
+    </main>
+  );
+}
+
 function App() {
   return (
     <>
@@ -47,6 +60,7 @@ function App() {
         <Route path="/notifications" element={protectedPage(<NotificationsPage />)} />
         <Route path="/notebook" element={protectedPage(<NotebookPage />)} />
         <Route path="/tasks/:taskSlug" element={protectedPage(<TaskWorkspace />)} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes></Suspense>
     </>
   );

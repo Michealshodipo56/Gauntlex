@@ -69,7 +69,11 @@ function curriculumManifest(): Plugin {
       }
       const files = walk(subjectsRoot)
       const tests = files.filter(file => /(?:_test\.(?:js|sh)|\.json)$/.test(file)).map(file => path.basename(file))
-      const subjects = files.filter(file => file.endsWith("README.md") && !file.includes(`${path.sep}audit${path.sep}`)).map(file => {
+      const subjects = files.filter(file =>
+        file.endsWith("README.md") &&
+        !file.includes(`${path.sep}audit${path.sep}`) &&
+        path.dirname(file) !== subjectsRoot
+      ).map(file => {
         const content = fs.readFileSync(file, "utf8")
         const relative = path.relative(subjectsRoot, path.dirname(file)).replaceAll(path.sep, "/")
         const parts = relative.split("/")

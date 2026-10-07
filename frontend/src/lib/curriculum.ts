@@ -14,7 +14,10 @@ export interface CurriculumSubject {
   sourcePath: string;
 }
 
-const subjectReadmes = import.meta.glob("../../../01/subjects/**/README.md", {
+const subjectReadmes = import.meta.glob([
+  "../../../01/subjects/**/README.md",
+  "!../../../01/subjects/README.md",
+], {
   query: "?raw",
   import: "default",
 }) as Record<string, () => Promise<string>>;
