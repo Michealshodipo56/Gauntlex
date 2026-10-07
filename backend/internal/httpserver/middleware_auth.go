@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -25,6 +26,7 @@ type sessionTokenVerifier interface {
 
 type neonJWTVerifier struct {
 	authURL   string
+	issuerURL string
 	jwksURL   string
 	client    *http.Client
 	mu        sync.RWMutex
@@ -38,10 +40,17 @@ type neonTokenClaims struct {
 
 func newNeonJWTVerifier(authURL string) *neonJWTVerifier {
 	authURL = strings.TrimRight(strings.TrimSpace(authURL), "/")
+	issuerURL := authURL
+	if parsed, err := url.Parse(authURL); err == nil && parsed.Scheme != "" && parsed.Host != "" {
+		// Neon Auth's authenticated JWTs are issued by the Neon Auth host,
+		// even though the API and JWKS live below the database /auth path.
+		issuerURL = parsed.Scheme + "://" + parsed.Host
+	}
 	return &neonJWTVerifier{
-		authURL: authURL,
-		jwksURL: authURL + "/.well-known/jwks.json",
-		client:  &http.Client{Timeout: 5 * time.Second},
+		authURL:   authURL,
+		issuerURL: issuerURL,
+		jwksURL:   authURL + "/.well-known/jwks.json",
+		client:    &http.Client{Timeout: 5 * time.Second},
 	}
 }
 
@@ -69,7 +78,7 @@ func (v *neonJWTVerifier) Verify(ctx context.Context, rawToken string) (string, 
 	if err := parsed.Claims(key.Key, &claims, &neonClaims); err != nil {
 		return "", errors.New("invalid session signature")
 	}
-	if err := claims.ValidateWithLeeway(jwt.Expected{Issuer: v.authURL, Time: time.Now()}, 30*time.Second); err != nil {
+	if err := claims.ValidateWithLeeway(jwt.Expected{Issuer: v.issuerURL, Time: time.Now()}, 30*time.Second); err != nil {
 		return "", errors.New("expired or invalid session token")
 	}
 	if strings.TrimSpace(claims.Subject) == "" {

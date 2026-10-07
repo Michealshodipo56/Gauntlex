@@ -40,7 +40,7 @@ func TestNeonJWTVerifierRejectsWrongIssuerAndForgery(t *testing.T) {
 		t.Fatal(err)
 	}
 	forged, err := jwt.Signed(forgedSigner).Claims(jwt.Claims{
-		Issuer: verifier.authURL, Subject: "attacker", Expiry: jwt.NewNumericDate(time.Now().Add(time.Hour)),
+		Issuer: verifier.issuerURL, Subject: "attacker", Expiry: jwt.NewNumericDate(time.Now().Add(time.Hour)),
 	}).CompactSerialize()
 	if err != nil {
 		t.Fatal(err)
@@ -66,7 +66,7 @@ func testNeonVerifier(t *testing.T) (*neonJWTVerifier, func(*testing.T, string, 
 	publicKey := jose.JSONWebKey{Key: &privateKey.PublicKey, KeyID: "trusted-key", Algorithm: string(jose.RS256), Use: "sig"}
 	var issuer string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/.well-known/jwks.json" {
+		if r.URL.Path != "/neondb/auth/.well-known/jwks.json" {
 			http.NotFound(w, r)
 			return
 		}
@@ -74,7 +74,10 @@ func testNeonVerifier(t *testing.T) (*neonJWTVerifier, func(*testing.T, string, 
 	}))
 	t.Cleanup(server.Close)
 	issuer = server.URL
-	verifier := newNeonJWTVerifier(issuer)
+	verifier := newNeonJWTVerifier(issuer + "/neondb/auth")
+	if verifier.issuerURL != issuer {
+		t.Fatalf("issuer URL = %q, want %q", verifier.issuerURL, issuer)
+	}
 
 	sign := func(t *testing.T, subject, overrideIssuer string) string {
 		t.Helper()
