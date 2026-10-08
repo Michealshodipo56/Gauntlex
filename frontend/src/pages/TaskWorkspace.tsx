@@ -26,7 +26,7 @@ int main(void)
 
 interface WorkspaceFile { id: string; name: string; content: string; }
 interface AuditQuestion { id: string; prompt: string; }
-interface AuditSession { id: string; submissionId: string; status: "pending"|"in_progress"|"failed"|"passed"; questions: AuditQuestion[]; answers?: Array<{questionId:string;passed:boolean;feedback:string}>; feedback?: string; passed?: boolean; }
+interface AuditSession { id: string; submissionId: string; status: "pending"|"in_progress"|"failed"|"passed"; questions: AuditQuestion[]; answers?: Array<{questionId:string;answer?:string;passed:boolean;feedback:string}>; feedback?: string; passed?: boolean; }
 interface SubmissionResult { submission: { id:string; subjectSlug:string; attemptNumber:number; status:string; learnerFeedback:string }; audit?: AuditSession; }
 
 const LANGUAGE_OPTIONS = CURRICULUM_LANGUAGES.map(({ value, label, extension }) => ({ value, label, extension }));
@@ -268,11 +268,20 @@ export function TaskWorkspace() {
     return()=>{active=false;};
   }, [api,subject.slug]);
 
+  const loadAuditSessionState = (session: AuditSession) => {
+    setAuditSession(session);
+    const existing = session.answers?.map(a => a.answer) || [];
+    const answers = session.questions.map((_, i) => existing[i] || "");
+    setAuditAnswers(answers);
+    const nextStep = Math.min(session.answers?.length || 0, session.questions.length - 1);
+    setAuditStep(nextStep);
+  };
+
   useEffect(()=>{
     const summary=authoritativeProgress.submissions[subject.slug];
     setAuditPassed(authoritativeProgress.completed.includes(subject.slug));
     setSubmitted(Boolean(summary&&["submitted","testing","awaiting_audit","audit_in_progress"].includes(summary.status)));
-    if(summary?.auditId&&!auditSession){void api<AuditSession>(`/api/audit-sessions/${summary.auditId}`).then(session=>{setAuditSession(session);setAuditAnswers(Array(session.questions.length).fill(""));}).catch(()=>undefined);}
+    if(summary?.auditId&&!auditSession){void api<AuditSession>(`/api/audit-sessions/${summary.auditId}`).then(session=>{loadAuditSessionState(session);}).catch(()=>undefined);}
   },[api,auditSession,authoritativeProgress,subject.slug]);
 
   const executionLanguage = workspaceLanguage;
@@ -323,7 +332,7 @@ export function TaskWorkspace() {
       setTerminal([result.submission.learnerFeedback]);setProgramOutput([result.submission.learnerFeedback]);
       if(result.submission.status==="test_failed"){setFailureFeedback(result.submission.learnerFeedback);window.dispatchEvent(new CustomEvent("gauntlex-progress"));return;}
       setSuccessfulSubmissionId(result.submission.id);
-      if(result.audit){setAuditSession(result.audit);setAuditAnswers(Array(result.audit.questions.length).fill(""));setAuditStep(0);}
+      if(result.audit){loadAuditSessionState(result.audit);}
       setShowSuccess(true);
       window.dispatchEvent(new CustomEvent("gauntlex-progress"));
     }catch(error){setSubmitError(error instanceof Error?error.message:"Formal evaluation is unavailable. Please retry.");}
@@ -348,19 +357,19 @@ export function TaskWorkspace() {
   };
   const openAudit = async (submissionId = "") => {
     setAuditFeedback("");
-    if(auditSession){setShowAudit(true);return;}
+    if(auditSession){loadAuditSessionState(auditSession);setShowAudit(true);return;}
     const id=submissionId||successfulSubmissionId||authoritativeProgress.submissions[subject.slug]?.id;
     if(!id){setSubmitError("No server-approved submission is awaiting audit.");return;}
-    try{const session=await api<AuditSession>(`/api/submissions/${id}/audit-session`,{method:"POST"});setAuditSession(session);setAuditAnswers(Array(session.questions.length).fill(""));setAuditStep(session.answers?.length||0);setShowAudit(true);}catch(error){setSubmitError(error instanceof Error?error.message:"The audit could not be prepared.");}
+    try{const session=await api<AuditSession>(`/api/submissions/${id}/audit-session`,{method:"POST"});loadAuditSessionState(session);setShowAudit(true);}catch(error){setSubmitError(error instanceof Error?error.message:"The audit could not be prepared.");}
   };
   const finishAudit = async () => {
     if(!auditSession)return;const question=auditSession.questions[auditStep];const answer=auditAnswers[auditStep]||"";if(answer.trim().length<12)return;
     setAuditChecking(true); setAuditFeedback("");
     try {
-      const result=await api<AuditSession>(`/api/audit-sessions/${auditSession.id}/answers`,{method:"POST",body:JSON.stringify({questionId:question.id,answer})});setAuditSession(result);
+      const result=await api<AuditSession>(`/api/audit-sessions/${auditSession.id}/answers`,{method:"POST",body:JSON.stringify({questionId:question.id,answer})});loadAuditSessionState(result);
       const latest=result.answers?.at(-1);if(result.status==="failed"){setAuditFeedback(latest?.feedback||result.feedback||"The audit was not passed. Return to the solution and try again.");setSubmitted(false);window.dispatchEvent(new CustomEvent("gauntlex-progress"));return;}
       if(result.status==="passed"){setAuditPassed(true);setSubmitted(false);setShowAudit(false);setAuditStep(0);window.dispatchEvent(new CustomEvent("gauntlex-progress"));window.dispatchEvent(new CustomEvent("gauntlex-notifications-changed"));return;}
-      setAuditFeedback(latest?.feedback||"");setAuditStep(step=>Math.min(step+1,result.questions.length-1));
+      setAuditFeedback(latest?.feedback||"");
     } catch (error) {
       setAuditFeedback(error instanceof Error?error.message:"The auditor is temporarily unavailable. Your answer has been kept locally; please retry.");
     } finally { setAuditChecking(false); }
