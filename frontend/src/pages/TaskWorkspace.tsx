@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   AlertTriangle, ArrowLeft, ArrowRight, Bell, Check, ChevronDown, Circle, Clipboard,
-  FileText, Lightbulb, Menu, Play, Plus,
+  FileText, Lightbulb, Menu, Plus,
   Send, Settings, Sparkles, Trash2, X,
 } from "lucide-react";
 import { Logo } from "../components/landing/Logo";
@@ -43,6 +43,38 @@ function taskLanguage(subject: ReturnType<typeof getSubject>): ProgrammingLangua
 function mainFileName(language: ProgrammingLanguage) {
   if (language === "java") return "Main.java";
   return `main.${languageOption(language)?.extension || "txt"}`;
+}
+
+function terminalRunCommands(language: ProgrammingLanguage) {
+  const commands: Record<ProgrammingLanguage, string[]> = {
+    go: ["go run .", "go run ./*.go"],
+    javascript: ["node main.js"],
+    typescript: ["tsx main.ts", "npx tsx main.ts"],
+    python: ["python3 main.py", "python main.py"],
+    rust: ["rustc main.rs -o main && ./main", "cargo run"],
+    c: ["gcc *.c -o main && ./main", "gcc main.c -o main && ./main"],
+    cpp: ["g++ *.cpp -o main && ./main", "g++ main.cpp -o main && ./main"],
+    java: ["javac *.java && java Main", "javac Main.java && java Main"],
+    dart: ["dart run main.dart"],
+    solidity: ["solcjs --bin main.sol"],
+    html: ["html-validate main.html"],
+    css: ["postcss main.css --no-map"],
+    sql: ["sqlite3 :memory: < main.sql"],
+    ruby: ["ruby main.rb"],
+    php: ["php main.php"],
+    lua: ["lua5.4 main.lua", "lua main.lua"],
+    perl: ["perl main.pl"],
+    shell: ["sh main.sh", "./main.sh"],
+  };
+  return commands[language];
+}
+
+function commandHint(language: ProgrammingLanguage) {
+  return terminalRunCommands(language)[0];
+}
+
+function normalizeTerminalCommand(command: string) {
+  return command.trim().replace(/\s+/g, " ");
 }
 
 function initialWorkspace(subject: ReturnType<typeof getSubject>) {
@@ -106,7 +138,8 @@ export function TaskWorkspace() {
   const [workspaceLanguage, setWorkspaceLanguage] = useState<ProgrammingLanguage>(initialEditor.language);
   const [files, setFiles] = useState<WorkspaceFile[]>(initialEditor.files);
   const [activeFileId, setActiveFileId] = useState(initialEditor.activeFileId);
-  const [terminal, setTerminal] = useState(["Ready. Run your program to see its output."]);
+  const [terminal, setTerminal] = useState([`Type \`${commandHint(initialEditor.language)}\` and press Enter to run your code.`]);
+  const [terminalCommand, setTerminalCommand] = useState("");
   const [programOutput, setProgramOutput] = useState<string[]>([]);
   const [terminalTab, setTerminalTab] = useState<"terminal" | "output">("terminal");
   const [showTerminalSettings, setShowTerminalSettings] = useState(false);
@@ -194,7 +227,8 @@ export function TaskWorkspace() {
       return { ...file, name: `${file.name.replace(/\.[^.]+$/, "")}.${nextExtension}` };
     });
     setWorkspaceLanguage(language); setFiles(next); persistWorkspace(next, language);
-    setTerminal([`Language changed to ${LANGUAGE_OPTIONS.find(option => option.value === language)?.label}.`]);
+    setTerminal([`Language changed to ${LANGUAGE_OPTIONS.find(option => option.value === language)?.label}.`, `Type \`${commandHint(language)}\` and press Enter to run your code.`]);
+    setTerminalCommand("");
     setProgramOutput([]); setTerminalTab("terminal");
   };
 
@@ -211,7 +245,8 @@ export function TaskWorkspace() {
     setSubmitted(false);
     setAuditSession(null);
     setAuditPassed(false);
-    setTerminal(["Ready. Run your program to see its output."]);
+    setTerminal([`Type \`${commandHint(workspace.language)}\` and press Enter to run your code.`]);
+    setTerminalCommand("");
     setProgramOutput([]);
     setTerminalTab("terminal");
     setShowTerminalSettings(false);
@@ -241,18 +276,43 @@ export function TaskWorkspace() {
   },[api,auditSession,authoritativeProgress,subject.slug]);
 
   const executionLanguage = workspaceLanguage;
-  const sourceName = files.find(file => file.id === "main")?.name || files[0]?.name || mainFileName(workspaceLanguage);
-  const runCode = async () => {
-    setRunning(true); setSubmitError(""); setTerminalTab("terminal"); setProgramOutput([]); setTerminal(["gauntlex@workspace$ running in isolated sandbox…"]);
+  const runCode = async (enteredCommand: string) => {
+    const command = normalizeTerminalCommand(enteredCommand);
+    if (!command || running) return false;
+    if (command === "clear") {
+      setTerminal([]); setProgramOutput([]); setTerminalCommand("");
+      return true;
+    }
+    if (command === "help") {
+      setTerminal(items => [...items, "gauntlex@workspace$ help", `Run this ${LANGUAGE_OPTIONS.find(option => option.value === executionLanguage)?.label} workspace with: ${terminalRunCommands(executionLanguage).join("  or  ")}`, "Other commands: ls, pwd, clear, help"]);
+      setTerminalCommand("");
+      return true;
+    }
+    if (command === "ls") {
+      setTerminal(items => [...items, "gauntlex@workspace$ ls", files.map(file => file.name).join("  ")]);
+      setTerminalCommand("");
+      return true;
+    }
+    if (command === "pwd") {
+      setTerminal(items => [...items, "gauntlex@workspace$ pwd", "/home/user/submission"]);
+      setTerminalCommand("");
+      return true;
+    }
+    if (!terminalRunCommands(executionLanguage).some(allowed => normalizeTerminalCommand(allowed) === command)) {
+      setTerminal(items => [...items, `gauntlex@workspace$ ${command}`, `Command not available in this secure workspace. Use: ${commandHint(executionLanguage)}`]);
+      setTerminalCommand("");
+      return false;
+    }
+    setRunning(true); setSubmitError(""); setTerminalTab("terminal"); setProgramOutput([]); setTerminal(items => [...items, `gauntlex@workspace$ ${command}`, "Starting isolated sandbox…"]); setTerminalCommand("");
     try {
       const result = await api<{stdout:string;stderr:string;exitCode:number;timedOut:boolean;durationMS:number}>("/api/execute", { method: "POST", body: JSON.stringify({ language: executionLanguage, files: Object.fromEntries(files.map(file => [file.name, file.content])) }) });
       const output = [result.stdout, result.stderr].filter(Boolean).join("\n").split("\n").filter(Boolean);
       setProgramOutput(output.length ? output : ["Program finished with no output."]);
-      setTerminal([`gauntlex@workspace$ ${executionLanguage} ${sourceName}`, ...(output.length ? output : ["Program finished with no output."]), `Process finished with exit code ${result.exitCode} (${result.durationMS}ms)`]);
+      setTerminal(items => [...items.filter(line => line !== "Starting isolated sandbox…"), ...(output.length ? output : ["Program finished with no output."]), `Process finished with exit code ${result.exitCode} (${result.durationMS}ms)`]);
       return result.exitCode === 0 && !result.timedOut;
     } catch (error) {
       const message = error instanceof Error ? error.message : "Execution service is unavailable.";
-      setProgramOutput([message]); setTerminal([message]); return false;
+      setProgramOutput([message]); setTerminal(items => [...items.filter(line => line !== "Starting isolated sandbox…"), message]); return false;
     } finally { setRunning(false); }
   };
   const submit = async () => {
@@ -367,7 +427,6 @@ export function TaskWorkspace() {
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <SelectMenu value={workspaceLanguage} options={LANGUAGE_OPTIONS} onChange={changeLanguage} ariaLabel="Execution language" dark align="right" className="w-36" />
-              <button type="button" onClick={() => void runCode()} disabled={running} title="Run code" className="rounded-lg bg-violet-bright px-5 py-2 text-xs font-bold text-white hover:bg-violet-500 disabled:cursor-wait disabled:opacity-60"><Play className="mr-2 inline" size={13} fill="currentColor"/>{running ? "Running…" : "Run"}</button>
             </div>
           </div>
           <div className="relative z-0 h-[360px] overflow-hidden rounded-b-xl bg-[#0a0d15]">
@@ -399,8 +458,14 @@ export function TaskWorkspace() {
               <p className="mt-4 border-t border-white/10 pt-3 text-[10px] leading-4 text-slate-600">Settings apply immediately to every open file.</p>
             </div>}
           </div>
-          <div className="h-40 overflow-y-auto rounded-b-xl p-4 font-mono text-xs leading-6">
-            {(terminalTab === "terminal" ? terminal : programOutput).length > 0 ? (terminalTab === "terminal" ? terminal : programOutput).map((line, i) => <div key={`${terminalTab}-${i}`} className={line.includes("success") || (expected && line.includes(expected)) || line.includes("exit code 0") ? "text-lime" : /error|failed|unavailable/i.test(line) ? "text-red-400" : "text-slate-300"}>{line}</div>) : <div className="grid h-full place-items-center text-slate-600">{terminalTab === "terminal" ? "Terminal cleared." : "Run your program to see its output."}</div>}
+          <div className="flex h-40 flex-col rounded-b-xl font-mono text-xs leading-6">
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-4">
+              {(terminalTab === "terminal" ? terminal : programOutput).length > 0 ? (terminalTab === "terminal" ? terminal : programOutput).map((line, i) => <div key={`${terminalTab}-${i}`} className={line.includes("success") || (expected && line.includes(expected)) || line.includes("exit code 0") ? "text-lime" : /error|failed|unavailable|not available/i.test(line) ? "text-red-400" : "text-slate-300"}>{line}</div>) : <div className="grid h-full place-items-center text-slate-600">{terminalTab === "terminal" ? `Type ${commandHint(executionLanguage)} below to run your code.` : "Run your program from the Terminal tab to see its output."}</div>}
+            </div>
+            {terminalTab === "terminal" && <form onSubmit={event => { event.preventDefault(); void runCode(terminalCommand); }} className="flex shrink-0 items-center border-t border-white/10 px-4 py-2">
+              <span className="mr-2 select-none text-lime">gauntlex@workspace$</span>
+              <input autoComplete="off" spellCheck={false} aria-label="Terminal command" value={terminalCommand} onChange={event => setTerminalCommand(event.target.value)} disabled={running} placeholder={running ? "Running in isolated sandbox…" : commandHint(executionLanguage)} className="min-w-0 flex-1 bg-transparent text-slate-100 caret-violet-400 outline-none placeholder:text-slate-700 disabled:cursor-wait" />
+            </form>}
           </div>
         </section>
       </main>
