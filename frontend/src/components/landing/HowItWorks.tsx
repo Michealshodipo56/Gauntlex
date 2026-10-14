@@ -1,229 +1,60 @@
-import { motion } from "framer-motion";
-import { ArrowRight } from "lucide-react";
+import { useId, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowRight, Code2, FileCode2, LockKeyhole, ShieldCheck, Sparkles, TerminalSquare } from "lucide-react";
+import { Link } from "react-router-dom";
 
-interface StepItem {
-  num: number;
-  title: string;
-  desc: string;
-  isPurple?: boolean;
-  renderIcon: () => React.ReactNode;
-}
-
-const STEPS: StepItem[] = [
-  {
-    num: 1,
-    title: "Get a task",
-    desc: "Work on the next project in a fixed sequence.",
-    isPurple: false,
-    renderIcon: () => (
-      /* File / Task Document with folded corner and text lines */
-      <svg
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="text-black"
-      >
-        <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
-        <polyline points="14 2 14 8 20 8" />
-        <line x1="9" y1="13" x2="15" y2="13" />
-        <line x1="9" y1="17" x2="15" y2="17" />
-      </svg>
-    ),
-  },
-  {
-    num: 2,
-    title: "Get unstuck",
-    desc: "Use the AI Guide to reason through problems (no answers).",
-    isPurple: true,
-    renderIcon: () => (
-      /* Chat Bubble with tail */
-      <svg
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="text-white"
-      >
-        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-        <line x1="8" y1="10" x2="16" y2="10" />
-      </svg>
-    ),
-  },
-  {
-    num: 3,
-    title: "Pass the tests",
-    desc: "Your code is run in a secure environment with the real test suite.",
-    isPurple: false,
-    renderIcon: () => (
-      /* Code brackets with slash: </> */
-      <svg
-        width="22"
-        height="22"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="text-black"
-      >
-        <polyline points="7 8 3 12 7 16" />
-        <line x1="10.5" y1="19" x2="13.5" y2="5" />
-        <polyline points="17 8 21 12 17 16" />
-      </svg>
-    ),
-  },
-  {
-    num: 4,
-    title: "Prove you understand",
-    desc: "Answer questions from the AI Auditor about your implementation.",
-    isPurple: true,
-    renderIcon: () => (
-      /* Standalone bold Question Mark */
-      <span className="text-white font-black text-xl leading-none select-none font-sans">
-        ?
-      </span>
-    ),
-  },
-  {
-    num: 5,
-    title: "Unlock the next task",
-    desc: "Move forward only when you've demonstrated real understanding.",
-    isPurple: false,
-    renderIcon: () => (
-      /* Solid Lock with keyhole */
-      <svg
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="currentColor"
-        className="text-black"
-      >
-        <path
-          fillRule="evenodd"
-          d="M12 1.5a5.25 5.25 0 00-5.25 5.25v3H6A2.25 2.25 0 003.75 12v8.25A2.25 2.25 0 006 22.5h12a2.25 2.25 0 002.25-2.25V12A2.25 2.25 0 0018 9.75h-.75v-3A5.25 5.25 0 0012 1.5zm3.75 8.25v-3a3.75 3.75 0 00-7.5 0v3h7.5zM12 14a1.5 1.5 0 00-1.5 1.5v2a1.5 1.5 0 003 0v-2A1.5 1.5 0 0012 14z"
-          clipRule="evenodd"
-        />
-      </svg>
-    ),
-  },
+const STEPS = [
+  { title: "Start with a task", short: "Build", Icon: FileCode2, eyebrow: "01 / A real problem", description: "Read the brief. Break it down. Build your own solution in the workspace, one small decision at a time.", note: "You learn by doing.", detail: "A clear brief, examples, and requirements. Your editor and terminal, right where you need them." },
+  { title: "Find your way through", short: "Get guidance", Icon: Sparkles, eyebrow: "02 / A nudge, not an answer", description: "When you're stuck, ask the AI Guide. Work through concepts and questions without skipping the thinking that makes learning stick.", note: "The breakthrough is yours.", detail: "Ask about your code, explore an error, or request a hint. You stay in the driver's seat." },
+  { title: "Put your code to the test", short: "Test", Icon: TerminalSquare, eyebrow: "03 / Make it work", description: "Experiment in the terminal, then submit your solution for formal evaluation. Test results tell you whether your implementation meets the task.", note: "Try. Learn. Try again.", detail: "Running code is practice. Submitting creates a real attempt, checked by server-owned tests." },
+  { title: "Explain the why", short: "Prove it", Icon: ShieldCheck, eyebrow: "04 / Beyond a green check", description: "Passing tests is only part of the story. Answer audit questions about your implementation and show that you understand the decisions behind it.", note: "Understanding > memorizing.", detail: "Questions about your actual code. No shortcuts around the audit." },
+  { title: "Earn your next step", short: "Unlock", Icon: LockKeyhole, eyebrow: "05 / Progress that means something", description: "Pass the audit to complete the task. Your progress is saved, and the next eligible challenge opens up. Keep building on what you know.", note: "Small steps. Real skills.", detail: "Your learning path, completion, and next unlock are recorded by Gauntlex—not just in your browser." },
 ];
 
 export function HowItWorks() {
-  return (
-    <section className="relative mx-auto max-w-7xl px-5 py-20 lg:px-8">
-      {/* Header section */}
-      <div className="relative mb-12 flex flex-col md:flex-row md:items-end md:justify-between">
-        <div>
-          <p className="mb-2 text-xs font-bold tracking-[0.18em] text-gray-500 uppercase">
-            HOW GAUNTLEX WORKS
-          </p>
-          <h2 className="text-4xl font-extrabold tracking-tight text-gray-950 sm:text-5xl">
-            A simple process.
-            <br />
-            Real learning.{" "}
-            <span className="inline-block align-middle">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M12 22V10M12 10C12 6 8 3 4 5C3 9 6 12 12 10ZM12 10C12 6 16 3 20 5C21 9 18 12 12 10Z"
-                  stroke="#65a30d"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  fill="#c6ff00"
-                />
-              </svg>
-            </span>
-          </h2>
-          <p className="mt-2 text-base text-gray-600">
-            Focused, hands-on, and guided at every step.
-          </p>
+  const [active, setActive] = useState(0);
+  const id = useId();
+  const tabs = useRef<Array<HTMLButtonElement | null>>([]);
+  const step = STEPS[active];
+  return <section id="how-it-works" className="relative mx-auto max-w-7xl px-5 py-16 lg:px-8 lg:py-24">
+    <div className="mb-8 flex items-end justify-between gap-6">
+      <div><p className="studio-eyebrow mb-3">The Gauntlex loop</p><h2 className="text-3xl font-black leading-[1.1] tracking-tight sm:text-5xl">Don’t just finish it.<br/><span className="text-violet-bright">Understand it.</span></h2></div>
+      <p className="hidden -rotate-6 font-hand text-2xl font-bold leading-tight sm:block">Real projects.<br/>No shortcuts.<svg viewBox="0 0 120 24" className="mt-1 h-5 w-28" aria-hidden="true"><path d="M3 17 Q50 1 115 7 M18 22 L100 10" fill="none" stroke="#b8ff20" strokeWidth="3" strokeLinecap="round"/></svg></p>
+    </div>
+    <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_20px_70px_-40px_#38226755]">
+      <div role="tablist" aria-label="How learning works" className="grid grid-cols-5 gap-1 border-b border-slate-100 p-2 sm:gap-2 sm:p-3">
+        {STEPS.map(({short,Icon}, index) => <button ref={element => { tabs.current[index] = element; }} id={`${id}-tab-${index}`} key={short} role="tab" aria-selected={active === index} aria-controls={`${id}-panel`} tabIndex={active === index ? 0 : -1} onClick={() => setActive(index)} onKeyDown={event => {
+          let next = index;
+          if (event.key === "ArrowRight") next = (index + 1) % STEPS.length;
+          else if (event.key === "ArrowLeft") next = (index - 1 + STEPS.length) % STEPS.length;
+          else if (event.key === "Home") next = 0;
+          else if (event.key === "End") next = STEPS.length - 1;
+          else return;
+          event.preventDefault(); setActive(next); tabs.current[next]?.focus();
+        }} className={`relative isolate flex min-h-16 flex-col items-center justify-center gap-2 rounded-xl px-1 py-3 text-[10px] font-bold sm:flex-row sm:text-xs ${active === index ? "text-white" : "text-slate-500 hover:bg-slate-50"}`}>
+          {active === index && <motion.span layoutId={`${id}-active`} className="absolute inset-0 -z-10 rounded-xl bg-violet-bright" transition={{ type: "spring", stiffness: 400, damping: 35 }}/>}
+          <Icon size={17}/><span>{short}</span>
+        </button>)}
+      </div>
+      <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-tab-${active}`} tabIndex={0} className="grid lg:grid-cols-[1.05fr_1fr]">
+        <div className="p-6 sm:p-10 lg:p-12">
+          <AnimatePresence mode="wait" initial={false}><motion.div key={active} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: .18 }}>
+            <p className="studio-eyebrow">{step.eyebrow}</p><h3 className="mt-4 text-2xl font-black tracking-tight sm:text-3xl">{step.title}</h3><p className="mt-4 max-w-lg text-sm leading-7 text-slate-500">{step.description}</p>
+            <p className="mt-6 font-hand text-2xl font-bold text-violet-bright">{step.note}</p>
+          </motion.div></AnimatePresence>
+          <Link to="/curriculum" className="studio-action mt-8 inline-flex items-center gap-2 rounded-xl bg-lime px-5 py-3 text-xs font-extrabold text-ink">Explore your learning path<ArrowRight size={16}/></Link>
         </div>
-
-        {/* Handwritten note on top right */}
-        <div className="mt-6 md:mt-0 flex flex-col items-center select-none rotate-3">
-          <div
-            className="text-lg font-bold leading-tight text-gray-950 text-center"
-            style={{ fontFamily: "'Comic Sans MS', 'Comic Neue', cursive, sans-serif" }}
-          >
-            <div>Real Projects.</div>
-            <div>Real Skills.</div>
-            <div>No Shortcuts.</div>
+        <div className="studio-grid relative flex flex-col justify-center overflow-hidden bg-[#111420] p-6 sm:p-10">
+          <div className="mb-7 flex items-center justify-between"><span className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.18em] text-slate-400"><Code2 size={15}/>Built. Learned. Proven.</span><span className="font-mono text-[10px] text-lime">0{active+1} / 05</span></div>
+          <div className="relative flex items-center justify-between gap-2">
+            <div className="absolute left-4 right-4 top-6 h-px bg-white/10"/>
+            <motion.div className="absolute left-4 top-6 h-px bg-lime" animate={{width:`${active * 23}%`}} transition={{duration:.35}}/>
+            {STEPS.map(({Icon,short},index) => <div key={short} className="relative flex flex-col items-center gap-3"><motion.div animate={{scale:index===active?1.1:1}} className={`grid h-12 w-12 place-items-center rounded-2xl border ${index === active ? "border-lime bg-lime text-ink shadow-[0_0_25px_-12px_#bdfb47]" : "border-white/10 bg-[#1b1e2d] text-slate-500"}`}><Icon size={20}/></motion.div><span className={`text-[9px] font-bold ${index===active?"text-lime":"text-slate-500"}`}>{short}</span></div>)}
           </div>
-          {/* Hand drawn arrow pointing down */}
-          <div className="mt-1">
-            <svg width="28" height="38" viewBox="0 0 30 46" fill="none">
-              <path
-                d="M10 2C16 16 26 26 18 38M18 38L10 32M18 38L24 35"
-                stroke="#1e293b"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </div>
+          <p className="mt-8 min-h-16 rounded-xl border border-white/10 bg-white/[.035] p-4 text-xs leading-6 text-slate-300">{step.detail}</p>
+          <p className="mt-5 text-[10px] text-slate-500">An overview of the learning process, not your personal progress.</p>
         </div>
       </div>
-
-      {/* 5 Process Steps Horizontal Row */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        {STEPS.map((step, i) => (
-          <div key={step.title} className="relative flex flex-col">
-            <motion.div
-              whileHover={{ y: -4 }}
-              className="flex h-full flex-col justify-start rounded-2xl border border-gray-100 bg-white p-5 shadow-[0_2px_14px_rgba(0,0,0,0.04)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] transition-all"
-            >
-              {/* Top Centered Circular Badge with Glow */}
-              <div className="mx-auto mb-5 flex items-center justify-center">
-                <span
-                  className={`flex h-12 w-12 items-center justify-center rounded-full transition-transform ${
-                    step.isPurple
-                      ? "bg-[#5c16ec] shadow-[0_4px_18px_rgba(92,22,236,0.45)]"
-                      : "bg-[#c6ff00] shadow-[0_4px_16px_rgba(198,255,0,0.6)]"
-                  }`}
-                >
-                  {step.renderIcon()}
-                </span>
-              </div>
-
-              {/* Number Badge + Title Row */}
-              <div className="flex items-center gap-2.5 mb-1.5">
-                <span
-                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                    step.isPurple ? "bg-[#5c16ec] text-white" : "bg-[#c6ff00] text-black"
-                  }`}
-                >
-                  {step.num}
-                </span>
-                <h3 className="text-[13px] font-bold text-gray-950 leading-snug">
-                  {step.title}
-                </h3>
-              </div>
-
-              {/* Description indented below Title */}
-              <p className="text-xs leading-relaxed text-gray-500 pl-[34px]">
-                {step.desc}
-              </p>
-            </motion.div>
-
-            {/* Connecting Arrow (between cards on desktop) */}
-            {i < STEPS.length - 1 && (
-              <div className="pointer-events-none absolute top-[98px] -right-3 z-10 hidden -translate-y-1/2 text-gray-300 lg:block">
-                <ArrowRight size={14} strokeWidth={2} />
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-    </section>
-  );
+    </div>
+  </section>;
 }

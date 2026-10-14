@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { Logo } from "../landing/Logo";
 
@@ -20,39 +20,12 @@ export function RouteLoader({ message = "Loading…" }: { message?: string }) {
 
 export function RouteTransition() {
   const location = useLocation();
-  const [pending, setPending] = useState(false);
-  const firstRender = useRef(true);
-  const hideTimer = useRef<number>(0);
-
   useEffect(() => {
-    const onClick = (event: MouseEvent) => {
-      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      const link = (event.target as HTMLElement | null)?.closest?.("a");
-      if (!link || link.target === "_blank" || link.hasAttribute("download")) return;
-      const href = link.getAttribute("href");
-      if (!href || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("tel:")) return;
-      const next = new URL(link.href, window.location.origin);
-      if (next.origin !== window.location.origin) return;
-      if (next.pathname === location.pathname && next.search === location.search) return;
-      window.clearTimeout(hideTimer.current);
-      setPending(true);
-    };
-    document.addEventListener("click", onClick, true);
-    return () => document.removeEventListener("click", onClick, true);
-  }, [location.pathname, location.search]);
-
-  useLayoutEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false;
-      return;
-    }
-    setPending(true);
-    window.clearTimeout(hideTimer.current);
-    hideTimer.current = window.setTimeout(() => setPending(false), 220);
-    return () => window.clearTimeout(hideTimer.current);
-  }, [location.pathname, location.search]);
-
-  return pending ? <RouteLoader /> : null;
+    if (!location.hash) window.scrollTo({ top: 0, behavior: "instant" });
+  }, [location.pathname, location.hash]);
+  // A brief ink stroke marks navigation without covering the working screen.
+  // Actual pending requests retain their own loading states.
+  return <div key={location.pathname} className="route-ink-stroke" aria-hidden="true" />;
 }
 
 export function PageLoader({ message = "Building your learning path…" }: { message?: string }) {

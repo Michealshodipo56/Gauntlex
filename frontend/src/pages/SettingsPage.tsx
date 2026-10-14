@@ -9,6 +9,7 @@ import { AppShell } from "../components/platform/AppShell";
 import { calculateStreak } from "../lib/curriculum";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
 import { useApi } from "../lib/useApi";
+import { Dialog } from "../components/platform/Dialog";
 import { getProfileImage } from "../lib/userProfile";
 
 type Theme = "light" | "dark" | "system";
@@ -26,8 +27,8 @@ function loadSettings() {
   catch { return defaults; }
 }
 
-function PreferenceToggle({ checked, onChange }: { checked: boolean; onChange: () => void }) {
-  return <button type="button" role="switch" aria-checked={checked} onClick={onChange} className={`h-6 w-11 rounded-full p-1 transition ${checked ? "bg-violet-bright" : "bg-slate-300"}`}><span className={`block h-4 w-4 rounded-full bg-white shadow transition ${checked ? "translate-x-5" : ""}`}/></button>;
+function PreferenceToggle({ checked, onChange, label }: { checked: boolean; onChange: () => void; label: string }) {
+  return <button type="button" role="switch" aria-label={label} aria-checked={checked} onClick={onChange} className={`h-6 w-11 rounded-full p-1 transition ${checked ? "bg-violet-bright" : "bg-slate-300"}`}><span className={`block h-4 w-4 rounded-full bg-white shadow transition ${checked ? "translate-x-5" : ""}`}/></button>;
 }
 
 function SettingsCard({ icon: Icon, title, detail, children }: { icon: typeof User; title: string; detail: string; children: ReactNode }) {
@@ -54,6 +55,10 @@ export function SettingsPage() {
   const api = useApi();
   const [prefs, setPrefs] = useState<Preferences>(loadSettings);
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const editVersion = useRef(0);
+  const hasUnsavedEdits = useRef(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
@@ -68,20 +73,27 @@ export function SettingsPage() {
 
   useEffect(() => {
     if (!user) return;
+    let cancelled = false;
+    const version = editVersion.current;
     Promise.all([
       api<{displayName:string;username:string;bio:string;publicProfile:boolean;showProgress:boolean}>("/api/me/profile"),
       api<{theme:Theme;learningNotifications:boolean;assignmentNotifications:boolean;mentionNotifications:boolean;productNotifications:boolean}>("/api/me/preferences"),
-    ]).then(([profile, preferences]) => setPrefs(current => ({ ...current,
+    ]).then(([profile, preferences]) => setPrefs(current => cancelled || hasUnsavedEdits.current || version !== editVersion.current ? current : ({ ...current,
       displayName: profile.displayName || user.fullName || user.firstName || "",
       username: profile.username || user.username || user.primaryEmailAddress?.emailAddress.split("@")[0] || "",
-      bio: profile.bio || current.bio, publicProfile: profile.publicProfile, showProgress: profile.showProgress,
+      bio: profile.bio ?? current.bio, publicProfile: profile.publicProfile, showProgress: profile.showProgress,
       theme: preferences.theme, learning: preferences.learningNotifications, assignments: preferences.assignmentNotifications,
       mentions: preferences.mentionNotifications, updates: preferences.productNotifications,
-    }))).catch(() => setPrefs(current => ({ ...current, displayName: current.displayName || user.fullName || user.firstName || "", username: current.username || user.username || user.primaryEmailAddress?.emailAddress.split("@")[0] || "" })));
+    }))).catch(() => { if (!cancelled) setSaveError("Could not load account settings. Your edits will stay here while you reconnect."); setPrefs(current => cancelled || hasUnsavedEdits.current || version !== editVersion.current ? current : ({ ...current, displayName: current.displayName || user.fullName || user.firstName || "", username: current.username || user.username || user.primaryEmailAddress?.emailAddress.split("@")[0] || "" })); });
+    return () => { cancelled = true; };
   }, [api, user]);
 
-  const set = <K extends keyof Preferences>(key: K, value: Preferences[K]) => setPrefs(valueNow => ({ ...valueNow, [key]: value }));
+  const set = <K extends keyof Preferences>(key: K, value: Preferences[K]) => { hasUnsavedEdits.current = true; editVersion.current += 1; setSaved(false); setPrefs(valueNow => ({ ...valueNow, [key]: value })); };
   const save = async () => {
+    if (saving) return;
+    setSaving(true); setSaveError("");
+    const version = editVersion.current;
+    try {
     await Promise.all([
       api("/api/me/profile", { method: "PUT", body: JSON.stringify({ displayName: prefs.displayName, username: prefs.username, bio: prefs.bio, email: user?.primaryEmailAddress?.emailAddress || "", avatarUrl: profileImage, publicProfile: prefs.publicProfile, showProgress: prefs.showProgress }) }),
       api("/api/me/preferences", { method: "PUT", body: JSON.stringify({ theme: prefs.theme, learningNotifications: prefs.learning, assignmentNotifications: prefs.assignments, mentionNotifications: prefs.mentions, productNotifications: prefs.updates, learningPreferences: {} }) }),
@@ -91,7 +103,10 @@ export function SettingsPage() {
       const parts = prefs.displayName.trim().split(/\s+/);
       await user.update({ firstName: parts[0], lastName: parts.slice(1).join(" ") || undefined }).catch(() => undefined);
     }
-    setSaved(true); window.setTimeout(() => setSaved(false), 1800);
+    setSaved(version === editVersion.current);
+    if (version === editVersion.current) hasUnsavedEdits.current = false;
+    } catch (error) { setSaveError(error instanceof Error ? error.message : "Changes could not be saved. Please try again."); }
+    finally { setSaving(false); }
   };
   const exportData = () => {
     const payload = { exportedAt: new Date().toISOString(), profile: prefs, progress, notes: Object.keys(localStorage).filter(key => key.startsWith("gauntlex-notes-")).map(key => ({ key, content: localStorage.getItem(key) })) };
@@ -131,7 +146,7 @@ export function SettingsPage() {
     }
   };
 
-  const xp = progress.completed.length * 150 + progress.auditPassed.length * 50;
+  const xp = progress.xp;
   const streak = calculateStreak(progress);
 
   return <AppShell><main className="gauntlex-page mx-auto max-w-[1500px] px-4 py-6 sm:px-7">
@@ -143,9 +158,10 @@ export function SettingsPage() {
             <h1 className="mt-2 text-4xl font-black tracking-tight text-slate-950 sm:text-5xl">Make it yours.</h1>
             <p className="mt-2 text-slate-500">Manage your account, preferences, and everything Gauntlex.</p>
           </div>
-          <button onClick={() => void save()} className="rounded-xl bg-violet-bright px-4 py-2.5 text-xs font-bold text-white">{saved ? "✓ Saved" : "Save Changes"}</button>
+          <button disabled={saving} onClick={() => void save()} className="rounded-xl bg-violet-bright px-4 py-2.5 text-xs font-bold text-white">{saving ? "Saving…" : saved ? "✓ Saved" : "Save Changes"}</button>
         </div>
 
+        {saveError && <p role="alert" className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-900">{saveError}</p>}
         <div className="mt-7 space-y-5">
           <SettingsCard icon={User} title="Profile" detail="This is how you appear on Gauntlex.">
             <div className="flex flex-col gap-6 sm:flex-row">
@@ -197,7 +213,7 @@ export function SettingsPage() {
                 <div key={key} className="flex items-center gap-4 py-4">
                   <Bell size={17} className="text-slate-500"/>
                   <div className="flex-1"><p className="text-sm font-bold">{title}</p><p className="text-[11px] text-slate-400">{detail}</p></div>
-                  <PreferenceToggle checked={prefs[key]} onChange={() => set(key, !prefs[key])}/>
+                  <PreferenceToggle label={title} checked={prefs[key]} onChange={() => set(key, !prefs[key])}/>
                 </div>
               ))}
             </div>
@@ -208,12 +224,12 @@ export function SettingsPage() {
               <div className="flex items-center rounded-2xl border border-slate-200 p-4">
                 <Eye className="mr-3 text-violet-strong"/>
                 <div className="flex-1"><b className="text-sm">Public profile</b><p className="text-xs text-slate-400">Allow learners to view your profile.</p></div>
-                <PreferenceToggle checked={prefs.publicProfile} onChange={() => set("publicProfile", !prefs.publicProfile)}/>
+                <PreferenceToggle label="Public profile" checked={prefs.publicProfile} onChange={() => set("publicProfile", !prefs.publicProfile)}/>
               </div>
               <div className="flex items-center rounded-2xl border border-slate-200 p-4">
                 <Trophy className="mr-3 text-violet-strong"/>
                 <div className="flex-1"><b className="text-sm">Show progress</b><p className="text-xs text-slate-400">Display achievements and streak publicly.</p></div>
-                <PreferenceToggle checked={prefs.showProgress} onChange={() => set("showProgress", !prefs.showProgress)}/>
+                <PreferenceToggle label="Show progress" checked={prefs.showProgress} onChange={() => set("showProgress", !prefs.showProgress)}/>
               </div>
             </div>
           </SettingsCard>
@@ -227,7 +243,7 @@ export function SettingsPage() {
 
       <aside className="space-y-5"><section className="rounded-3xl bg-gradient-to-br from-lime-soft to-white p-6"><KeyRound className="text-violet-strong" size={32}/><h2 className="mt-4 text-xl font-black">A better you every day.</h2><p className="mt-2 text-sm text-slate-500">Customize your experience and stay in control.</p></section><section className="rounded-3xl border border-slate-200 bg-white p-5"><h2 className="font-black">Account Overview</h2><div className="mt-4 divide-y divide-slate-100 text-xs"><p className="flex justify-between py-3"><span>Member since</span><b>{user?.createdAt ? new Date(user.createdAt).toLocaleDateString(undefined,{month:"short",year:"numeric"}) : "—"}</b></p><p className="flex justify-between py-3"><span>Plan</span><b>Free</b></p><p className="flex justify-between py-3"><span>XP</span><b>{xp} XP</b></p><p className="flex justify-between py-3"><span>Projects completed</span><b>{progress.completed.length}</b></p><p className="flex justify-between py-3"><span>Current streak</span><b>{streak} days</b></p></div></section><section className="rounded-3xl border border-slate-200 bg-white p-5"><h2 className="font-black">Quick Actions</h2><div className="mt-4 space-y-2"><button onClick={() => setPasswordOpen(true)} className="flex w-full items-center rounded-xl border border-slate-200 p-3 text-xs"><Lock className="mr-3" size={16}/>Change Password<ChevronRight className="ml-auto" size={15}/></button><button onClick={exportData} className="flex w-full items-center rounded-xl border border-slate-200 p-3 text-xs"><Download className="mr-3" size={16}/>Download My Data<ChevronRight className="ml-auto" size={15}/></button><button onClick={() => signOut()} className="flex w-full items-center rounded-xl border border-slate-200 p-3 text-xs"><LogOut className="mr-3" size={16}/>Log Out<ChevronRight className="ml-auto" size={15}/></button></div></section></aside>
     </div>
-    {deleteOpen && <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/70 p-4 backdrop-blur-sm"><div className="w-full max-w-md rounded-3xl bg-white p-7 shadow-2xl"><div className="grid h-12 w-12 place-items-center rounded-2xl bg-red-100 text-red-600"><Trash2/></div><h2 className="mt-5 text-xl font-black">Delete your account?</h2><p className="mt-2 text-sm leading-6 text-slate-500">This permanently removes your Gauntlex account. Type <b>DELETE</b> to confirm.</p><input value={deleteText} onChange={event => setDeleteText(event.target.value)} className="mt-5 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-red-400" placeholder="Type DELETE"/><div className="mt-5 flex gap-3"><button onClick={() => {setDeleteOpen(false);setDeleteText("");}} className="flex-1 rounded-xl border border-slate-200 py-3 text-sm font-bold">Cancel</button><button disabled={deleteText !== "DELETE" || deleting} onClick={() => void deleteAccount()} className="flex-1 rounded-xl bg-red-500 py-3 text-sm font-bold text-white disabled:opacity-40">{deleting ? "Deleting…" : "Delete account"}</button></div></div></div>}
-    {passwordOpen && <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/70 p-4 backdrop-blur-sm"><div className="w-full max-w-md rounded-3xl bg-white p-7 shadow-2xl"><div className="grid h-12 w-12 place-items-center rounded-2xl bg-violet-soft text-violet-strong"><Lock/></div><h2 className="mt-5 text-xl font-black">Change your password</h2><p className="mt-2 text-sm leading-6 text-slate-500">This applies to email-and-password sign-in. Social sign-in accounts continue through their provider.</p><div className="mt-5 space-y-3"><input type="password" autoComplete="current-password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-violet-400" placeholder="Current password"/><input type="password" autoComplete="new-password" value={newPassword} onChange={event => setNewPassword(event.target.value)} className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-violet-400" placeholder="New password"/>{passwordError && <p className="text-xs text-red-500">{passwordError}</p>}</div><div className="mt-5 flex gap-3"><button onClick={() => {setPasswordOpen(false);setCurrentPassword("");setNewPassword("");setPasswordError("");}} className="flex-1 rounded-xl border border-slate-200 py-3 text-sm font-bold">Cancel</button><button disabled={!currentPassword || !newPassword || changingPassword} onClick={() => void changePassword()} className="flex-1 rounded-xl bg-violet-bright py-3 text-sm font-bold text-white disabled:opacity-40">{changingPassword ? "Updating…" : "Update password"}</button></div></div></div>}
+    {deleteOpen && <Dialog label="Delete account" onClose={() => { if (!deleting) setDeleteOpen(false); }}><div className="w-full max-w-md rounded-3xl bg-white p-7 shadow-2xl"><div className="grid h-12 w-12 place-items-center rounded-2xl bg-red-100 text-red-600"><Trash2/></div><h2 className="mt-5 text-xl font-black">Delete your account?</h2><p className="mt-2 text-sm leading-6 text-slate-500">This permanently removes your Gauntlex account. Type <b>DELETE</b> to confirm.</p><input value={deleteText} onChange={event => setDeleteText(event.target.value)} className="mt-5 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-red-400" placeholder="Type DELETE"/><div className="mt-5 flex gap-3"><button onClick={() => {setDeleteOpen(false);setDeleteText("");}} className="flex-1 rounded-xl border border-slate-200 py-3 text-sm font-bold">Cancel</button><button disabled={deleteText !== "DELETE" || deleting} onClick={() => void deleteAccount()} className="flex-1 rounded-xl bg-red-500 py-3 text-sm font-bold text-white disabled:opacity-40">{deleting ? "Deleting…" : "Delete account"}</button></div></div></Dialog>}
+    {passwordOpen && <Dialog label="Change password" onClose={() => { if (!changingPassword) setPasswordOpen(false); }}><div className="w-full max-w-md rounded-3xl bg-white p-7 shadow-2xl"><div className="grid h-12 w-12 place-items-center rounded-2xl bg-violet-soft text-violet-strong"><Lock/></div><h2 className="mt-5 text-xl font-black">Change your password</h2><p className="mt-2 text-sm leading-6 text-slate-500">This applies to email-and-password sign-in. Social sign-in accounts continue through their provider.</p><div className="mt-5 space-y-3"><input type="password" autoComplete="current-password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-violet-400" aria-label="Current password" placeholder="Current password"/><input type="password" autoComplete="new-password" value={newPassword} onChange={event => setNewPassword(event.target.value)} className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-violet-400" aria-label="New password" placeholder="New password"/>{passwordError && <p className="text-xs text-red-500">{passwordError}</p>}</div><div className="mt-5 flex gap-3"><button onClick={() => {setPasswordOpen(false);setCurrentPassword("");setNewPassword("");setPasswordError("");}} className="flex-1 rounded-xl border border-slate-200 py-3 text-sm font-bold">Cancel</button><button disabled={!currentPassword || !newPassword || changingPassword} onClick={() => void changePassword()} className="flex-1 rounded-xl bg-violet-bright py-3 text-sm font-bold text-white disabled:opacity-40">{changingPassword ? "Updating…" : "Update password"}</button></div></div></Dialog>}
   </main></AppShell>;
 }

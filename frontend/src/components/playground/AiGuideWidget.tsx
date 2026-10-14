@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Sparkles, MoreHorizontal, Send, HelpCircle, AlertCircle, Lightbulb, Lock } from "lucide-react";
+import { Sparkles, Send, HelpCircle, AlertCircle, Lightbulb, Lock } from "lucide-react";
 import { useApi } from "../../lib/useApi";
 import { useCurriculumProgress } from "../../lib/useCurriculumProgress";
 
@@ -21,6 +21,7 @@ export function AiGuideWidget({
   const [messages, setMessages] = useState<Array<{ role: "user" | "ai"; text: string }>>([]);
   const [inputQuery, setInputQuery] = useState("");
   const [loading, setLoading] = useState(false);
+  const [failure, setFailure] = useState<{message:string;query:string}|null>(null);
   const requestInFlight = useRef(false);
 
   const QUICK_PROMPTS = [
@@ -52,10 +53,11 @@ export function AiGuideWidget({
     setInputQuery("");
   };
 
-  const sendAiQuery = async (query: string) => {
+  const sendAiQuery = async (query: string, retry = false) => {
     if (requestInFlight.current) return;
     requestInFlight.current = true;
-    setMessages((prev) => [...prev, { role: "user", text: query }]);
+    if (!retry) setMessages((prev) => [...prev, { role: "user", text: query }]);
+    setFailure(null);
     setLoading(true);
     try{
       if(!progress.current)throw new Error("Open an unlocked curriculum task before asking the Guide.");
@@ -68,12 +70,12 @@ export function AiGuideWidget({
       const reply = typeof response.message === "string" ? response.message.trim() : "";
       if (!reply) throw new Error("The AI Guide returned an empty response. Please retry.");
       setMessages(prev=>[...prev,{role:"ai",text:reply}]);
-    }catch(error){setMessages(prev=>[...prev,{role:"ai",text:`Guide error: ${error instanceof Error?error.message:"The AI Guide is unavailable. Please retry."}`}]);}
+    }catch(error){setFailure({query,message:error instanceof Error?error.message:"The AI Guide is unavailable. Please retry."});}
     finally{requestInFlight.current=false;setLoading(false);}
   };
 
   return (
-    <div className="gauntlex-lift rounded-2xl border border-slate-200 bg-surface p-5 shadow-xs transition-all font-sans relative overflow-hidden">
+    <div className="rounded-2xl border border-slate-200 bg-surface p-5 shadow-xs font-sans relative overflow-hidden">
       {!isLoggedIn && (
         <div className="absolute top-3 right-3 flex items-center gap-1 rounded-full bg-[#6A30FF]/10 px-2.5 py-1 text-[11px] font-bold text-[#6A30FF]">
           <Lock size={11} /> Auth Required
@@ -93,9 +95,6 @@ export function AiGuideWidget({
             </span>
           </div>
         </div>
-        <button type="button" className="text-slate-400 hover:text-slate-600">
-          <MoreHorizontal size={16} />
-        </button>
       </div>
 
       <p className="text-xs text-slate-500 leading-relaxed mb-4">
@@ -124,6 +123,8 @@ export function AiGuideWidget({
           )}
         </div>
       )}
+
+      {failure && <div role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900"><p>{failure.message}</p><button type="button" onClick={() => void sendAiQuery(failure.query, true)} className="mt-2 font-bold underline">Retry question</button></div>}
 
       {/* Quick Prompts Options */}
       <div className="space-y-2 mb-4">
@@ -154,10 +155,12 @@ export function AiGuideWidget({
           disabled={loading}
           onChange={(e) => setInputQuery(e.target.value)}
           placeholder="Ask a question..."
+          aria-label="Ask the AI Guide"
           className="w-full rounded-xl border border-slate-200 bg-bg px-4 py-2.5 text-xs text-slate-900 outline-none placeholder:text-slate-400 focus:border-[#6A30FF] focus:bg-surface transition-all pr-10"
         />
         <button
           type="submit"
+          aria-label="Send question"
           disabled={loading || !inputQuery.trim()}
           className="absolute right-1.5 flex h-7 w-7 items-center justify-center rounded-lg bg-[#6A30FF] text-white hover:bg-[#6332F6] transition-colors shadow-xs disabled:cursor-not-allowed disabled:opacity-50"
         >

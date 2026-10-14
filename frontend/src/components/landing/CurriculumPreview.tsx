@@ -1,6 +1,8 @@
 import { motion } from "framer-motion";
 import { Check, ChevronRight, Lock, Play } from "lucide-react";
 import { Link } from "react-router-dom";
+import { curriculum } from "../../lib/curriculum";
+import { LearningJourney } from "../platform/LearningJourney";
 import progressBack from "../../assets/progress-back.webp";
 
 const CHECKLIST = [
@@ -12,15 +14,7 @@ const CHECKLIST = [
 
 type RowStatus = "done-dark" | "done-green" | "active" | "locked";
 
-const TASKS: { n: string; name: string; status: RowStatus }[] = [
-  { n: "01", name: "ft_printf", status: "done-dark" },
-  { n: "02", name: "get_next_line", status: "done-green" },
-  { n: "03", name: "born2beroot", status: "done-green" },
-  { n: "04", name: "so_long", status: "active" },
-  { n: "05", name: "push_swap", status: "locked" },
-  { n: "06", name: "minishell", status: "locked" },
-  { n: "07", name: "philosophers", status: "locked" },
-];
+const TASKS: { n: string; name: string; status: RowStatus }[] = curriculum.filter(task => task.track === "Go Piscine").slice(0,7).map((task,index) => ({ n: String(index+1).padStart(2,"0"), name: task.title, status: index===0 ? "active" : "locked" }));
 
 function StatusIcon({ status }: { status: RowStatus }) {
   if (status === "done-dark") return <Check size={15} className="text-ink" strokeWidth={2.5} />;
@@ -38,12 +32,12 @@ function CurriculumListCard() {
   return (
     <div className="relative z-10 w-full rounded-2xl border border-border bg-surface p-5 shadow-[0_18px_40px_-18px_rgba(17,18,27,0.28)]">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h3 className="text-sm font-bold text-ink">Curriculum Preview</h3>
+        <h3 className="text-sm font-bold text-ink">Go Piscine Preview</h3>
         <Link to="/curriculum" className="flex shrink-0 items-center gap-0.5 text-xs font-semibold text-violet-bright hover:underline">
           View full curriculum <ChevronRight size={13} />
         </Link>
       </div>
-      <div className="space-y-0.5">
+      <p className="mb-3 text-[10px] leading-4 text-slate-500">A preview of the path—not your personal progress.</p><div className="space-y-0.5">
         {TASKS.map((task) => (
           <div
             key={task.n}
@@ -67,53 +61,8 @@ function CurriculumListCard() {
   );
 }
 
-function ProgressRing({ value, total }: { value: number; total: number }) {
-  const radius = 52;
-  const circumference = 2 * Math.PI * radius;
-  const pct = value / total;
-
-  return (
-    <svg width={140} height={140} viewBox="0 0 140 140" className="shrink-0 -rotate-90">
-      <circle cx={70} cy={70} r={radius} fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth={10} />
-      <circle
-        cx={70}
-        cy={70}
-        r={radius}
-        fill="none"
-        stroke="#BDFB47"
-        strokeWidth={10}
-        strokeLinecap="round"
-        strokeDasharray={circumference}
-        strokeDashoffset={circumference * (1 - pct)}
-      />
-    </svg>
-  );
-}
-
 function CurrentProgressCard() {
-  return (
-    <div className="relative z-10 w-full max-w-[240px] rounded-2xl bg-editor p-5 text-white shadow-2xl border border-editor-border">
-      <p className="mb-4 text-sm font-semibold text-muted-light">Current Progress</p>
-      <div className="flex items-center justify-center py-2">
-        <div className="relative flex items-center justify-center">
-          <ProgressRing value={3} total={42} />
-          <div className="absolute inset-0 flex flex-col items-center justify-center text-center leading-none">
-            <span className="text-xl font-extrabold text-white">3 / 42</span>
-            <span className="mt-1.5 text-xs text-muted-light">completed</span>
-          </div>
-        </div>
-      </div>
-      <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-editor-panel px-3.5 py-3">
-        <div className="min-w-0">
-          <p className="text-[11px] text-muted-light">Next unlock</p>
-          <p className="truncate text-sm font-semibold text-white">Pass audit on so_long</p>
-        </div>
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-violet-bright text-white shadow-xs cursor-pointer hover:bg-violet-strong transition-colors">
-          <ChevronRight size={15} strokeWidth={2.5} />
-        </span>
-      </div>
-    </div>
-  );
+  return <div className="relative z-10 w-full max-w-[270px] rounded-2xl bg-editor text-white shadow-2xl"><LearningJourney language="Go"/></div>;
 }
 
 export function CurriculumPreview() {

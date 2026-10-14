@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Search, Bell, Menu } from "lucide-react";
+import { Bell, Menu } from "lucide-react";
 import { Logo } from "../landing/Logo";
 import { useUser } from "../../lib/auth";
 import { calculateStreak } from "../../lib/curriculum";
@@ -22,7 +22,7 @@ export function TopNav({ showSidebar, onToggleSidebar, isSimulatedLoggedIn, stre
   const actualStreak = streakDays ?? calculateStreak(progress);
   const profileImage = getProfileImage(user);
 
-  const NAV_ITEMS = ["Curriculum", "Playground", "For Programs", "About"];
+  const NAV_ITEMS = ["Curriculum", "Playground", "About"];
   const navTarget = (item: string) =>
     item === "Playground" ? "/playground" : item === "About" ? "/about" : item === "Curriculum" ? "/curriculum" : `/#${item.toLowerCase().replace(" ", "-")}`;
 
@@ -42,6 +42,7 @@ export function TopNav({ showSidebar, onToggleSidebar, isSimulatedLoggedIn, stre
               <button
                 type="button"
                 onClick={onToggleSidebar}
+                aria-label="Open navigation"
                 className="lg:hidden rounded-lg p-1.5 text-slate-600 hover:bg-slate-100"
               >
                 <Menu size={20} />
@@ -72,32 +73,17 @@ export function TopNav({ showSidebar, onToggleSidebar, isSimulatedLoggedIn, stre
 
         {/* Right Section: Search + Notifications + Streak + Profile / Auth */}
         <div className="flex items-center gap-3">
-          {/* Search Input */}
-          <div className="hidden sm:flex items-center w-48 md:w-64">
-            <label className="flex w-full items-center gap-2 rounded-xl bg-bg px-3.5 py-1.5 text-xs text-muted transition-all focus-within:bg-surface focus-within:ring-1 focus-within:ring-border border border-slate-200/60">
-              <Search size={14} className="shrink-0 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Search tasks, languages, topics..."
-                className="w-full bg-transparent text-xs text-slate-800 outline-none placeholder:text-slate-400"
-              />
-              <kbd className="shrink-0 rounded bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-mono text-slate-600">
-                ⌘ K
-              </kbd>
-            </label>
-          </div>
-
           {/* Notification Bell */}
           <Link
             to="/notifications"
             className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/80 bg-surface text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors shadow-2xs"
-            title="Notifications"
+            title="Notifications" aria-label="Notifications"
           >
             <Bell size={16} />
           </Link>
 
           {/* Streak Widget */}
-          <div className="flex items-center gap-1.5 rounded-xl bg-[#E9FFC1] px-3 py-1.5 text-xs font-extrabold text-[#11121B] shadow-2xs">
+          <div className="hidden sm:flex items-center gap-1.5 rounded-xl bg-[#E9FFC1] px-3 py-1.5 text-xs font-extrabold text-[#11121B] shadow-2xs">
             <span>{actualStreak} {actualStreak === 1 ? "day" : "days"} streak</span>
             <span className="text-sm">🔥</span>
           </div>

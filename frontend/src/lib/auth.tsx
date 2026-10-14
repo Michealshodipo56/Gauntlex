@@ -1,6 +1,6 @@
 import { createAuthClient } from "@neondatabase/auth";
 import { BetterAuthReactAdapter } from "@neondatabase/auth/react/adapters";
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 
 export const NEON_AUTH_URL = (import.meta.env.VITE_NEON_AUTH_URL || "").replace(/\/$/, "");
 
@@ -104,7 +104,9 @@ export function useAuth() {
 
 export function useUser() {
   const session = authClient.useSession();
-  const user = mapUser((session.data as { user?: SessionUser } | null)?.user);
+  const source = (session.data as { user?: SessionUser } | null)?.user;
+  const { id, name, email, image, createdAt } = source || {};
+  const user = useMemo(() => id ? mapUser({ id, name: name || "", email: email || "", image, createdAt }) : null, [id, name, email, image, createdAt]);
   return { isLoaded: !session.isPending, isSignedIn: Boolean(user), user };
 }
 

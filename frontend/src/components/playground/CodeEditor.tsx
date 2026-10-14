@@ -211,9 +211,10 @@ export function CodeEditor({
               disabled={isRunning}
               className="flex items-center gap-1.5 rounded-lg bg-[#6A30FF] px-3 py-1 text-xs font-bold text-white shadow-xs hover:bg-[#6332F6] transition-all disabled:opacity-60"
               title="Run code"
+              aria-label={isRunning ? "Running code" : "Run code"}
             >
               <span className="text-[10px]">▶</span>
-              <span>{isRunning ? "Running..." : "Run ▶"}</span>
+              <span>{isRunning ? "Running..." : "Run"}</span>
             </button>
           )}
 

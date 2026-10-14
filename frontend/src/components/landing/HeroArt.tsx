@@ -262,7 +262,7 @@ function MainCodeEditor({
           <span className="h-2.5 w-2.5 rounded-full bg-[#27c93f]" />
         </div>
         <span className="text-[11px] font-medium tracking-wide text-gray-400/80">
-          Gauntlex Iparralde
+          Workspace preview
         </span>
         <div className="w-8" />
       </div>
@@ -323,7 +323,7 @@ function FloatingOutputCard({ className = "" }: { className?: string }) {
         </p>
         <p className="flex items-center gap-2 text-[11px] text-gray-400">
           <span className="h-2 w-2 rounded-full bg-[#22c55e] shadow-[0_0_8px_#22c55e]" />
-          Program executed successfully.
+          Illustrative output, not a live run.
         </p>
       </div>
     </div>

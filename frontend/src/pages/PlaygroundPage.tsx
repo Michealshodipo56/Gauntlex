@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
 import { useUser } from "../lib/auth";
@@ -8,15 +8,16 @@ import {
   CodeEditor,
   type FileTab,
   detectLanguageFromExtension,
-  getLanguageIcon,
 } from "../components/playground/CodeEditor";
 import { Terminal } from "../components/playground/Terminal";
 import { AiGuideWidget } from "../components/playground/AiGuideWidget";
 import { ShareWidget } from "../components/playground/ShareWidget";
 import { ShareModal } from "../components/playground/ShareModal";
 import { AuthRequiredModal } from "../components/playground/AuthRequiredModal";
-import { Share2, Plus, ChevronDown } from "lucide-react";
+import { Share2, Plus } from "lucide-react";
 import { useApi } from "../lib/useApi";
+import { NavigationDrawer } from "../components/platform/NavigationDrawer";
+import { SelectMenu } from "../components/platform/SelectMenu";
 import { PROGRAMMING_LANGUAGES } from "../lib/programmingLanguages";
 
 const INITIAL_FILES: FileTab[] = [
@@ -46,9 +47,9 @@ function loadPlaygroundWorkspace(): SavedPlaygroundWorkspace {
     files: INITIAL_FILES,
     activeFileId: INITIAL_FILES[0].id,
     isDarkTheme: true,
-    output: ["Hello, Gauntlex! 👋"],
+    output: [],
     isError: false,
-    executionTime: 245,
+    executionTime: 0,
   };
 
   try {
@@ -98,10 +99,6 @@ export function PlaygroundPage() {
   const [activeFileId, setActiveFileId] = useState<string>(initialWorkspace.activeFileId);
   const [isDarkTheme, setIsDarkTheme] = useState(initialWorkspace.isDarkTheme);
   const [isWorkspaceExpanded, setIsWorkspaceExpanded] = useState(false);
-  const [langDropdownOpen, setLangDropdownOpen] = useState(false);
-  const [langMenuPosition, setLangMenuPosition] = useState<{ top: number; left: number } | null>(null);
-  const langButtonRef = useRef<HTMLButtonElement>(null);
-  const langMenuRef = useRef<HTMLDivElement>(null);
 
   // Execution & Terminal State
   const [output, setOutput] = useState<string[]>(initialWorkspace.output);
@@ -142,28 +139,6 @@ export function PlaygroundPage() {
     };
   }, [activeFile?.id, activeFileId, executionTime, files, isDarkTheme, isError, output]);
 
-  const positionLanguageMenu = useCallback(() => {
-    const rect = langButtonRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    setLangMenuPosition({ top: rect.bottom + 6, left: Math.max(8, Math.min(window.innerWidth - 216, rect.right - 208)) });
-  }, []);
-
-  useEffect(() => {
-    if (!langDropdownOpen) return;
-    positionLanguageMenu();
-    const closeOnOutsideClick = (event: PointerEvent) => {
-      const target = event.target as Node;
-      if (!langButtonRef.current?.contains(target) && !langMenuRef.current?.contains(target)) setLangDropdownOpen(false);
-    };
-    window.addEventListener("resize", positionLanguageMenu);
-    window.addEventListener("scroll", positionLanguageMenu, true);
-    document.addEventListener("pointerdown", closeOnOutsideClick);
-    return () => {
-      window.removeEventListener("resize", positionLanguageMenu);
-      window.removeEventListener("scroll", positionLanguageMenu, true);
-      document.removeEventListener("pointerdown", closeOnOutsideClick);
-    };
-  }, [langDropdownOpen, positionLanguageMenu]);
 
   useEffect(() => {
     if (!isWorkspaceExpanded) return;
@@ -185,7 +160,7 @@ export function PlaygroundPage() {
 
   const handleRunCode = async () => {
     if (!isLoggedIn) { setAuthModalOpen(true); return; }
-    setIsRunning(true); setIsError(false); setOutput(["Running in an isolated container…"]);
+    setIsRunning(true); setExecutionTime(0); setIsError(false); setOutput(["Running in an isolated container…"]);
     try {
       const result = await api<{stdout:string;stderr:string;exitCode:number;timedOut:boolean;durationMS:number}>("/api/execute", { method: "POST", body: JSON.stringify({ language: activeFile.language, files: Object.fromEntries(files.map(file => [file.name, file.code])) }) });
       const lines = [result.stdout, result.stderr].filter(Boolean).join("\n").split("\n").filter(Boolean);
@@ -236,8 +211,6 @@ export function PlaygroundPage() {
   };
 
   const handleSelectLanguageFromDropdown = (opt: typeof LANGUAGE_OPTIONS[0]) => {
-    setLangDropdownOpen(false);
-    setLangMenuPosition(null);
     const baseName = activeFile.name.split(".")[0] || "main";
     const newFileName = opt.lang === "java" ? "Main.java" : `${baseName}.${opt.ext}`;
     handleRenameFile(activeFile.id, newFileName);
@@ -272,6 +245,7 @@ export function PlaygroundPage() {
         isError={isError}
         executionTimeMs={executionTime}
         language={activeFile.language}
+        isRunning={isRunning}
         onClearOutput={() => setOutput([])}
         isDarkTheme={isDarkTheme}
       />
@@ -286,22 +260,7 @@ export function PlaygroundPage() {
             <div className="fixed inset-y-0 left-0 z-30 hidden w-[208px] border-r border-slate-200/80 bg-white lg:block">
               <Sidebar className="!w-[208px]" />
             </div>
-            {sidebarOpen && (
-              <div className="fixed inset-0 z-50 lg:hidden">
-                <button
-                  type="button"
-                  aria-label="Close navigation"
-                  onClick={() => setSidebarOpen(false)}
-                  className="absolute inset-0 bg-slate-950/40 backdrop-blur-xs"
-                />
-                <div className="relative h-dvh max-h-dvh w-64 overflow-y-auto overscroll-contain bg-white">
-                  <Sidebar
-                    className="!static !h-dvh !max-h-dvh !w-64 !pb-8"
-                    onNavigate={() => setSidebarOpen(false)}
-                  />
-                </div>
-              </div>
-            )}
+            {sidebarOpen && <NavigationDrawer onClose={() => setSidebarOpen(false)}/>}
           </>
         )}
 
@@ -349,20 +308,7 @@ export function PlaygroundPage() {
 
               {/* Action Toolbar above Code Editor */}
               <div className="relative z-[80] flex shrink-0 flex-wrap items-center gap-2.5">
-                {/* Language Selector Dropdown */}
-                <div className="relative">
-                  <button
-                    ref={langButtonRef}
-                    type="button"
-                    onClick={() => { positionLanguageMenu(); setLangDropdownOpen((v) => !v); }}
-                    className="flex items-center gap-2 rounded-xl border border-slate-200 bg-surface px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 transition-all shadow-2xs"
-                  >
-                    {getLanguageIcon(activeFile.language)}
-                    <span>{activeFile.language.charAt(0).toUpperCase() + activeFile.language.slice(1)}</span>
-                    <ChevronDown size={14} className="text-slate-400" />
-                  </button>
-
-                </div>
+                <SelectMenu value={activeFile.language} ariaLabel="Programming language" options={LANGUAGE_OPTIONS.map(option => ({ value: option.lang, label: option.name }))} onChange={value => { const option = LANGUAGE_OPTIONS.find(item => item.lang === value); if (option) handleSelectLanguageFromDropdown(option); }} className="min-w-36"/>
 
                 {/* New File Button */}
                 <button
@@ -411,17 +357,6 @@ export function PlaygroundPage() {
         </div>
       </div>
 
-      {langDropdownOpen && langMenuPosition && createPortal(
-        <div ref={langMenuRef} role="listbox" aria-label="Programming language" className="fixed z-[9999] max-h-80 w-52 space-y-1 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl" style={{ top: langMenuPosition.top, left: langMenuPosition.left }}>
-          {LANGUAGE_OPTIONS.map((opt) => (
-            <button key={opt.ext} type="button" role="option" aria-selected={activeFile.language === opt.lang} onClick={() => handleSelectLanguageFromDropdown(opt)} className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors ${activeFile.language === opt.lang ? "bg-violet-50 text-violet-700" : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"}`}>
-              {getLanguageIcon(opt.lang)}
-              <span>{opt.name}</span>
-            </button>
-          ))}
-        </div>,
-        document.body,
-      )}
 
       {/* Modals */}
       <ShareModal

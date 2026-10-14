@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { createContext, createElement, useContext, useEffect, useState, type ReactNode } from "react";
+import { useAuth } from "./auth";
 import { type SavedProgress } from "./curriculum";
 import { useApi } from "./useApi";
 
@@ -25,25 +26,36 @@ function normalizeProgress(state: Partial<SavedProgress>): SavedProgress {
   };
 }
 
-export function useCurriculumProgress() {
+const ProgressContext = createContext<CurriculumProgressState | null>(null);
+
+// A single server snapshot for the shell, dashboard and learning map. This is
+// an in-memory presentation cache, never an authorization or completion gate.
+export function CurriculumProgressProvider({ children }: { children: ReactNode }) {
   const api = useApi();
+  const { userId, isLoaded } = useAuth();
+  const [owner, setOwner] = useState<string | null>(null);
   const [progress, setProgress] = useState<CurriculumProgressState>(() => ({
     ...emptyProgress(), isLoading: true, error: "",
   }));
 
   useEffect(() => {
+    setOwner(userId);
+    setProgress({ ...emptyProgress(), isLoading: !isLoaded || Boolean(userId), error: "" });
+    if (!isLoaded || !userId) return;
     let mounted = true;
+    let request = 0;
     const refresh = () => {
+      const currentRequest = ++request;
       void api<Partial<SavedProgress>>("/api/me/progress")
         .then(state => {
-          if (mounted) setProgress({ ...normalizeProgress(state), isLoading: false, error: "" });
+          if (mounted && currentRequest === request) setProgress({ ...normalizeProgress(state), isLoading: false, error: "" });
         })
         .catch(error => {
-          if (!mounted) return;
-          setProgress({
-            ...emptyProgress(), isLoading: false,
+          if (!mounted || currentRequest !== request) return;
+          setProgress(previous => ({
+            ...previous, isLoading: false,
             error: error instanceof Error ? error.message : "Progress is temporarily unavailable.",
-          });
+          }));
         });
     };
     refresh();
@@ -52,7 +64,14 @@ export function useCurriculumProgress() {
       mounted = false;
       window.removeEventListener("gauntlex-progress", refresh);
     };
-  }, [api]);
+  }, [api, userId, isLoaded]);
 
+  const value = owner === userId ? progress : { ...emptyProgress(), isLoading: true, error: "" };
+  return createElement(ProgressContext.Provider, { value }, children);
+}
+
+export function useCurriculumProgress() {
+  const progress = useContext(ProgressContext);
+  if (!progress) throw new Error("CurriculumProgressProvider is required.");
   return progress;
 }

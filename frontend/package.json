@@ -7,11 +7,13 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "test": "node --test tests/studio.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
     "@neondatabase/auth": "^0.5.0-beta",
+    "dompurify": "3.4.16",
     "framer-motion": "^13.2.0",
     "lucide-react": "^1.45.0",
     "monaco-editor": "^0.57.0",

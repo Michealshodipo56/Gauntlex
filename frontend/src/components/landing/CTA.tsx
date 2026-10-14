@@ -24,7 +24,7 @@ export function CTA() {
               Ready to take on the challenge?
             </h2>
             <p className="mt-4 max-w-md text-sm sm:text-base text-gray-400 leading-relaxed">
-              Join thousands of learners building real skills with Gauntlex.
+              Start with one task. Build the skills to take on the next.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-4">

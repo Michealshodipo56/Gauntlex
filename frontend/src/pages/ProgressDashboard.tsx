@@ -5,9 +5,11 @@ import { AppShell } from "../components/platform/AppShell";
 import { learnerAchievements } from "../lib/achievements";
 import { calculateStreak, curriculum, formatCodingTime, subjectStatus } from "../lib/curriculum";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
+import { ProgressState } from "../components/platform/ProgressState";
 
 export function ProgressDashboard() {
   const progress = useCurriculumProgress();
+  if (progress.isLoading || progress.error) return <AppShell><ProgressState progress={progress}/></AppShell>;
   const releasedCurriculum = progress.total > 0
     ? curriculum.filter(subject => Object.prototype.hasOwnProperty.call(progress.attempts, subject.slug))
     : [];
@@ -29,7 +31,7 @@ export function ProgressDashboard() {
     <p className="font-hand text-lg font-bold text-violet-strong">~ YOUR PROGRESS ~</p>
     <h1 className="text-4xl font-black tracking-tight">Real progress. <span className="rounded-xl bg-lime px-2">Real skills.</span></h1>
     <p className="mt-3 text-slate-500">Every completed audit moves your curriculum forward.</p>
-    <div className="mt-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{stats.map(({icon: Icon, value, label, color}, index) => <motion.section initial={{opacity:0,y:14}} animate={{opacity:1,y:0}} transition={{delay:.08 * index,duration:.38}} whileHover={{y:-4}} key={label} className="rounded-2xl border border-border bg-white p-4 shadow-sm hover:shadow-lg"><div className="flex items-center gap-3"><motion.span whileHover={{rotate:-8,scale:1.08}} className={`grid h-11 w-11 place-items-center rounded-xl ${color}`}><Icon size={20}/></motion.span><div><p className="font-black">{value}</p><p className="text-xs text-slate-500">{label}</p></div></div></motion.section>)}</div>
+    <div className="mt-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{stats.map(({icon: Icon, value, label, color}, index) => <motion.section initial={{opacity:0,y:14}} animate={{opacity:1,y:0}} transition={{delay:.08 * index,duration:.38}} key={label} className="rounded-2xl border border-border bg-white p-4 shadow-sm"><div className="flex items-center gap-3"><motion.span className={`grid h-11 w-11 place-items-center rounded-xl ${color}`}><Icon size={20}/></motion.span><div><p className="font-black">{value}</p><p className="text-xs text-slate-500">{label}</p></div></div></motion.section>)}</div>
 
     <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
       <section className="rounded-2xl border border-border bg-white p-5">

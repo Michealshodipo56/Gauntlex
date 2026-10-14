@@ -8,12 +8,13 @@ import {
   BarChart3,
   Users,
   Settings,
-  ChevronRight
+  LogOut
 } from "lucide-react";
 import { Logo } from "../landing/Logo";
 import { CrownDoodle } from "../landing/Doodles";
 import { useAuthActions, useUser } from "../../lib/auth";
-import boyAvatar from "../../assets/boy.webp";
+import { motion } from "framer-motion";
+import { useId } from "react";
 import { getProfileImage } from "../../lib/userProfile";
 
 interface SidebarProps {
@@ -26,6 +27,7 @@ export function Sidebar({ className = "", onNavigate }: SidebarProps) {
   const location = useLocation();
   const { user } = useUser();
   const { signOut } = useAuthActions();
+  const navigationId = useId();
 
   const NAV_ITEMS = [
     { name: "Home", path: "/dashboard", icon: Home },
@@ -38,11 +40,11 @@ export function Sidebar({ className = "", onNavigate }: SidebarProps) {
     { name: "Settings", path: "/settings", icon: Settings },
   ];
 
-  const userName = user?.fullName || user?.username || "Alex Johnson";
+  const userName = user?.fullName || user?.username || "Learner";
   const userHandle = user?.primaryEmailAddress?.emailAddress
     ? `@${user.primaryEmailAddress.emailAddress.split("@")[0]}`
-    : "@alex";
-  const userAvatar = getProfileImage(user) || boyAvatar;
+    : "Your workspace";
+  const userAvatar = getProfileImage(user);
 
   return (
     <aside className={`sticky top-0 h-dvh max-h-dvh w-[208px] shrink-0 flex flex-col justify-between gap-6 overscroll-contain border-r border-slate-200/80 bg-white px-4 py-5 font-sans overflow-y-auto z-30 ${className}`}>
@@ -55,7 +57,7 @@ export function Sidebar({ className = "", onNavigate }: SidebarProps) {
         </div>
 
         {/* Navigation Items */}
-        <nav className="space-y-1">
+        <nav aria-label="Main navigation" className="space-y-1">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = location.pathname === item.path || (item.name === "Home" && location.pathname === "/");
@@ -65,12 +67,14 @@ export function Sidebar({ className = "", onNavigate }: SidebarProps) {
                 key={item.name}
                 to={item.path}
                 onClick={onNavigate}
-                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold transition-all ${
+                aria-current={isActive ? "page" : undefined}
+                className={`relative isolate flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold transition-colors ${
                   isActive
-                    ? "bg-[#BDFB47] text-[#11121B] font-bold shadow-2xs"
+                    ? "text-[#11121B] font-bold"
                     : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
                 }`}
               >
+                {isActive && <motion.span layoutId={`nav-${navigationId}`} className="absolute inset-0 -z-10 rounded-xl bg-lime shadow-2xs" transition={{type:"spring", stiffness:450, damping:38}}/>}
                 <Icon
                   size={17}
                   className={isActive ? "text-[#11121B]" : "text-slate-500"}
@@ -88,7 +92,7 @@ export function Sidebar({ className = "", onNavigate }: SidebarProps) {
         {/* Banner Card matching reference image */}
         <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#F5F3FF] to-[#EBE4FF] p-3 border border-purple-100/60 shadow-2xs">
           <div className="relative z-10">
-            <p className="font-extrabold text-xs text-[#11121B] leading-tight">
+            <p className="font-hand font-bold text-xl text-[#11121B] leading-[.95] -rotate-2">
               Same
               <br />
               Curriculum.
@@ -109,12 +113,12 @@ export function Sidebar({ className = "", onNavigate }: SidebarProps) {
         {/* User Profile item */}
         <div className="flex items-center justify-between rounded-xl p-1.5 transition-colors hover:bg-slate-100/80">
           <div className="flex items-center gap-2.5 overflow-hidden">
-            <img
+            {userAvatar ? <img
               src={userAvatar}
               alt={userName}
               referrerPolicy="no-referrer"
               className="h-8 w-8 shrink-0 rounded-full object-cover border border-slate-200 shadow-2xs"
-            />
+            /> : <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-violet-soft text-xs font-black text-violet-strong">{userName.charAt(0).toUpperCase()}</span>}
             <div className="min-w-0 flex-1">
               <p className="truncate text-[11px] font-bold text-slate-900">{userName}</p>
               <p className="truncate text-[10px] text-slate-500 font-medium">{userHandle}</p>
@@ -124,9 +128,10 @@ export function Sidebar({ className = "", onNavigate }: SidebarProps) {
             type="button"
             onClick={() => signOut()}
             title="Sign out"
+            aria-label="Sign out"
             className="rounded-lg p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700 transition-colors"
           >
-            <ChevronRight size={15} />
+            <LogOut size={15} />
           </button>
         </div>
       </div>

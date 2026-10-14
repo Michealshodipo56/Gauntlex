@@ -29,13 +29,15 @@ import {
   Zap,
   type LucideIcon,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Logo } from "../components/landing/Logo";
 import { curriculum, curriculumTracks, getCurriculumStages, specialTasks, subjectStatus, type CurriculumSubject } from "../lib/curriculum";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
 import { useUser } from "../lib/auth";
 import { AccountMenu } from "../components/platform/AccountMenu";
+import { SelectMenu } from "../components/platform/SelectMenu";
+import { ProgressState } from "../components/platform/ProgressState";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 type ModStatus = "completed" | "current" | "locked";
@@ -190,7 +192,7 @@ function ModuleNode({
           </div>
         )}
       </div>
-      <p className="font-bold text-sm text-white leading-tight truncate">{mod.title}</p>
+      <p className="font-bold text-xs text-white leading-tight" title={mod.title}>{mod.title}</p>
       <p className="text-[11px] text-slate-500 mt-0.5">{mod.tasks} tasks</p>
     </button>
   );
@@ -383,7 +385,7 @@ function TopBar() {
     <header className="sticky top-0 z-40 flex h-[52px] w-full items-center justify-between border-b border-white/[0.07] bg-[#080b12]/95 backdrop-blur-md px-6 shrink-0">
       <div className="flex items-center gap-8">
         <Link to="/" className="shrink-0">
-          <Logo size={26} showWordmark />
+          <Logo size={26} showWordmark dark />
         </Link>
         <nav className="hidden md:flex items-center gap-1">
           {NAV.map(({ label, to }) => {
@@ -407,16 +409,12 @@ function TopBar() {
       </div>
 
       <div className="flex items-center gap-3">
-        <label className="hidden sm:flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-slate-400 w-52">
+        <Link to="/dashboard" className="hidden sm:flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-slate-400 hover:text-white">
           <Search size={13} className="shrink-0" />
-          <input
-            className="w-full bg-transparent text-xs outline-none placeholder:text-slate-500"
-            placeholder="Search lessons, topics..."
-          />
-        </label>
+          Find a task
+        </Link>
         <Link to="/notifications" aria-label="Open notifications" className="relative grid h-8 w-8 place-items-center rounded-xl border border-white/10 bg-white/5 text-slate-400 hover:text-white">
           <Bell size={14} />
-          <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[#6A30FF]" />
         </Link>
         {isSignedIn && <AccountMenu dark />}
       </div>
@@ -433,6 +431,23 @@ export function CurriculumBrowser() {
   const [selMod, setSelMod] = useState(1);
   const [selCategory, setSelCategory] = useState("algorithms");
   const [activeNav, setActiveNav] = useState<"map"|"modules"|"resources"|"certificates">("map");
+  const initialized = useRef(false);
+  const detailRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (progress.isLoading || progress.error || initialized.current) return;
+    const slug = new URLSearchParams(location.search).get("task") || progress.current;
+    const task = curriculum.find(item => item.slug === slug);
+    if (task) {
+      setTrack(task.track);
+      const stage = getCurriculumStages(task.track).find(item => item.tasks.some(subject => subject.slug === slug));
+      if (stage) setSelMod(stage.id);
+    }
+    initialized.current = true;
+  }, [location.search, progress]);
+  const showModule = (id: number) => {
+    setSelMod(id);
+    if (window.matchMedia("(max-width: 1023px)").matches) detailRef.current?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+  };
 
   const arrangedModules = useMemo(() => getCurriculumStages(track).map(stage => ({
     mod: { id: stage.id, title: stage.title, tasks: stage.tasks.length, description: stage.description },
@@ -477,15 +492,23 @@ export function CurriculumBrowser() {
     { key: "certificates" as const, Icon: GraduationCap, label: "Certificates" },
   ];
 
+  if (progress.isLoading || progress.error) return <div className="min-h-dvh bg-[#080b12] text-white"><TopBar/><ProgressState progress={progress} dark/></div>;
+
   return (
-    <div className="flex flex-col h-screen bg-[#080b12] text-white font-sans overflow-hidden">
+    <div className="curriculum-studio flex flex-col min-h-dvh lg:h-dvh bg-[#080b12] text-white font-sans lg:overflow-hidden">
       <TopBar />
+      <div className="border-b border-white/10 p-4 lg:hidden">
+        <div className="flex items-center justify-between gap-4"><Link to="/dashboard" className="text-xs text-slate-400">← Dashboard</Link><span className="font-hand text-lg text-lime">Small steps. Real skills.</span></div>
+        <div className="mt-4"><SelectMenu value={track} onChange={value => { setTrack(value); setSelMod(1); }} options={curriculumTracks.map(value => ({ value, label: value }))} ariaLabel="Curriculum track" dark/></div>
+        <nav aria-label="Curriculum sections" className="mt-3 flex gap-2 overflow-x-auto pb-1">{NAV_ITEMS.map(({ key, label, Icon }) => <button key={key} aria-pressed={activeNav === key} onClick={() => setActiveNav(key)} className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold ${activeNav === key ? "bg-lime text-ink" : "bg-white/5 text-slate-400"}`}><Icon size={14}/>{label}</button>)}</nav>
+        <details className="mt-3 rounded-xl border border-white/10 p-3 text-xs"><summary className="cursor-pointer font-bold text-violet-200">Special tasks · Shell challenges</summary><p className="mt-2 text-slate-400">Optional practice, separate from your main path.</p><div className="mt-3 max-h-56 space-y-1 overflow-y-auto">{specialTasks.map(task => <Link key={task.slug} to={`/tasks/${task.slug}`} className="block rounded-lg bg-white/5 px-3 py-2.5 text-slate-300">{task.title}</Link>)}</div></details>
+      </div>
 
       {/* 3-col body */}
-      <div className="flex flex-1 min-h-0 overflow-hidden" style={{ display: "grid", gridTemplateColumns: "196px minmax(0,1fr) 295px" }}>
+      <div className="curriculum-columns grid flex-1 min-h-0 lg:overflow-hidden">
 
         {/* ── LEFT SIDEBAR ──────────────────────────────── */}
-        <aside className="flex flex-col border-r border-white/[0.07] bg-[#0a0c15] px-4 py-5 overflow-y-auto shrink-0">
+        <aside className="hidden lg:flex flex-col border-r border-white/[0.07] bg-[#0a0c15] px-4 py-5 overflow-y-auto shrink-0">
           <button
             type="button"
             onClick={() => {
@@ -511,7 +534,7 @@ export function CurriculumBrowser() {
               <div className="h-[5px] w-full rounded-full bg-white/10">
                 <div
                   className="h-full rounded-full bg-[#BDFB47] transition-all"
-                  style={{ width: `${Math.max(2, pct)}%` }}
+                  style={{ width: `${pct}%` }}
                 />
               </div>
             </div>
@@ -583,7 +606,7 @@ export function CurriculumBrowser() {
         </aside>
 
         {/* ── CENTER: MAP ───────────────────────────────── */}
-        <section className="relative bg-[#080b12] overflow-y-auto flex flex-col">
+        <section className="relative min-w-0 bg-[#080b12] lg:overflow-y-auto flex flex-col">
           {activeNav === "map" ? <>
           {/* Header strip */}
           <div className="px-8 pt-6 pb-4 shrink-0">
@@ -607,8 +630,9 @@ export function CurriculumBrowser() {
           </div>
 
           {/* Map viewport */}
-          <div className="flex-1 flex items-start justify-center px-4 pb-8">
-            <div className="relative" style={{ width: 500, height: mapHeight }}>
+          <div className="lg:hidden px-5 pb-7"><div className="relative space-y-3 border-l border-white/10 pl-5">{modules.map(mod => <button key={mod.id} onClick={() => showModule(mod.id)} aria-pressed={selMod === mod.id} className={`relative flex w-full items-center gap-3 rounded-2xl border p-4 text-left ${selMod === mod.id ? "border-violet-400 bg-violet-bright/15" : "border-white/10 bg-white/[.025]"}`}><span className={`absolute -left-[25px] h-2 w-2 rounded-full ${mod.status === "completed" ? "bg-lime" : mod.status === "current" ? "bg-violet-bright" : "bg-slate-600"}`}/><span className="font-mono text-xs text-slate-500">{String(mod.id).padStart(2,"0")}</span><span className="min-w-0 flex-1"><b className="block text-sm">{mod.title}</b><small className="mt-1 block text-[10px] text-slate-400">{mod.tasks} tasks · {mod.status === "current" ? "Your current stage" : mod.status}</small></span>{mod.status === "completed" ? <CheckCircle2 size={18} className="text-lime"/> : <ArrowRight size={16} className="text-violet-300"/>}</button>)}</div>{nextTrack && <button className="mt-5 flex w-full items-center justify-between rounded-xl border border-lime/20 bg-lime/5 p-4 text-sm text-lime" onClick={() => { setTrack(nextTrack); setSelMod(1); }}>Next: {nextTrack}<ArrowRight size={16}/></button>}</div>
+          <div className="hidden lg:flex flex-1 items-start justify-start xl:justify-center overflow-x-auto px-4 pb-8">
+            <div className="relative shrink-0" style={{ width: 500, height: mapHeight }}>
               <MapConnectors modules={modules} positions={nodePositions} height={mapHeight} />
 
               {/* Start */}
@@ -645,7 +669,7 @@ export function CurriculumBrowser() {
                   mod={mod}
                   pos={nodePositions.get(mod.id)!}
                   isSelected={selMod === mod.id}
-                  onClick={() => setSelMod(mod.id)}
+                  onClick={() => showModule(mod.id)}
                 />
               ))}
 
@@ -662,9 +686,10 @@ export function CurriculumBrowser() {
                 {[{ color: "bg-[#BDFB47]", label: "Completed" }, { color: "bg-[#6A30FF]", label: "In progress" }, { color: "bg-white/20", label: "Not reached" }].map(item => <div key={item.label} className="flex items-center gap-1.5 text-[11px] text-slate-400"><span className={`h-2 w-2 rounded-full ${item.color}`} />{item.label}</div>)}
               </div>
             </div>
-            <div className="flex flex-1 items-start justify-center px-4 pb-10">
+            <div className="hidden lg:flex flex-1 items-start justify-start xl:justify-center overflow-x-auto px-4 pb-10">
               <CategoryGraph categories={categories} selected={activeCategory?.id || ""} onSelect={setSelCategory} />
             </div>
+            <div className="grid grid-cols-2 gap-3 px-5 pb-6 lg:hidden">{categories.map(category => <button key={category.id} onClick={() => { setSelCategory(category.id); detailRef.current?.scrollIntoView({ block: "start" }); }} className={`rounded-2xl border p-4 text-left ${selCategory === category.id ? "border-violet-400 bg-violet-bright/15" : "border-white/10 bg-white/5"}`}><b className="text-sm">{category.title}</b><small className="mt-2 block text-slate-500">{category.tasks.length} tasks</small></button>)}</div>
           </> : activeNav === "resources" ? <>
             <div className="px-8 pb-6 pt-6">
               <p className="text-[10px] font-bold uppercase tracking-widest text-[#BDFB47]">Gauntlex toolkit</p>
@@ -683,7 +708,7 @@ export function CurriculumBrowser() {
         </section>
 
         {/* ── RIGHT PANEL ───────────────────────────────── */}
-        <aside className="border-l border-white/[0.07] bg-[#0a0c15] flex flex-col overflow-y-auto shrink-0">
+        <aside ref={detailRef} className="scroll-mt-4 border-t lg:border-t-0 lg:border-l border-white/[0.07] bg-[#0a0c15] flex flex-col lg:overflow-y-auto shrink-0">
           {activeNav === "map" ? <>
           {/* Module header */}
           <div className="p-5 border-b border-white/[0.07] shrink-0">
@@ -769,11 +794,11 @@ export function CurriculumBrowser() {
             <h4 className="text-xs font-extrabold text-white mb-3">Module Resources</h4>
             <div className="space-y-2">
               {[
-                { Icon: FileText,     clr: "bg-emerald-500/20 text-emerald-400", title: "Subject PDF",     sub: "Official 01-edu subject"      },
-                { Icon: FileCode2,    clr: "bg-blue-500/20 text-blue-400",       title: "Examples",        sub: "Sample solutions (read-only)" },
+                { Icon: FileText,     clr: "bg-emerald-500/20 text-emerald-400", title: "Learning tools",     sub: "Tools for your workspace"      },
+                { Icon: FileCode2,    clr: "bg-blue-500/20 text-blue-400",       title: "Language references",        sub: "Explore official documentation" },
                 { Icon: ExternalLink, clr: "bg-violet-500/20 text-violet-400",   title: "External Links",  sub: "Helpful documentation"        },
               ].map(({ Icon, clr, title, sub }) => (
-                <button key={title} className="flex w-full items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.025] p-3 text-left hover:bg-white/[0.06] transition-all group">
+                <button key={title} onClick={() => setActiveNav("resources")} className="flex w-full items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.025] p-3 text-left hover:bg-white/[0.06] transition-all group">
                   <div className={`h-9 w-9 shrink-0 rounded-lg ${clr} flex items-center justify-center`}>
                     <Icon size={14} />
                   </div>

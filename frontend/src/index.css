@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+:root:has(.curriculum-studio), :root:has(.task-workspace) { color-scheme: dark; }
+.studio-drawer::backdrop { background: rgb(12 15 25 / .45); backdrop-filter: blur(5px); }
+
 @theme {
   /* Gauntlex brand kit */
   --color-bg: #f8f8f9;
@@ -63,7 +66,8 @@ button, a {
   transition-timing-function: cubic-bezier(.22, 1, .36, 1);
 }
 
-button:not(:disabled):active, a:active { transform: scale(.975); }
+button:disabled { cursor: not-allowed; }
+button:not(:disabled), a { touch-action: manipulation; }
 
 :focus-visible {
   outline: 3px solid color-mix(in srgb, var(--color-violet-bright) 32%, transparent);
@@ -104,29 +108,8 @@ button:not(:disabled):active, a:active { transform: scale(.975); }
 
 .gauntlex-page > * { animation: none; }
 
-main article[class*="rounded"],
-main button[class*="rounded-xl"],
-main a[class*="rounded-xl"] { will-change: transform; }
-
-main article[class*="rounded"]:hover { transform: translateY(-2px); }
-
 aside nav a svg { transition: transform 220ms cubic-bezier(.22, 1, .36, 1); }
 aside nav a:hover svg { transform: translateX(2px) scale(1.08); }
-
-main button[class*="bg-violet"],
-main a[class*="bg-violet"],
-main button[class*="bg-lime"],
-main a[class*="bg-lime"] {
-  box-shadow: 0 8px 20px -14px currentColor;
-}
-
-main button[class*="bg-violet"]:not(:disabled):hover,
-main a[class*="bg-violet"]:hover,
-main button[class*="bg-lime"]:not(:disabled):hover,
-main a[class*="bg-lime"]:hover {
-  transform: translateY(-2px);
-  filter: saturate(1.08) brightness(1.02);
-}
 
 [class*="shadow-2xl"][class*="top-12"],
 [class*="shadow-xl"][class*="top-full"] {
@@ -172,6 +155,34 @@ main a[class*="bg-lime"]:hover {
   transform: translateY(-3px);
   box-shadow: 0 16px 38px -24px rgb(25 15 55 / .4);
 }
+
+/* Motion grammar: ink draws the route; surfaces settle once; only actions lift. */
+.route-ink-stroke { position: fixed; z-index: 300; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, #6a30ff, #bdfb47); transform-origin: left; pointer-events: none; animation: route-ink .6s cubic-bezier(.16,1,.3,1) both; }
+@keyframes route-ink { 0% { transform: scaleX(0); opacity: 1; } 70% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+.page-enter { animation: gauntlex-rise-in .4s cubic-bezier(.16,1,.3,1) both; }
+.studio-action { transition: transform .2s, box-shadow .2s, background-color .2s; }
+.studio-action:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -14px #6a30ff80; }
+.studio-action:active { transform: translateY(0) scale(.98); }
+.studio-eyebrow { font-size: 10px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; color: #7551cc; }
+.studio-grid { background-image: radial-gradient(#ffffff17 1px, transparent 1px); background-size: 20px 20px; }
+.skip-link { position: fixed; top: -80px; left: 16px; z-index: 400; padding: 12px 18px; border-radius: 12px; background: #bdfb47; color: #11121b; font-weight: 700; }
+.skip-link:focus { top: 12px; }
+.dashboard-metrics { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.dashboard-metrics > section { border-radius: 18px; min-width: 0; }
+.dashboard-metrics > section > div:first-child { flex-wrap: wrap; gap: 10px; }
+@media (min-width: 1440px) { .dashboard-metrics { grid-template-columns: repeat(4,minmax(0,1fr)); } }
+@media (max-width: 639px) { .dashboard-metrics { gap: 8px; } .dashboard-metrics > section { padding: 12px; } .dashboard-metrics > section > div:first-child { flex-direction: column; align-items: flex-start; } }
+section[id] { scroll-margin-top: 88px; }
+.note-editor { overflow-wrap: anywhere; }
+.studio-dialog[open] { animation: gauntlex-dialog-in .22s cubic-bezier(.16,1,.3,1) both; }
+.studio-dialog::backdrop { background: #080b1299; backdrop-filter: blur(5px); }
+.curriculum-columns { grid-template-columns: minmax(0,1fr); }
+.curriculum-studio { color-scheme: dark; }
+.curriculum-studio *, .task-workspace * { scrollbar-width: thin; scrollbar-color: #393449 #080b12; }
+.curriculum-studio nav[aria-label="Curriculum sections"] { scrollbar-width: none; }
+@media (min-width: 1024px) { .curriculum-columns { grid-template-columns: 180px minmax(0,1fr) 272px; } }
+@media (min-width: 1440px) { .curriculum-columns { grid-template-columns: 196px minmax(0,1fr) 295px; } }
+@media (hover: none) { .gauntlex-lift:hover, .studio-action:hover { transform: none; } }
 
 .note-editor:empty:before,
 .note-editor:has(> br:only-child):before {
@@ -222,5 +233,6 @@ main a[class*="bg-lime"]:hover {
     scroll-behavior: auto !important;
     transition-duration: .01ms !important;
   }
-  .gauntlex-lift:hover { transform: none; }
+  .gauntlex-lift:hover, .studio-action:hover { transform: none; }
+  .route-ink-stroke { display: none; }
 }

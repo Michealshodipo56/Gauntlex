@@ -1,0 +1,59 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import ts from "typescript";
+
+// Compile pure TS helpers with the project's existing compiler; no new runner.
+async function load(relative) {
+  const source = await readFile(new URL(relative, import.meta.url), "utf8");
+  const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } });
+  return import(`data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`);
+}
+const { mergeNotebookNotes, reconcileSavedNote } = await load("../src/lib/notebookDrafts.ts");
+const { menuPosition } = await load("../src/lib/menuPosition.ts");
+const base = { id: "note-1", title: "Pointers", content: "saved", folder: "Go", starred: false, createdAt: "2026-10-14", updatedAt: "2026-10-14" };
+
+test("dirty notes survive a successful reload of older server contents", () => {
+  const dirty = { ...base, content: "offline edit", dirty: true };
+  assert.deepEqual(mergeNotebookNotes([dirty], [base]), [dirty]);
+});
+test("new local drafts survive reload without duplicating confirmed server notes", () => {
+  const draft = { ...base, id: "local-1" };
+  assert.deepEqual(mergeNotebookNotes([draft, base], [base]), [draft, base]);
+});
+test("clean notes take the latest server version", () => {
+  const latest = { ...base, content: "new server content" };
+  assert.deepEqual(mergeNotebookNotes([base], [latest]), [latest]);
+});
+test("confirmed save clears dirty flag", () => {
+  const draft = { ...base, id: "local-1", dirty: true };
+  assert.deepEqual(reconcileSavedNote([draft], draft, base), [{ ...base, dirty: false }]);
+});
+test("edits typed during a save are retained with server ID", () => {
+  const sent = { ...base, id: "local-1", dirty: true };
+  const typed = { ...sent, content: "typed while saving" };
+  assert.deepEqual(reconcileSavedNote([typed], sent, base), [{ ...typed, id: base.id, dirty: true }]);
+});
+test("saving one note never overwrites another note", () => {
+  const other = { ...base, id: "note-2", content: "other" };
+  const next = reconcileSavedNote([base, other], base, { ...base, content: "updated" });
+  assert.equal(next[1], other);
+});
+test("menu opens above a trigger near the bottom of a phone", () => {
+  const rect = { top: 730, bottom: 770, left: 200, right: 350, width: 150 };
+  const position = menuPosition(rect, { width: 390, height: 844 }, 20, "right");
+  assert.ok(position.top + position.maxHeight < rect.top);
+  assert.ok(position.left >= 12);
+  assert.ok(position.left + position.width <= 378);
+});
+test("menu stays within narrow viewport edges", () => {
+  const position = menuPosition({ top: 100, bottom: 140, left: 250, right: 315, width: 65 }, { width: 320, height: 640 }, 8, "left");
+  assert.ok(position.left + position.width <= 308);
+  assert.equal(position.top, 146);
+});
+test("small menu opens below and keeps trigger width", () => {
+  const position = menuPosition({ top: 100, bottom: 140, left: 20, right: 330, width: 310 }, { width: 1280, height: 900 }, 2, "left");
+  assert.equal(position.width, 310);
+  assert.equal(position.left, 20);
+  assert.equal(position.top, 146);
+});

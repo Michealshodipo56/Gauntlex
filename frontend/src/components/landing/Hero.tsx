@@ -1,6 +1,6 @@
 import { useUser } from "../../lib/auth";
 import { motion } from "framer-motion";
-import { ArrowRight, Box, Star, Users } from "lucide-react";
+import { ArrowRight, Box, ShieldCheck, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 import futureDash from "../../assets/future-dash.png";
 import { HeroArt } from "./HeroArt";
@@ -14,7 +14,7 @@ export function Hero() {
   const { isSignedIn } = useUser();
 
   return (
-    <section id="top" className="relative overflow-hidden pt-6 pb-16 lg:pt-8">
+    <section id="top" className="relative overflow-hidden pt-10 pb-12 lg:pt-16 lg:pb-16">
       <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-5 lg:grid-cols-2 lg:gap-8 lg:px-8">
         <motion.div
           initial="hidden"
@@ -64,7 +64,7 @@ export function Hero() {
           <motion.h1
             variants={fadeUp}
             transition={{ duration: 0.6 }}
-            className="text-5xl font-black tracking-tight text-gray-950 sm:text-6xl leading-[1.1]"
+            className="text-[clamp(2.5rem,4.7vw,4rem)] font-black tracking-[-.055em] text-gray-950 leading-[1.1]"
           >
             Learn new skills.
             <br />
@@ -96,8 +96,8 @@ export function Hero() {
 
           {/* Description */}
           <motion.p variants={fadeUp} transition={{ duration: 0.6 }} className="mt-6 text-base sm:text-lg text-muted leading-relaxed max-w-lg">
-            Gauntlex is an AI-guided learning platform built on the 01-edu curriculum. Solve real tasks, get
-            unstuck with an AI Guide, pass the tests, then prove your understanding with an AI Auditor.
+            Real tasks. Room to experiment. An AI Guide when you get stuck.
+            Build on the 01-edu curriculum—and prove you understand every step.
           </motion.p>
 
           {/* Action Buttons */}
@@ -112,7 +112,7 @@ export function Hero() {
               </Link>
             </motion.div>
             <motion.a
-              href="#"
+              href="#how-it-works"
               whileHover={{ scale: 1.03 }}
               className="flex items-center gap-3 font-bold text-ink"
             >
@@ -126,7 +126,7 @@ export function Hero() {
                   <path d="M16.2 13.2v13.6L28.2 20 16.2 13.2Z" fill="#6A30FF" />
                 </svg>
               </span>
-              Watch intro
+              See how it works
             </motion.a>
           </motion.div>
 
@@ -143,20 +143,20 @@ export function Hero() {
             </div>
             <div className="flex items-center gap-3">
               <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-lime-soft text-ink">
-                <Users size={20} strokeWidth={2.2} />
+                <Sparkles size={20} strokeWidth={2.2} />
               </span>
               <div className="leading-tight">
-                <p className="font-extrabold text-ink text-sm">50K+</p>
-                <p className="text-xs text-muted-light font-medium">Learners</p>
+                <p className="font-extrabold text-ink text-sm">AI guidance</p>
+                <p className="text-xs text-muted-light font-medium">Think it through</p>
               </div>
             </div>
             <div className="flex items-center gap-3">
               <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#fff8d6] text-yellow">
-                <Star size={20} fill="#FFD928" className="text-yellow" />
+                <ShieldCheck size={20} className="text-amber-600" />
               </span>
               <div className="leading-tight">
-                <p className="font-extrabold text-ink text-sm">4.9</p>
-                <p className="text-xs text-muted-light font-medium">(2.3K reviews)</p>
+                <p className="font-extrabold text-ink text-sm">Earned progress</p>
+                <p className="text-xs text-muted-light font-medium">Tests + audit</p>
               </div>
             </div>
           </motion.div>

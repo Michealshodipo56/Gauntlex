@@ -1,6 +1,6 @@
 import { SignedIn, SignedOut, useUser } from "../../lib/auth";
 import { Menu, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Logo } from "./Logo";
 import { AccountMenu } from "../platform/AccountMenu";
@@ -8,26 +8,27 @@ import { AccountMenu } from "../platform/AccountMenu";
 export function Header() {
   const { isSignedIn } = useUser();
   const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => { const close = (event: KeyboardEvent) => { if (event.key === "Escape") setMenuOpen(false); }; window.addEventListener("keydown", close); return () => window.removeEventListener("keydown", close); }, []);
   const navLinks = [
-    { label: "Curriculum", href: "#curriculum" },
-    { label: "Playground", href: isSignedIn ? "/playground" : "#playground" },
-    { label: "For Programs", href: "#" },
+    { label: "Curriculum", href: "/#curriculum" },
+    { label: "Playground", href: isSignedIn ? "/playground" : "/#playground" },
+    { label: "How it works", href: "/#how-it-works" },
     { label: "About", href: "/about" },
   ] as const;
 
   return (
     <header className="sticky top-0 z-50 border-b border-border-soft bg-surface/95 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
         {/* Left Side: Logo + Nav Links */}
         <div className="flex items-center gap-6 lg:gap-8">
-          <a href="#top" className="shrink-0 flex items-center">
+          <Link to="/" className="shrink-0 flex items-center">
             <Logo size={32} showWordmark showTagline />
-          </a>
+          </Link>
 
           {/* Nav Links */}
           <nav className="hidden items-center gap-6 md:flex lg:gap-7">
             {navLinks.map((link) =>
-              link.href.startsWith("/") ? (
+              link.href.startsWith("/") && !link.href.includes("#") ? (
                 <Link key={link.label} to={link.href} className="text-[13px] font-medium text-slate-500 transition-colors hover:text-slate-900">
                   {link.label}
                 </Link>
@@ -54,7 +55,7 @@ export function Header() {
             <SignedOut>
               <Link
                 to="/sign-in"
-                className="rounded-xl border border-border bg-surface px-4 py-1.5 text-xs font-semibold text-ink shadow-2xs transition-colors hover:bg-bg"
+                className="hidden sm:block rounded-xl border border-border bg-surface px-4 py-1.5 text-xs font-semibold text-ink shadow-2xs transition-colors hover:bg-bg"
               >
                 Log in
               </Link>
@@ -82,6 +83,8 @@ export function Header() {
             onClick={() => setMenuOpen((v) => !v)}
             className="rounded-lg p-2 text-gray-800 md:hidden"
             aria-label="Toggle menu"
+            aria-expanded={menuOpen}
+            aria-controls="landing-mobile-menu"
           >
             {menuOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
@@ -89,10 +92,10 @@ export function Header() {
       </div>
 
       {menuOpen && (
-        <div className="border-t border-gray-200 px-4 pb-4 sm:hidden bg-white">
+        <div id="landing-mobile-menu" className="page-enter border-t border-gray-200 px-4 pb-4 md:hidden bg-white">
           <div className="flex flex-col gap-1 pt-3">
             {navLinks.map((link) =>
-              link.href.startsWith("/") ? (
+              link.href.startsWith("/") && !link.href.includes("#") ? (
                 <Link key={link.label} to={link.href} onClick={() => setMenuOpen(false)} className="rounded-lg px-2 py-2 text-sm font-semibold text-gray-800">
                   {link.label}
                 </Link>

@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
-import { Check, ChevronDown, Clock, CodeXml, Play, RefreshCw, Share2, SlidersHorizontal, Sun } from "lucide-react";
+import { Check, Play, RefreshCw } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useState } from "react";
 import { SiPython } from "react-icons/si";
 
@@ -20,8 +21,8 @@ const PLAYGROUND_CODE = [
       <>
         <span className="text-[#61afef] font-semibold">print</span>
         <span className="text-gray-400">(</span>
-        <span className="text-[#e5c07b]">f"Hello, </span>
-        <span className="text-[#e06c75]">{"{name}"}</span>
+        <span className="text-[#e5c07b]">"Hello, </span>
+        <span className="text-[#e5c07b]">Gauntlex</span>
         <span className="text-[#e5c07b]">! 👋"</span>
         <span className="text-gray-400">)</span>
       </>
@@ -32,7 +33,6 @@ const PLAYGROUND_CODE = [
 
 function PlaygroundEditor() {
   const [tab, setTab] = useState<"code" | "output">("code");
-  const [running, setRunning] = useState(false);
 
   return (
     <div className="relative w-full">
@@ -77,43 +77,17 @@ function PlaygroundEditor() {
           </div>
 
           <div className="flex items-center gap-3">
-            <button type="button" className="text-gray-400 hover:text-white transition-colors" title="Toggle theme">
-              <Sun size={15} />
-            </button>
-            <button
-              type="button"
-              className="flex items-center gap-1.5 text-xs font-semibold text-gray-300 hover:text-white transition-colors"
-            >
-              <Share2 size={13} /> Share
-            </button>
-            <motion.button
-              type="button"
-              whileHover={{ scale: 1.04 }}
-              whileTap={{ scale: 0.96 }}
-              onClick={() => setRunning(true)}
-              className="flex items-center gap-1.5 rounded-xl bg-[#6A30FF] px-4 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-[#6332F6] transition-colors"
-            >
-              <Play size={11} fill="currentColor" />
-              Run
-            </motion.button>
+            <Link to="/playground" className="studio-action flex items-center gap-1.5 rounded-xl bg-violet-bright px-4 py-1.5 text-xs font-bold text-white"><Play size={11} fill="currentColor"/>Try it</Link>
           </div>
         </div>
 
         {/* Language selector & tools bar */}
         <div className="flex items-center justify-between border-b border-white/10 bg-white/[0.02] px-4 py-2">
-          <div className="flex items-center gap-2 rounded-md bg-white/[0.06] px-2.5 py-1 text-xs font-semibold text-gray-200 cursor-pointer">
+          <div className="flex items-center gap-2 rounded-md bg-white/[0.06] px-2.5 py-1 text-xs font-semibold text-gray-200">
             <SiPython size={14} color="#3776AB" />
             <span>Python</span>
-            <ChevronDown size={12} className="text-gray-400" />
           </div>
-          <div className="flex items-center gap-2.5 text-gray-400">
-            <button type="button" className="hover:text-gray-200" title="Format code">
-              <CodeXml size={14} />
-            </button>
-            <button type="button" className="hover:text-gray-200" title="Settings">
-              <SlidersHorizontal size={14} />
-            </button>
-          </div>
+          <span className="text-[10px] font-medium text-slate-500">Workspace preview</span>
         </div>
 
         {/* Code Editor Body */}
@@ -129,11 +103,7 @@ function PlaygroundEditor() {
             </div>
           ) : (
             <div className="space-y-1.5 text-xs text-gray-200">
-              {running ? (
-                <p>Hello, Gauntlex! 👋</p>
-              ) : (
-                <p className="text-gray-500">Run code to see output here.</p>
-              )}
+              <p className="mb-3 text-[10px] text-slate-500">Example output (not a live execution)</p><p>Hello, Gauntlex! 👋</p>
             </div>
           )}
         </div>
@@ -142,13 +112,11 @@ function PlaygroundEditor() {
         <div className="flex items-center justify-between border-t border-white/10 bg-[#0C0B18] px-4 py-2.5 text-[11px] text-gray-400">
           <span className="flex items-center gap-1.5 font-medium text-gray-300">
             <span className="h-2 w-2 rounded-full bg-[#BDFB47]" />
-            Ready
+            Illustrative workspace
           </span>
           <div className="flex items-center gap-4 font-mono text-[11px]">
-            <span>Python 3.12</span>
-            <span className="flex items-center gap-1">
-              <Clock size={11} /> 245ms
-            </span>
+            <span>Python</span>
+
           </div>
         </div>
       </div>

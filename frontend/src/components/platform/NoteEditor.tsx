@@ -1,4 +1,13 @@
 import { useEffect, useRef } from "react";
+import DOMPurify from "dompurify";
+
+function cleanNoteHtml(html: string) {
+  return DOMPurify.sanitize(html, {
+    ALLOWED_TAGS: ["p", "br", "div", "span", "strong", "b", "em", "i", "u", "s", "code", "pre", "ul", "ol", "li", "a", "blockquote", "h1", "h2", "h3", "h4"],
+    ALLOWED_ATTR: ["href", "title"],
+    ALLOW_DATA_ATTR: false,
+  });
+}
 
 function looksLikeMarkdown(value: string) {
   return /(?:\*\*|_|`|^- |\[[^\]]+\]\()/.test(value) && !/<[a-z][\s\S]*>/i.test(value);
@@ -155,7 +164,7 @@ export function NoteEditor({
 
   useEffect(() => {
     if (!ref.current) return;
-    const html = markdownToHtml(value);
+    const html = cleanNoteHtml(markdownToHtml(value));
     ref.current.innerHTML = html;
     if (html !== value) onChange(html);
     // Only hydrate when switching notes so typing does not reset the caret.
@@ -173,10 +182,26 @@ export function NoteEditor({
       ref={ref}
       contentEditable
       role="textbox"
+      aria-label="Note contents"
       aria-multiline="true"
       data-placeholder={placeholder || "Write what you learned..."}
       className="note-editor min-h-[540px] w-full resize-none p-6 text-sm leading-7 outline-none sm:p-8"
-      onInput={() => onChange(ref.current?.innerHTML || "")}
+      onInput={() => onChange(cleanNoteHtml(ref.current?.innerHTML || ""))}
+      onPaste={event => {
+        event.preventDefault();
+        const selection = window.getSelection();
+        if (!selection?.rangeCount || !ref.current?.contains(selection.anchorNode)) return;
+        const range = selection.getRangeAt(0);
+        const html = event.clipboardData.getData("text/html");
+        const template = document.createElement("template");
+        template.innerHTML = cleanNoteHtml(html || escapeHtml(event.clipboardData.getData("text/plain")).replace(/\n/g, "<br>"));
+        const last = template.content.lastChild;
+        range.deleteContents();
+        range.insertNode(template.content);
+        if (last) { range.setStartAfter(last); range.collapse(true); selection.removeAllRanges(); selection.addRange(range); }
+        onChange(cleanNoteHtml(ref.current.innerHTML));
+      }}
+      onDrop={event => event.preventDefault()}
     />
   );
 }

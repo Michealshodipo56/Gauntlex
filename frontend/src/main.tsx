@@ -2,6 +2,8 @@ import { Component, StrictMode } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
+import { MotionConfig } from "framer-motion";
+import { CurriculumProgressProvider } from "./lib/useCurriculumProgress";
 import App from "./App.tsx";
 import { NEON_AUTH_URL } from "./lib/auth.tsx";
 import "./index.css";
@@ -62,7 +64,7 @@ const root = createRoot(document.getElementById("root")!);
 root.render(
   <StrictMode>
     <RootErrorBoundary>
-      {NEON_AUTH_URL ? <BrowserRouter><App /></BrowserRouter> : <StartupFailure />}
+      {NEON_AUTH_URL ? <MotionConfig reducedMotion="user"><BrowserRouter><CurriculumProgressProvider><App /></CurriculumProgressProvider></BrowserRouter></MotionConfig> : <StartupFailure />}
     </RootErrorBoundary>
   </StrictMode>,
 );
