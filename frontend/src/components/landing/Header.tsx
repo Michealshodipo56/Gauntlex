@@ -18,11 +18,11 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-border-soft bg-surface/95 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-[76px] max-w-[1320px] items-center justify-between gap-2 px-[22px] md:px-7 lg:px-10">
         {/* Left Side: Logo + Nav Links */}
         <div className="flex items-center gap-6 lg:gap-8">
           <Link to="/" className="shrink-0 flex items-center">
-            <Logo size={32} showWordmark showTagline />
+            <Logo size={32} showWordmark />
           </Link>
 
           {/* Nav Links */}
@@ -43,13 +43,6 @@ export function Header() {
 
         {/* Right Side: Search Bar + Auth Buttons */}
         <div className="flex items-center gap-2.5 sm:gap-3">
-          <Link
-            to="/curriculum"
-            className="hidden rounded-xl bg-lime px-3.5 py-1.5 text-xs font-bold text-ink shadow-[0_6px_16px_-8px_rgba(189,251,71,0.8)] transition-colors hover:bg-lime-bright sm:inline-flex"
-          >
-            Explore
-          </Link>
-
           {/* Auth Buttons */}
           <div className="flex items-center gap-2">
             <SignedOut>
@@ -61,7 +54,7 @@ export function Header() {
               </Link>
               <Link
                 to="/sign-up"
-                className="rounded-xl bg-violet-bright px-4.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-violet-strong"
+                className="rounded-lg bg-ink px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-violet-strong"
               >
                 Sign Up
               </Link>
@@ -69,7 +62,7 @@ export function Header() {
             <SignedIn>
               <Link
                 to="/dashboard"
-                className="px-2 py-1.5 text-xs font-semibold text-slate-800 transition-colors hover:text-black"
+                className="hidden px-2 py-1.5 text-xs font-semibold text-slate-800 transition-colors hover:text-black sm:inline-flex"
               >
                 Dashboard
               </Link>

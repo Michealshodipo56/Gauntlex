@@ -15,7 +15,7 @@ interface LogoProps {
  * - Vertical division seam with shadow tone (#3B03B8)
  * (See /logo_overview.png)
  */
-export function LogoMark({ size = 32 }: { size?: number }) {
+export function LogoMark({ size = 32, assembling = false }: { size?: number; assembling?: boolean }) {
   const clipId = `gauntlex-mark-clip-${useId().replace(/:/g, "")}`;
 
   return (
@@ -42,6 +42,7 @@ export function LogoMark({ size = 32 }: { size?: number }) {
         </clipPath>
       </defs>
 
+      <g className={assembling ? "brand-loader-violet" : undefined}>
       {/* Base Violet Pill (#6A00FF) */}
       <rect
         x="-19.5"
@@ -62,9 +63,11 @@ export function LogoMark({ size = 32 }: { size?: number }) {
         fill="#3B03B8"
         clipPath={`url(#${clipId})`}
       />
+      </g>
 
       {/* Forward Lime Chevron (#BDFB47) */}
       <path
+        className={assembling ? "brand-loader-lime" : undefined}
         d="M 2.38 45.24 L 2.38 62.86 C 2.38 69.52, 4.76 71.43, 8.57 71.43 C 13.33 71.43, 18.1 68.57, 20.95 64.76 L 57.14 28.57 L 57.14 11.43 C 57.14 2.38, 54.76 0.0, 45.71 0.0 C 41.9 0.0, 36.19 3.81, 32.38 7.62 L 8.57 31.43 C 3.81 36.19, 2.38 40.48, 2.38 45.24 Z"
         fill="#BDFB47"
       />

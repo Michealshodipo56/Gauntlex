@@ -16,7 +16,7 @@ dependency for notebook HTML sanitization.
 
 ## Automated coverage
 
-`studio.test.mjs` runs nine Node tests against the actual TypeScript helpers:
+`studio.test.mjs` runs twelve Node tests against the actual TypeScript helpers:
 
 - Dirty notebook edits survive a reload of older server data.
 - New local drafts survive reload without duplicating confirmed notes.
@@ -27,6 +27,10 @@ dependency for notebook HTML sanitization.
 - Dropdowns open above triggers near the bottom of a phone.
 - Dropdowns stay inside a narrow viewport.
 - Dropdowns use the trigger width and open below when space permits.
+- Hero autoplay stops when paused, out of view, in a hidden tab, focused, or
+  reduced-motion is requested.
+- Hero chapter arrow keys wrap between the first and last chapter.
+- Home/End navigate chapters; unrelated keys are not intercepted.
 
 These are frontend regression tests, not backend authorization or audit tests.
 
@@ -70,7 +74,7 @@ where applicable, using the real sign-in flow and the read-only local fixture:
 
 ## Results and limits
 
-- All nine tests passed.
+- All twelve tests passed.
 - TypeScript and production build passed.
 - Lint completed with no errors and 21 warnings; warnings remain to be addressed.
 - Vite still warns about a large main chunk (approximately 1.19 MB minified,
@@ -81,3 +85,19 @@ where applicable, using the real sign-in flow and the read-only local fixture:
   were **not** verified by this pass. Fixture checks do not prove those workflows.
 - No backend schema, authentication protocol, execution contract, or progression
   rules were changed for this UI pass.
+
+## Hero and loader refinement
+
+The follow-up hero pass replaces overlapping decorations, the language ribbon,
+and competing highlights with one headline and a three-chapter illustration.
+The preview is explicitly illustrative; it does not execute code, call AI, or
+grant progress. Its links still open the real application routes.
+
+Browser checks included desktop (1366px) and phone (390px and 320px) widths,
+automatic chapter advancement, a stable paused frame, manual selection,
+Home/End keyboard navigation, an expandable example hint, and viewport overflow.
+The assembling-logo loader was inspected using a temporary local preview,
+removed after review. The loader appears only for real pending work.
+
+Reduced-motion gating is covered by the helper test and the CSS/React branches;
+OS-level reduced-motion emulation was not available in this browser session.

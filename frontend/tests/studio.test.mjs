@@ -11,6 +11,7 @@ async function load(relative) {
 }
 const { mergeNotebookNotes, reconcileSavedNote } = await load("../src/lib/notebookDrafts.ts");
 const { menuPosition } = await load("../src/lib/menuPosition.ts");
+const { previewCanPlay, previewKeyboardChapter } = await load("../src/lib/heroPreview.ts");
 const base = { id: "note-1", title: "Pointers", content: "saved", folder: "Go", starred: false, createdAt: "2026-10-14", updatedAt: "2026-10-14" };
 
 test("dirty notes survive a successful reload of older server contents", () => {
@@ -56,4 +57,24 @@ test("small menu opens below and keeps trigger width", () => {
   assert.equal(position.width, 310);
   assert.equal(position.left, 20);
   assert.equal(position.top, 146);
+});
+
+test("hero preview only plays while visible and not interrupted", () => {
+  const active = { playing: true, visible: true, pageVisible: true, focused: false, reduced: false };
+  assert.equal(previewCanPlay(active), true);
+  for (const change of [{ playing: false }, { visible: false }, { pageVisible: false }, { focused: true }, { reduced: true }]) {
+    assert.equal(previewCanPlay({ ...active, ...change }), false);
+  }
+});
+test("hero chapters wrap with arrow keys", () => {
+  assert.equal(previewKeyboardChapter("ArrowRight", 2, 3), 0);
+  assert.equal(previewKeyboardChapter("ArrowLeft", 0, 3), 2);
+  assert.equal(previewKeyboardChapter("ArrowRight", 0, 3), 1);
+});
+test("hero chapters support Home and End without stealing other keys", () => {
+  assert.equal(previewKeyboardChapter("Home", 2, 3), 0);
+  assert.equal(previewKeyboardChapter("End", 0, 3), 2);
+  assert.equal(previewKeyboardChapter("Tab", 0, 3), null);
+  assert.equal(previewKeyboardChapter("Escape", 0, 3), null);
+  assert.equal(previewKeyboardChapter("ArrowRight", 0, 0), null);
 });
