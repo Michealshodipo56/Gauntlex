@@ -12,6 +12,16 @@ async function load(relative) {
 const { mergeNotebookNotes, reconcileSavedNote } = await load("../src/lib/notebookDrafts.ts");
 const { menuPosition } = await load("../src/lib/menuPosition.ts");
 const { previewCanPlay, previewKeyboardChapter } = await load("../src/lib/heroPreview.ts");
+const { experimentGreeting } = await load("../src/lib/landingExperiment.ts");
+
+test("landing experiment trims names and handles blank input", () => {
+  assert.equal(experimentGreeting("  Gauntlex  ", false), "Hello, Gauntlex!");
+  assert.equal(experimentGreeting("   ", false), "Hello, world!");
+});
+test("landing experiment uppercase transforms text without interpreting code", () => {
+  assert.equal(experimentGreeting("Gauntlex", true), "HELLO, GAUNTLEX!");
+  assert.equal(experimentGreeting("<script>", false), "Hello, <script>!");
+});
 const base = { id: "note-1", title: "Pointers", content: "saved", folder: "Go", starred: false, createdAt: "2026-10-14", updatedAt: "2026-10-14" };
 
 test("dirty notes survive a successful reload of older server contents", () => {

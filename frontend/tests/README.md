@@ -101,3 +101,19 @@ removed after review. The loader appears only for real pending work.
 
 Reduced-motion gating is covered by the helper test and the CSS/React branches;
 OS-level reduced-motion emulation was not available in this browser session.
+
+## Full landing experience — October 15 follow-up
+
+The landing route now uses LandingExperience and landing-scoped experience.css.
+The earlier hero components remain unused; dashboard, task routes, authentication,
+and the shared loader were not changed in this follow-up.
+
+Verified in the in-app browser: desktop layout, 390px and 320px phone viewports,
+anchor navigation, Build/Understand/Prove selection, End-key navigation, live name
+editing and uppercase output. The motion control sets data-motion=off and the
+ticker's computed animation becomes none. Neither phone viewport had document
+horizontal overflow. The curriculum preview reads the existing curriculum data.
+The experiment is explicitly labelled as a text demo, not code execution.
+
+Automated experiment tests cover trimming, empty input, uppercase and literal
+markup. OS-level reduced-motion remains code-reviewed, not browser-emulated.
