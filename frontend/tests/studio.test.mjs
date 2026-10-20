@@ -15,6 +15,7 @@ const { previewCanPlay, previewKeyboardChapter } = await load("../src/lib/heroPr
 const { experimentGreeting } = await load("../src/lib/landingExperiment.ts");
 const { resolveApiBaseUrl } = await load("../src/lib/api.ts");
 const { siteUrl, absoluteAsset, sharePreview } = await load("../src/lib/siteMeta.ts");
+const { markdownToHtml } = await load("../src/lib/markdown.ts");
 
 test("landing experiment trims names and handles blank input", () => {
   assert.equal(experimentGreeting("  Gauntlex  ", false), "Hello, Gauntlex!");
@@ -82,6 +83,12 @@ test("hero chapters wrap with arrow keys", () => {
   assert.equal(previewKeyboardChapter("ArrowRight", 2, 3), 0);
   assert.equal(previewKeyboardChapter("ArrowLeft", 0, 3), 2);
   assert.equal(previewKeyboardChapter("ArrowRight", 0, 3), 1);
+});
+test("guide markdown keeps fenced code as a complete block", () => {
+  const html = markdownToHtml("Let's walk through this.\n```go\npackage main\nfunc main() {}\n```\nEvery runnable file starts here.");
+  assert.match(html, /<pre><code>package main/);
+  assert.match(html, /Every runnable file starts here/);
+  assert.equal(html.includes("```"), false);
 });
 test("share preview metadata uses absolute image URLs", () => {
   assert.equal(siteUrl("https://gauntlex.vercel.app"), "https://gauntlex.vercel.app");
