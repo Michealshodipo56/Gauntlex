@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import DOMPurify from "dompurify";
+import { escapeHtml, markdownToHtml } from "../../lib/markdown";
 
 function cleanNoteHtml(html: string) {
   return DOMPurify.sanitize(html, {
@@ -9,25 +10,10 @@ function cleanNoteHtml(html: string) {
   });
 }
 
-function looksLikeMarkdown(value: string) {
-  return /(?:\*\*|_|`|^- |\[[^\]]+\]\()/.test(value) && !/<[a-z][\s\S]*>/i.test(value);
-}
+export { markdownToHtml };
 
-function escapeHtml(value: string) {
-  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-
-export function markdownToHtml(value: string) {
-  if (!value) return "";
-  if (!looksLikeMarkdown(value) && /<[a-z][\s\S]*>/i.test(value)) return value;
-  let html = escapeHtml(value);
-  html = html.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-  html = html.replace(/(^|[^\w])_([^_]+)_/g, "$1<em>$2</em>");
-  html = html.replace(/`([^`]+)`/g, "<code>$1</code>");
-  html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noreferrer">$1</a>');
-  html = html.replace(/(?:^|\n)- (.+)(?=\n|$)/g, "<li>$1</li>");
-  html = html.replace(/(<li>[\s\S]*?<\/li>)/g, "<ul>$1</ul>");
-  return html.replace(/\n/g, "<br>");
+export function renderSafeMarkdown(value: string) {
+  return cleanNoteHtml(markdownToHtml(value));
 }
 
 function safeUrl(value: string) {
