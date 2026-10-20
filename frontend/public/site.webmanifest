@@ -1,6 +1,7 @@
 {
-  "name": "Gauntlex",
+  "name": "Gauntlex — Real skills. Built by you.",
   "short_name": "Gauntlex",
+  "description": "Project-based coding education on the 01-edu curriculum.",
   "icons": [
     { "src": "/favicon-32.png", "sizes": "32x32", "type": "image/png" },
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
