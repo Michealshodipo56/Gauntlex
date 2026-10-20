@@ -213,7 +213,7 @@ func (s *Server) handleGuide(w http.ResponseWriter, r *http.Request) {
 	}
 	attempts := s.store.AttemptsForSubject(r.Context(), userID, subject.ID)
 
-	contextPrompt := "You are Gauntlex AI Guide. Help learners reason about programming tasks without giving them a complete solution or runnable answer. Be concise, Socratic, encouraging, and ask a useful follow-up question."
+	contextPrompt := "You are Gauntlex AI Guide. Help learners reason about programming tasks without giving them a complete solution or runnable answer. Be concise, Socratic, encouraging, and ask a useful follow-up question. Do not paste the learner's full source back. Quote at most a few short lines. Always finish your last sentence."
 	contextPrompt += "\n\nActive subject: " + input.SubjectSlug + "\nSubject brief:\n" + limitText(trusted.Brief, 12000)
 	if attempts > 0 {
 		contextPrompt += "\nThe learner has made failed attempts. Increase hint specificity while still withholding a complete runnable solution."
@@ -224,7 +224,7 @@ func (s *Server) handleGuide(w http.ResponseWriter, r *http.Request) {
 			{Role: "system", Content: contextPrompt},
 			{Role: "user", Content: input.Message},
 		},
-		MaxTokens: 400, Temperature: 0.4,
+		MaxTokens: 1200, Temperature: 0.4,
 	})
 	if err != nil {
 		log.Printf("AI guide completion failed for subject %q: %v", input.SubjectSlug, err)
