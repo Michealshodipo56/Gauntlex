@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body {
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        font-family: Inter, system-ui, sans-serif;
+        background: #080b14;
+        color: #fff;
+      }
+      .card {
+        position: relative;
+        width: 1200px;
+        height: 630px;
+        padding: 72px 84px;
+        overflow: hidden;
+      }
+      .glow-violet {
+        position: absolute;
+        width: 560px;
+        height: 560px;
+        right: -80px;
+        top: -120px;
+        border-radius: 999px;
+        background: radial-gradient(circle, rgba(106, 0, 255, 0.42) 0%, rgba(106, 0, 255, 0) 72%);
+      }
+      .glow-lime {
+        position: absolute;
+        width: 420px;
+        height: 420px;
+        left: -120px;
+        bottom: -140px;
+        border-radius: 999px;
+        background: radial-gradient(circle, rgba(189, 251, 71, 0.18) 0%, rgba(189, 251, 71, 0) 72%);
+      }
+      .grid {
+        position: absolute;
+        inset: 0;
+        opacity: 0.12;
+        background-image:
+          linear-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+        background-size: 48px 48px;
+      }
+      .content {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        grid-template-columns: 1fr 280px;
+        gap: 48px;
+        height: 100%;
+        align-items: center;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        margin-bottom: 34px;
+      }
+      .brand-name {
+        font-size: 34px;
+        font-weight: 900;
+        letter-spacing: -0.04em;
+      }
+      .brand-tag {
+        margin-top: 4px;
+        font-size: 16px;
+        font-weight: 600;
+        color: #94a3b8;
+        letter-spacing: 0.02em;
+      }
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 16px;
+        border-radius: 999px;
+        border: 1px solid rgba(189, 251, 71, 0.35);
+        background: rgba(189, 251, 71, 0.08);
+        color: #bdfb47;
+        font-size: 14px;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin-top: 28px;
+        font-size: 78px;
+        line-height: 0.98;
+        font-weight: 900;
+        letter-spacing: -0.05em;
+      }
+      h1 span {
+        display: block;
+      }
+      h1 .accent {
+        color: #bdfb47;
+      }
+      .description {
+        margin-top: 28px;
+        max-width: 680px;
+        font-size: 28px;
+        line-height: 1.45;
+        font-weight: 500;
+        color: #cbd5e1;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 36px;
+      }
+      .chip {
+        padding: 12px 18px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.04);
+        font-size: 16px;
+        font-weight: 700;
+        color: #e2e8f0;
+      }
+      .chip strong {
+        color: #bdfb47;
+      }
+      .mark-panel {
+        display: grid;
+        place-items: center;
+        width: 280px;
+        height: 280px;
+        border-radius: 48px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: linear-gradient(145deg, rgba(16, 21, 34, 0.95), rgba(8, 11, 20, 0.95));
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35);
+      }
+      .mark-panel svg {
+        width: 180px;
+        height: 180px;
+      }
+      .url {
+        position: absolute;
+        left: 84px;
+        bottom: 54px;
+        font-size: 22px;
+        font-weight: 700;
+        color: #64748b;
+        letter-spacing: -0.02em;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="glow-violet"></div>
+      <div class="glow-lime"></div>
+      <div class="grid"></div>
+      <div class="content">
+        <div>
+          <div class="brand">
+            <svg width="56" height="56" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+              <defs>
+                <clipPath id="clip">
+                  <rect x="-19.5" y="-27.1" width="39" height="54.2" rx="11.4" transform="translate(58.57, 62.38) rotate(45)" />
+                </clipPath>
+              </defs>
+              <rect x="-19.5" y="-27.1" width="39" height="54.2" rx="11.4" fill="#6A00FF" transform="translate(58.57, 62.38) rotate(45)" />
+              <rect x="0" y="0" width="57.14" height="100" fill="#3B03B8" clip-path="url(#clip)" />
+              <path d="M 2.38 45.24 L 2.38 62.86 C 2.38 69.52, 4.76 71.43, 8.57 71.43 C 13.33 71.43, 18.1 68.57, 20.95 64.76 L 57.14 28.57 L 57.14 11.43 C 57.14 2.38, 54.76 0.0, 45.71 0.0 C 41.9 0.0, 36.19 3.81, 32.38 7.62 L 8.57 31.43 C 3.81 36.19, 2.38 40.48, 2.38 45.24 Z" fill="#BDFB47" />
+            </svg>
+            <div>
+              <div class="brand-name">Gauntlex</div>
+              <div class="brand-tag">Build. Learn. Prove.</div>
+            </div>
+          </div>
+          <div class="eyebrow">01-edu curriculum</div>
+          <h1>
+            <span>Real skills.</span>
+            <span class="accent">Built by you.</span>
+          </h1>
+          <p class="description">
+            Project-based learning with an AI guide, server-side tests, and oral-style audits — one task at a time.
+          </p>
+          <div class="chips">
+            <div class="chip"><strong>AI Guide</strong> &amp; Auditor</div>
+            <div class="chip">Sequential learning path</div>
+            <div class="chip">Prove understanding at every gate</div>
+          </div>
+        </div>
+        <div class="mark-panel">
+          <svg viewBox="0 0 100 100" fill="none" aria-hidden="true">
+            <defs>
+              <clipPath id="clip2">
+                <rect x="-19.5" y="-27.1" width="39" height="54.2" rx="11.4" transform="translate(58.57, 62.38) rotate(45)" />
+              </clipPath>
+            </defs>
+            <rect x="-19.5" y="-27.1" width="39" height="54.2" rx="11.4" fill="#6A00FF" transform="translate(58.57, 62.38) rotate(45)" />
+            <rect x="0" y="0" width="57.14" height="100" fill="#3B03B8" clip-path="url(#clip2)" />
+            <path d="M 2.38 45.24 L 2.38 62.86 C 2.38 69.52, 4.76 71.43, 8.57 71.43 C 13.33 71.43, 18.1 68.57, 20.95 64.76 L 57.14 28.57 L 57.14 11.43 C 57.14 2.38, 54.76 0.0, 45.71 0.0 C 41.9 0.0, 36.19 3.81, 32.38 7.62 L 8.57 31.43 C 3.81 36.19, 2.38 40.48, 2.38 45.24 Z" fill="#BDFB47" />
+          </svg>
+        </div>
+      </div>
+      <div class="url">gauntlex.vercel.app</div>
+    </div>
+  </body>
+</html>
