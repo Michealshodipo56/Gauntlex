@@ -1,5 +1,6 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Sparkles, Send, HelpCircle, AlertCircle, Lightbulb, Lock } from "lucide-react";
+import { renderSafeMarkdown } from "../platform/NoteEditor";
 import { useApi } from "../../lib/useApi";
 import { useCurriculumProgress } from "../../lib/useCurriculumProgress";
 
@@ -23,6 +24,13 @@ export function AiGuideWidget({
   const [loading, setLoading] = useState(false);
   const [failure, setFailure] = useState<{message:string;query:string}|null>(null);
   const requestInFlight = useRef(false);
+  const transcriptRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const transcript = transcriptRef.current;
+    if (!transcript) return;
+    transcript.scrollTop = transcript.scrollHeight;
+  }, [messages, loading]);
 
   const QUICK_PROMPTS = [
     { label: "Explain this code", icon: HelpCircle },
@@ -75,7 +83,7 @@ export function AiGuideWidget({
   };
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-surface p-5 shadow-xs font-sans relative overflow-hidden">
+    <div className="relative overflow-x-hidden rounded-2xl border border-slate-200 bg-surface p-5 font-sans shadow-xs">
       {!isLoggedIn && (
         <div className="absolute top-3 right-3 flex items-center gap-1 rounded-full bg-[#6A30FF]/10 px-2.5 py-1 text-[11px] font-bold text-[#6A30FF]">
           <Lock size={11} /> Auth Required
@@ -103,17 +111,19 @@ export function AiGuideWidget({
 
       {/* Message Chat Output if active */}
       {messages.length > 0 && (
-        <div className="mb-4 max-h-48 overflow-y-auto space-y-2 pr-1">
+        <div ref={transcriptRef} className="mb-4 max-h-80 min-w-0 space-y-2 overflow-y-auto overflow-x-hidden pr-1">
           {messages.map((m, idx) => (
             <div
-              key={idx}
-              className={`rounded-xl p-3 text-xs leading-relaxed ${
+              key={`${m.role}-${idx}`}
+              className={`min-w-0 break-words rounded-xl p-3 text-xs leading-relaxed ${
                 m.role === "user"
-                  ? "bg-[#6A30FF] text-white font-medium ml-4"
-                  : "bg-slate-100 text-slate-800 border border-slate-200/80 mr-4"
+                  ? "ml-4 bg-[#6A30FF] font-medium text-white"
+                  : "mr-4 border border-slate-200/80 bg-slate-100 text-slate-800 [&_code]:rounded [&_code]:bg-white/80 [&_code]:px-1 [&_code]:py-0.5 [&_pre]:mt-2 [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-white [&_pre]:p-2 [&_pre]:font-mono"
               }`}
             >
-              {m.text}
+              {m.role === "ai"
+                ? <div className="guide-reply" dangerouslySetInnerHTML={{ __html: renderSafeMarkdown(m.text) }} />
+                : m.text}
             </div>
           ))}
           {loading && (
