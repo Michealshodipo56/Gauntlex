@@ -13,6 +13,7 @@ const { mergeNotebookNotes, reconcileSavedNote } = await load("../src/lib/notebo
 const { menuPosition } = await load("../src/lib/menuPosition.ts");
 const { previewCanPlay, previewKeyboardChapter } = await load("../src/lib/heroPreview.ts");
 const { experimentGreeting } = await load("../src/lib/landingExperiment.ts");
+const { resolveApiBaseUrl } = await load("../src/lib/api.ts");
 
 test("landing experiment trims names and handles blank input", () => {
   assert.equal(experimentGreeting("  Gauntlex  ", false), "Hello, Gauntlex!");
@@ -80,6 +81,12 @@ test("hero chapters wrap with arrow keys", () => {
   assert.equal(previewKeyboardChapter("ArrowRight", 2, 3), 0);
   assert.equal(previewKeyboardChapter("ArrowLeft", 0, 3), 2);
   assert.equal(previewKeyboardChapter("ArrowRight", 0, 3), 1);
+});
+test("API base URLs without a protocol are treated as https origins", () => {
+  assert.equal(resolveApiBaseUrl("gauntlex-api.example.nip.io"), "https://gauntlex-api.example.nip.io");
+  assert.equal(resolveApiBaseUrl("https://api.example.com/"), "https://api.example.com");
+  assert.equal(resolveApiBaseUrl("http://localhost:8080"), "http://localhost:8080");
+  assert.equal(resolveApiBaseUrl(""), "http://localhost:8080");
 });
 test("hero chapters support Home and End without stealing other keys", () => {
   assert.equal(previewKeyboardChapter("Home", 2, 3), 0);

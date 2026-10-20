@@ -85,7 +85,8 @@ Enable Auth on the same Neon production branch used by `DATABASE_URL`, then:
    origins in Neon Auth. A custom domain is not required.
 2. Enable email/password plus the Google and GitHub providers you want to use.
 3. Copy that branch's Auth URL into Vercel as `VITE_NEON_AUTH_URL` and into
-   Render as `NEON_AUTH_URL`, then redeploy both services.
+   Render as `NEON_AUTH_URL`. Set `VITE_API_BASE_URL` to the backend origin
+   including `https://`, then redeploy both services.
 
 OAuth users keep their provider avatar through Neon Auth. Neon creates new
 user IDs, so existing Clerk-owned progress is not automatically reassigned;

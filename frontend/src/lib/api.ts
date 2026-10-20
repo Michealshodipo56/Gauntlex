@@ -1,4 +1,13 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8080";
+export function resolveApiBaseUrl(raw: string | undefined): string {
+  const value = String(raw ?? "").trim().replace(/\/$/, "");
+  if (!value) return "http://localhost:8080";
+  if (/^https?:\/\//i.test(value)) return value;
+  // Host-only values are treated as relative URLs by fetch(), which makes the
+  // SPA return HTML and JSON.parse fail after sign-in.
+  return `https://${value}`;
+}
+
+const API_BASE_URL = resolveApiBaseUrl(import.meta.env?.VITE_API_BASE_URL);
 
 export class ApiError extends Error {
   status: number;
@@ -53,14 +62,19 @@ export async function apiFetch<T>(
     init.signal?.removeEventListener("abort", abort);
   }
 
+  const body = await res.text();
   if (!res.ok) {
-    const body = await res.text();
-    throw new ApiError(res.status, body || res.statusText);
+    const message = body && !/^\s*</.test(body) ? body : (res.statusText || "Request failed.");
+    throw new ApiError(res.status, message);
   }
 
-  if (res.status === 204) {
+  if (res.status === 204 || !body) {
     return undefined as T;
   }
 
-  return res.json() as Promise<T>;
+  try {
+    return JSON.parse(body) as T;
+  } catch {
+    throw new ApiError(res.status, "The Gauntlex API returned an unexpected response. Please retry.");
+  }
 }
