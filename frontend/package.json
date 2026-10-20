@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "share-assets": "node scripts/generate-share-assets.mjs",
     "lint": "oxlint",
     "test": "node --test tests/studio.test.mjs",
     "preview": "vite preview"
