@@ -14,6 +14,7 @@ const { menuPosition } = await load("../src/lib/menuPosition.ts");
 const { previewCanPlay, previewKeyboardChapter } = await load("../src/lib/heroPreview.ts");
 const { experimentGreeting } = await load("../src/lib/landingExperiment.ts");
 const { resolveApiBaseUrl } = await load("../src/lib/api.ts");
+const { siteUrl, absoluteAsset, sharePreview } = await load("../src/lib/siteMeta.ts");
 
 test("landing experiment trims names and handles blank input", () => {
   assert.equal(experimentGreeting("  Gauntlex  ", false), "Hello, Gauntlex!");
@@ -81,6 +82,12 @@ test("hero chapters wrap with arrow keys", () => {
   assert.equal(previewKeyboardChapter("ArrowRight", 2, 3), 0);
   assert.equal(previewKeyboardChapter("ArrowLeft", 0, 3), 2);
   assert.equal(previewKeyboardChapter("ArrowRight", 0, 3), 1);
+});
+test("share preview metadata uses absolute image URLs", () => {
+  assert.equal(siteUrl("https://gauntlex.vercel.app"), "https://gauntlex.vercel.app");
+  assert.equal(absoluteAsset("/og-image.png", "https://gauntlex.vercel.app"), "https://gauntlex.vercel.app/og-image.png");
+  assert.equal(sharePreview.twitterCard, "summary_large_image");
+  assert.equal(sharePreview.imageWidth, 1200);
 });
 test("API base URLs without a protocol are treated as https origins", () => {
   assert.equal(resolveApiBaseUrl("gauntlex-api.example.nip.io"), "https://gauntlex-api.example.nip.io");
