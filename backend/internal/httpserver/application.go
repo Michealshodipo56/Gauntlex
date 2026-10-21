@@ -62,6 +62,23 @@ func (s *Server) handleDeleteMe(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(204)
 }
 
+func (s *Server) handleResetProgress(w http.ResponseWriter, r *http.Request) {
+	id, ok := requestUserID(w, r)
+	if !ok {
+		return
+	}
+	if err := s.store.ResetUserProgress(r.Context(), id); err != nil {
+		http.Error(w, "failed to reset progress", http.StatusInternalServerError)
+		return
+	}
+	progress, err := s.store.ProgressForUser(r.Context(), id)
+	if err != nil {
+		http.Error(w, "progress was reset, but the new snapshot could not be loaded", http.StatusInternalServerError)
+		return
+	}
+	writeJSON(w, http.StatusOK, progress)
+}
+
 func (s *Server) handlePreferences(w http.ResponseWriter, r *http.Request) {
 	id, ok := requestUserID(w, r)
 	if !ok {
