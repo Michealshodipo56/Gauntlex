@@ -93,6 +93,7 @@ func (s *Server) routes() {
 		r.Use(requireAuth(s.auth))
 		r.Get("/me/current-subject", s.handleCurrentSubject)
 		r.Get("/me/progress", s.handleProgress)
+		r.Post("/me/progress/reset", s.handleResetProgress)
 		r.With(s.limitExpensive(20)).Post("/guide", s.handleGuide)
 		r.Get("/subjects/{subjectSlug}/access", s.handleSubjectAccess)
 		r.With(s.limitExpensive(8)).Post("/submissions", s.handleSubmit)
