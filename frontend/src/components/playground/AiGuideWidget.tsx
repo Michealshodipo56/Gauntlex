@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { Sparkles, Send, HelpCircle, AlertCircle, Lightbulb, Lock } from "lucide-react";
 import { renderSafeMarkdown } from "../platform/NoteEditor";
 import { useApi } from "../../lib/useApi";
-import { useCurriculumProgress } from "../../lib/useCurriculumProgress";
 
 interface AiGuideWidgetProps {
   isLoggedIn: boolean;
   onAuthRequired: () => void;
   currentCode: string;
+  language: string;
   terminalOutput: string[];
 }
 
@@ -15,10 +15,10 @@ export function AiGuideWidget({
   isLoggedIn,
   onAuthRequired,
   currentCode,
+  language,
   terminalOutput,
 }: AiGuideWidgetProps) {
   const api=useApi();
-  const progress=useCurriculumProgress();
   const [messages, setMessages] = useState<Array<{ role: "user" | "ai"; text: string }>>([]);
   const [inputQuery, setInputQuery] = useState("");
   const [loading, setLoading] = useState(false);
@@ -68,13 +68,14 @@ export function AiGuideWidget({
     setFailure(null);
     setLoading(true);
     try{
-      if(!progress.current)throw new Error("Open an unlocked curriculum task before asking the Guide.");
       const context=[
+        "Context: Gauntlex Playground — free experimentation, not a curriculum task.",
+        language ? `Language: ${language}` : "",
         query,
-        currentCode ? `Here is my current code:\n\n${currentCode.slice(-12000)}` : "I am experimenting in the Playground.",
+        currentCode ? `Here is my current playground code:\n\n${currentCode.slice(-12000)}` : "I am experimenting in the Playground with no code yet.",
         terminalOutput.length ? `My latest terminal result was:\n${terminalOutput.slice(-8).join("\n")}` : "",
       ].filter(Boolean).join("\n\n");
-      const response=await api<{message:string}>("/api/guide",{method:"POST",body:JSON.stringify({message:context,subjectSlug:progress.current})});
+      const response=await api<{message:string}>("/api/guide",{method:"POST",body:JSON.stringify({message:context,mode:"playground"})});
       const reply = typeof response.message === "string" ? response.message.trim() : "";
       if (!reply) throw new Error("The AI Guide returned an empty response. Please retry.");
       setMessages(prev=>[...prev,{role:"ai",text:reply}]);
@@ -106,7 +107,7 @@ export function AiGuideWidget({
       </div>
 
       <p className="text-xs text-slate-500 leading-relaxed mb-4">
-        Stuck? Get hints, explanations, and guidance without giving away the answer.
+        Ask about the code in this playground. It won&apos;t pull in your current curriculum task.
       </p>
 
       {/* Message Chat Output if active */}
