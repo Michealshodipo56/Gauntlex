@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { authClient, authResultData, useAuthActions, useUser } from "../lib/auth";
 import {
   Bell, ChevronRight, Download, Eye,
-  KeyRound, Lock, LogOut, Plus,
+  KeyRound, Lock, LogOut, Plus, RotateCcw,
   Settings, Shield, Trash2, Trophy, User,
 } from "lucide-react";
 import { AppShell } from "../components/platform/AppShell";
@@ -67,6 +67,10 @@ export function SettingsPage() {
   const [changingPassword, setChangingPassword] = useState(false);
   const [deleteText, setDeleteText] = useState("");
   const [deleting, setDeleting] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetText, setResetText] = useState("");
+  const [resetting, setResetting] = useState(false);
+  const [resetError, setResetError] = useState("");
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const profileImage = getProfileImage(user);
@@ -122,6 +126,28 @@ export function SettingsPage() {
     } finally {
       setUploadingPhoto(false);
       if (photoInputRef.current) photoInputRef.current.value = "";
+    }
+  };
+  const clearLocalTaskDrafts = () => {
+    const keys = Object.keys(localStorage);
+    for (const key of keys) {
+      if (key.startsWith("gauntlex-files-") || key.startsWith("gauntlex-code-")) localStorage.removeItem(key);
+    }
+  };
+  const resetProgress = async () => {
+    if (resetText !== "RESET") return;
+    setResetting(true);
+    setResetError("");
+    try {
+      await api("/api/me/progress/reset", { method: "POST" });
+      clearLocalTaskDrafts();
+      window.dispatchEvent(new Event("gauntlex-progress"));
+      window.dispatchEvent(new Event("gauntlex-notifications-changed"));
+      window.location.assign("/dashboard");
+    } catch (error) {
+      setResetError(error instanceof Error ? error.message : "Progress could not be reset. Please try again.");
+    } finally {
+      setResetting(false);
     }
   };
   const deleteAccount = async () => {
@@ -234,6 +260,12 @@ export function SettingsPage() {
             </div>
           </SettingsCard>
 
+          <SettingsCard icon={RotateCcw} title="Learning progress" detail="Start the curriculum again from the first task.">
+            <p className="text-sm leading-6 text-slate-500">This resets completed tasks, XP, streak, submissions, and audits. Your account, notes, and playground stay. You will begin again on the first unlocked task.</p>
+            {resetError && <p role="alert" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">{resetError}</p>}
+            <button type="button" onClick={() => { setResetOpen(true); setResetError(""); }} className="mt-5 rounded-xl border border-violet-200 bg-violet-soft px-5 py-3 text-sm font-bold text-violet-strong">Restart learning path</button>
+          </SettingsCard>
+
           <SettingsCard icon={Trash2} title="Delete Account" detail="Permanently delete your account, progress, and profile.">
             <p className="text-sm leading-6 text-slate-500">This action cannot be undone. All of your Gauntlex data will be removed.</p>
             <button onClick={() => setDeleteOpen(true)} className="mt-5 rounded-xl bg-red-500 px-5 py-3 text-sm font-bold text-white">Delete My Account</button>
@@ -243,6 +275,7 @@ export function SettingsPage() {
 
       <aside className="space-y-5"><section className="rounded-3xl bg-gradient-to-br from-lime-soft to-white p-6"><KeyRound className="text-violet-strong" size={32}/><h2 className="mt-4 text-xl font-black">A better you every day.</h2><p className="mt-2 text-sm text-slate-500">Customize your experience and stay in control.</p></section><section className="rounded-3xl border border-slate-200 bg-white p-5"><h2 className="font-black">Account Overview</h2><div className="mt-4 divide-y divide-slate-100 text-xs"><p className="flex justify-between py-3"><span>Member since</span><b>{user?.createdAt ? new Date(user.createdAt).toLocaleDateString(undefined,{month:"short",year:"numeric"}) : "—"}</b></p><p className="flex justify-between py-3"><span>Plan</span><b>Free</b></p><p className="flex justify-between py-3"><span>XP</span><b>{xp} XP</b></p><p className="flex justify-between py-3"><span>Projects completed</span><b>{progress.completed.length}</b></p><p className="flex justify-between py-3"><span>Current streak</span><b>{streak} days</b></p></div></section><section className="rounded-3xl border border-slate-200 bg-white p-5"><h2 className="font-black">Quick Actions</h2><div className="mt-4 space-y-2"><button onClick={() => setPasswordOpen(true)} className="flex w-full items-center rounded-xl border border-slate-200 p-3 text-xs"><Lock className="mr-3" size={16}/>Change Password<ChevronRight className="ml-auto" size={15}/></button><button onClick={exportData} className="flex w-full items-center rounded-xl border border-slate-200 p-3 text-xs"><Download className="mr-3" size={16}/>Download My Data<ChevronRight className="ml-auto" size={15}/></button><button onClick={() => signOut()} className="flex w-full items-center rounded-xl border border-slate-200 p-3 text-xs"><LogOut className="mr-3" size={16}/>Log Out<ChevronRight className="ml-auto" size={15}/></button></div></section></aside>
     </div>
+    {resetOpen && <Dialog label="Reset learning progress" onClose={() => { if (!resetting) { setResetOpen(false); setResetText(""); } }}><div className="w-full max-w-md rounded-3xl bg-white p-7 shadow-2xl"><div className="grid h-12 w-12 place-items-center rounded-2xl bg-violet-soft text-violet-strong"><RotateCcw/></div><h2 className="mt-5 text-xl font-black">Restart your learning path?</h2><p className="mt-2 text-sm leading-6 text-slate-500">This clears completed tasks, XP, streak, submissions, and audits. Notes and your account stay. Type <b>RESET</b> to confirm.</p><input value={resetText} onChange={event => setResetText(event.target.value)} className="mt-5 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-violet-400" placeholder="Type RESET" aria-label="Type RESET to confirm"/><div className="mt-5 flex gap-3"><button type="button" onClick={() => { if (!resetting) { setResetOpen(false); setResetText(""); } }} className="flex-1 rounded-xl border border-slate-200 py-3 text-sm font-bold">Cancel</button><button type="button" disabled={resetText !== "RESET" || resetting} onClick={() => void resetProgress()} className="flex-1 rounded-xl bg-violet-bright py-3 text-sm font-bold text-white disabled:opacity-40">{resetting ? "Resetting…" : "Restart path"}</button></div></div></Dialog>}
     {deleteOpen && <Dialog label="Delete account" onClose={() => { if (!deleting) setDeleteOpen(false); }}><div className="w-full max-w-md rounded-3xl bg-white p-7 shadow-2xl"><div className="grid h-12 w-12 place-items-center rounded-2xl bg-red-100 text-red-600"><Trash2/></div><h2 className="mt-5 text-xl font-black">Delete your account?</h2><p className="mt-2 text-sm leading-6 text-slate-500">This permanently removes your Gauntlex account. Type <b>DELETE</b> to confirm.</p><input value={deleteText} onChange={event => setDeleteText(event.target.value)} className="mt-5 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-red-400" placeholder="Type DELETE"/><div className="mt-5 flex gap-3"><button onClick={() => {setDeleteOpen(false);setDeleteText("");}} className="flex-1 rounded-xl border border-slate-200 py-3 text-sm font-bold">Cancel</button><button disabled={deleteText !== "DELETE" || deleting} onClick={() => void deleteAccount()} className="flex-1 rounded-xl bg-red-500 py-3 text-sm font-bold text-white disabled:opacity-40">{deleting ? "Deleting…" : "Delete account"}</button></div></div></Dialog>}
     {passwordOpen && <Dialog label="Change password" onClose={() => { if (!changingPassword) setPasswordOpen(false); }}><div className="w-full max-w-md rounded-3xl bg-white p-7 shadow-2xl"><div className="grid h-12 w-12 place-items-center rounded-2xl bg-violet-soft text-violet-strong"><Lock/></div><h2 className="mt-5 text-xl font-black">Change your password</h2><p className="mt-2 text-sm leading-6 text-slate-500">This applies to email-and-password sign-in. Social sign-in accounts continue through their provider.</p><div className="mt-5 space-y-3"><input type="password" autoComplete="current-password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-violet-400" aria-label="Current password" placeholder="Current password"/><input type="password" autoComplete="new-password" value={newPassword} onChange={event => setNewPassword(event.target.value)} className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-violet-400" aria-label="New password" placeholder="New password"/>{passwordError && <p className="text-xs text-red-500">{passwordError}</p>}</div><div className="mt-5 flex gap-3"><button onClick={() => {setPasswordOpen(false);setCurrentPassword("");setNewPassword("");setPasswordError("");}} className="flex-1 rounded-xl border border-slate-200 py-3 text-sm font-bold">Cancel</button><button disabled={!currentPassword || !newPassword || changingPassword} onClick={() => void changePassword()} className="flex-1 rounded-xl bg-violet-bright py-3 text-sm font-bold text-white disabled:opacity-40">{changingPassword ? "Updating…" : "Update password"}</button></div></div></Dialog>}
   </main></AppShell>;
