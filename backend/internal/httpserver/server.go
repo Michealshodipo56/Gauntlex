@@ -171,6 +171,7 @@ func (s *Server) handleSavePlatformState(w http.ResponseWriter, r *http.Request)
 type guideRequest struct {
 	Message     string `json:"message"`
 	SubjectSlug string `json:"subjectSlug"`
+	Mode        string `json:"mode"`
 }
 
 func (s *Server) handleGuide(w http.ResponseWriter, r *http.Request) {
@@ -188,7 +189,8 @@ func (s *Server) handleGuide(w http.ResponseWriter, r *http.Request) {
 	}
 	input.Message = strings.TrimSpace(input.Message)
 	input.SubjectSlug = strings.TrimSpace(input.SubjectSlug)
-	if input.Message == "" || input.SubjectSlug == "" {
+	input.Mode = strings.ToLower(strings.TrimSpace(input.Mode))
+	if input.Message == "" {
 		http.Error(w, "message is required", http.StatusBadRequest)
 		return
 	}
@@ -196,27 +198,38 @@ func (s *Server) handleGuide(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "message is too large", http.StatusRequestEntityTooLarge)
 		return
 	}
-	subject, err := s.store.SubjectBySlug(r.Context(), input.SubjectSlug)
-	if err != nil {
-		http.Error(w, "task not found", http.StatusNotFound)
-		return
-	}
-	allowed, err := s.store.CanAccessSubject(r.Context(), userID, subject.ID)
-	if err != nil || !allowed {
-		http.Error(w, "task is locked", http.StatusForbidden)
-		return
-	}
-	trusted, err := s.curriculum.ReadContext(*subject)
-	if err != nil {
-		http.Error(w, "trusted task context unavailable", http.StatusInternalServerError)
-		return
-	}
-	attempts := s.store.AttemptsForSubject(r.Context(), userID, subject.ID)
 
-	contextPrompt := "You are Gauntlex AI Guide. Help learners reason about programming tasks without giving them a complete solution or runnable answer. Be concise, Socratic, encouraging, and ask a useful follow-up question. Do not paste the learner's full source back. Quote at most a few short lines. Always finish your last sentence."
-	contextPrompt += "\n\nActive subject: " + input.SubjectSlug + "\nSubject brief:\n" + limitText(trusted.Brief, 12000)
-	if attempts > 0 {
-		contextPrompt += "\nThe learner has made failed attempts. Increase hint specificity while still withholding a complete runnable solution."
+	var contextPrompt string
+	switch input.Mode {
+	case "playground":
+		contextPrompt = "You are Gauntlex AI Guide in the Playground. The learner is experimenting freely and is NOT working on a curriculum task. Answer only about the code, question, and terminal output they provide. Never mention curriculum assignments, task briefs, expected outputs from a learning path, or what an assignment asks for. Be concise, Socratic, encouraging, and ask a useful follow-up question. Do not paste the learner's full source back. Quote at most a few short lines. Always finish your last sentence."
+	default:
+		if input.SubjectSlug == "" {
+			http.Error(w, "subject slug is required", http.StatusBadRequest)
+			return
+		}
+		subject, err := s.store.SubjectBySlug(r.Context(), input.SubjectSlug)
+		if err != nil {
+			http.Error(w, "task not found", http.StatusNotFound)
+			return
+		}
+		allowed, err := s.store.CanAccessSubject(r.Context(), userID, subject.ID)
+		if err != nil || !allowed {
+			http.Error(w, "task is locked", http.StatusForbidden)
+			return
+		}
+		trusted, err := s.curriculum.ReadContext(*subject)
+		if err != nil {
+			http.Error(w, "trusted task context unavailable", http.StatusInternalServerError)
+			return
+		}
+		attempts := s.store.AttemptsForSubject(r.Context(), userID, subject.ID)
+
+		contextPrompt = "You are Gauntlex AI Guide. Help learners reason about programming tasks without giving them a complete solution or runnable answer. Be concise, Socratic, encouraging, and ask a useful follow-up question. Do not paste the learner's full source back. Quote at most a few short lines. Always finish your last sentence."
+		contextPrompt += "\n\nActive subject: " + input.SubjectSlug + "\nSubject brief:\n" + limitText(trusted.Brief, 12000)
+		if attempts > 0 {
+			contextPrompt += "\nThe learner has made failed attempts. Increase hint specificity while still withholding a complete runnable solution."
+		}
 	}
 
 	response, err := s.ai.Complete(r.Context(), ai.CompleteRequest{
