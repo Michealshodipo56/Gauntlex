@@ -189,6 +189,42 @@ func TestLearningLoopDatabaseFlow(t *testing.T) {
 			t.Fatalf("non-idempotent completion: xp=%d events=%d notifications=%d", xpEvents, completionEvents, notifications)
 		}
 	})
+
+	t.Run("reset progress returns to the first unlocked task", func(t *testing.T) {
+		userID := "integration-reset-progress"
+		submission, hello := createTestingSubmission(t, ctx, st, userID)
+		if err := st.RecordFormalResult(ctx, userID, *submission, true, 0, false, 11, "passed tests", json.RawMessage(`{}`)); err != nil {
+			t.Fatal(err)
+		}
+		submission.Status = SubmissionAwaitingAudit
+		session, err := st.CreateAuditSession(ctx, userID, *submission, []AuditQuestion{{ID: "q1", Prompt: "Explain the implementation."}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = st.SaveAuditAnswer(ctx, userID, session.ID, AuditAnswer{QuestionID: "q1", Answer: "correct implementation reasoning", Passed: true, Feedback: "clear"}, true, true, "clear"); err != nil {
+			t.Fatal(err)
+		}
+		if err := st.ResetUserProgress(ctx, userID); err != nil {
+			t.Fatal(err)
+		}
+		progress, err := st.ProgressForUser(ctx, userID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if progress.Current != hello.Slug || len(progress.Completed) != 0 || progress.XP != 0 || progress.Attempts[hello.Slug] != 0 {
+			t.Fatalf("unexpected reset progress: %#v", progress)
+		}
+		if contains(progress.Unlocked, "displayp") {
+			t.Fatal("next task remained unlocked after reset")
+		}
+		var leftover int
+		if err = st.pool.QueryRow(ctx, `SELECT count(*) FROM submissions WHERE user_id=$1`, userID).Scan(&leftover); err != nil {
+			t.Fatal(err)
+		}
+		if leftover != 0 {
+			t.Fatalf("submissions remained after reset: %d", leftover)
+		}
+	})
 }
 
 func subjectID(t *testing.T, ctx context.Context, st *Store, slug string) string {
