@@ -343,6 +343,7 @@ export function PlaygroundPage() {
                   isLoggedIn={isLoggedIn}
                   onAuthRequired={() => setAuthModalOpen(true)}
                   currentCode={activeFile.code}
+                  language={activeFile.language}
                   terminalOutput={output}
                 />
 
