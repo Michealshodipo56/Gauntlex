@@ -236,3 +236,62 @@ func (s *Store) EnsureUserInitialized(ctx context.Context, userID string) error 
 	}
 	return nil
 }
+
+// ResetUserProgress clears curriculum progress for an existing account and
+// re-unlocks the first graded subject. Profile, notes, preferences, and
+// playground shares are kept.
+func (s *Store) ResetUserProgress(ctx context.Context, userID string) error {
+	if err := s.EnsureProfile(ctx, userID); err != nil {
+		return err
+	}
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+
+	for _, query := range []string{
+		`DELETE FROM submissions WHERE user_id=$1`,
+		`DELETE FROM attempts WHERE user_id=$1`,
+		`DELETE FROM guide_messages WHERE user_id=$1`,
+		`DELETE FROM execution_runs WHERE user_id=$1`,
+		`DELETE FROM user_achievements WHERE user_id=$1`,
+		`DELETE FROM learning_events WHERE user_id=$1`,
+		`DELETE FROM xp_events WHERE user_id=$1`,
+		`DELETE FROM user_activity WHERE user_id=$1`,
+		`DELETE FROM user_platform_state WHERE user_id=$1`,
+		`DELETE FROM user_progress WHERE user_id=$1`,
+	} {
+		if _, err = tx.Exec(ctx, query, userID); err != nil {
+			return fmt.Errorf("reset progress: %w", err)
+		}
+	}
+
+	const firstSubjectQ = `
+		SELECT s.id FROM subjects s
+		JOIN phases p ON p.id = s.phase_id
+		JOIN tracks t ON t.id = p.track_id
+		WHERE s.optional=false AND s.has_automated_tests=true
+		ORDER BY t.order_index, p.order_index, s.order_index
+		LIMIT 1
+	`
+	var firstSubjectID string
+	if err = tx.QueryRow(ctx, firstSubjectQ).Scan(&firstSubjectID); err != nil {
+		return fmt.Errorf("find first subject: %w", err)
+	}
+	if _, err = tx.Exec(ctx, `
+		INSERT INTO user_progress (user_id, subject_id, status, attempts, unlocked_at)
+		VALUES ($1, $2, 'current', 0, now())
+		ON CONFLICT (user_id,subject_id) DO UPDATE SET status='current', attempts=0, failed_audits=0, passed_at=NULL, unlocked_at=now(), updated_at=now()
+	`, userID, firstSubjectID); err != nil {
+		return fmt.Errorf("unlock first subject: %w", err)
+	}
+	if _, err = tx.Exec(ctx, `
+		INSERT INTO notifications(user_id,category,title,message,href,event_key)
+		VALUES($1,'system','Learning path reset','Your curriculum progress was reset. The first task is unlocked again.','/dashboard','progress-reset')
+		ON CONFLICT(user_id,event_key) DO UPDATE SET read_at=NULL, created_at=now(), message=EXCLUDED.message
+	`, userID); err != nil {
+		return fmt.Errorf("record reset notification: %w", err)
+	}
+	return tx.Commit(ctx)
+}
