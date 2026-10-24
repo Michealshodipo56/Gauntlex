@@ -1,10 +1,11 @@
 import { AnimatePresence, motion, useInView, useReducedMotion } from "framer-motion";
-import { ArrowRight, Bot, Brain, Check, Cloud, Code2, Gamepad2, Globe, GraduationCap, Layers, Lightbulb, Mail, Monitor, Network, Server, ShieldCheck, Smartphone, Target } from "lucide-react";
+import { ArrowRight, Bot, Brain, Check, Cloud, Code2, Gamepad2, Globe, Layers, Lightbulb, Mail, Monitor, Network, Server, ShieldCheck, Smartphone, Target } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { SiC, SiCplusplus, SiDart, SiGo, SiHtml5, SiJavascript, SiOpenjdk, SiPhp, SiPython, SiRuby, SiRust, SiTypescript } from "react-icons/si";
 import { useUser } from "../../lib/auth";
 import studentCutoutImg from "../../assets/student-cutout.png";
+import { Logo } from "./Logo";
 import "./reference-landing.css";
 
 function Header() {
@@ -13,11 +14,8 @@ function Header() {
     <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-gray-100/80">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
         {/* Logo */}
-        <Link to="/" className="flex items-center gap-2.5 text-gray-950 font-black tracking-tight text-lg group">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gray-950 text-white group-hover:bg-[#5c16ec] transition-colors">
-            <GraduationCap size={18} />
-          </div>
-          <span>GAUNTLEX</span>
+        <Link to="/" className="flex items-center" aria-label="Gauntlex home">
+          <Logo size={32} showWordmark />
         </Link>
 
         {/* Navigation */}
