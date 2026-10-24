@@ -100,6 +100,10 @@ function curriculumManifest(): Plugin {
   }
 }
 
-export default defineConfig({
-  plugins: [curriculumManifest(), react(), tailwindcss()],
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '')
+  process.env.VITE_SITE_URL = env.VITE_SITE_URL || process.env.VITE_SITE_URL || 'http://localhost:5173'
+  return {
+    plugins: [curriculumManifest(), react(), tailwindcss()],
+  }
 })
