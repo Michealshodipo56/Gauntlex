@@ -107,6 +107,8 @@ func (s *Server) routes() {
 		r.Put("/me/profile", s.handleSaveProfile)
 		r.Delete("/me", s.handleDeleteMe)
 		r.Get("/me/preferences", s.handlePreferences)
+		r.Get("/me/learning-paths", s.handleLearningPaths)
+		r.Put("/me/learning-paths", s.handleSelectLearningPath)
 		r.Put("/me/preferences", s.handleSavePreferences)
 		r.Get("/notes", s.handleNotes)
 		r.Post("/notes", s.handleSaveNote)
