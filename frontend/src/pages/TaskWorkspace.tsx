@@ -160,7 +160,7 @@ export function TaskWorkspace() {
   const [workspaceLanguage, setWorkspaceLanguage] = useState<ProgrammingLanguage>(initialEditor.language);
   const [files, setFiles] = useState<WorkspaceFile[]>(initialEditor.files);
   const [activeFileId, setActiveFileId] = useState(initialEditor.activeFileId);
-  const [terminal, setTerminal] = useState([`Type \`${commandHint(initialEditor.language)}\` and press Enter to run your code.`]);
+  const [terminal, setTerminal] = useState<string[]>([]);
   const [terminalCommand, setTerminalCommand] = useState("");
   const [programOutput, setProgramOutput] = useState<string[]>([]);
   const [terminalTab, setTerminalTab] = useState<"terminal" | "output">("terminal");
@@ -250,7 +250,7 @@ export function TaskWorkspace() {
       return { ...file, name: `${file.name.replace(/\.[^.]+$/, "")}.${nextExtension}` };
     });
     setWorkspaceLanguage(language); setFiles(next); persistWorkspace(next, language);
-    setTerminal([`Language changed to ${LANGUAGE_OPTIONS.find(option => option.value === language)?.label}.`, `Type \`${commandHint(language)}\` and press Enter to run your code.`]);
+    setTerminal([`Language changed to ${LANGUAGE_OPTIONS.find(option => option.value === language)?.label}.`]);
     setTerminalCommand("");
     setProgramOutput([]); setTerminalTab("terminal");
   };
@@ -268,7 +268,7 @@ export function TaskWorkspace() {
     setSubmitted(false);
     setAuditSession(null);
     setAuditPassed(false);
-    setTerminal([`Type \`${commandHint(workspace.language)}\` and press Enter to run your code.`]);
+    setTerminal([]);
     setTerminalCommand("");
     setProgramOutput([]);
     setTerminalTab("terminal");
@@ -491,13 +491,12 @@ export function TaskWorkspace() {
               <p className="mt-4 border-t border-white/10 pt-3 text-[10px] leading-4 text-slate-600">Settings apply immediately to every open file.</p>
             </div>}
           </div>
-          <div className="flex h-40 flex-col rounded-b-xl font-mono text-xs leading-6">
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-4">
-              {(terminalTab === "terminal" ? terminal : programOutput).length > 0 ? (terminalTab === "terminal" ? terminal : programOutput).map((line, i) => <div key={`${terminalTab}-${i}`} className={line.includes("success") || (expected && line.includes(expected)) || line.includes("exit code 0") ? "text-lime" : /error|failed|unavailable|not available/i.test(line) ? "text-red-400" : "text-slate-300"}>{line}</div>) : <div className="grid h-full place-items-center text-slate-600">{terminalTab === "terminal" ? `Type ${commandHint(executionLanguage)} below to run your code.` : "Type a command in the Terminal tab to run your code and see its output."}</div>}
-            </div>
-            {terminalTab === "terminal" && <form onSubmit={event => { event.preventDefault(); void runCode(terminalCommand); }} className="flex shrink-0 items-center border-t border-white/10 px-4 py-2">
+          <div className="h-40 overflow-y-auto rounded-b-xl px-4 py-4 font-mono text-xs leading-6">
+              {(terminalTab === "terminal" ? terminal : programOutput).map((line, i) => <div key={`${terminalTab}-${i}`} className={line.includes("success") || (expected && line.includes(expected)) || line.includes("exit code 0") ? "text-lime" : /error|failed|unavailable|not available/i.test(line) ? "text-red-400" : "text-slate-300"}>{line}</div>)}
+              {terminalTab === "output" && programOutput.length === 0 && <div className="grid h-full place-items-center text-slate-600">No output yet.</div>}
+            {terminalTab === "terminal" && <form onSubmit={event => { event.preventDefault(); void runCode(terminalCommand); }} className="flex items-center">
               <span className="mr-2 select-none text-lime">gauntlex@workspace$</span>
-              <input autoComplete="off" spellCheck={false} aria-label="Terminal command" value={terminalCommand} onChange={event => setTerminalCommand(event.target.value)} disabled={running} placeholder={running ? "Running in isolated sandbox…" : commandHint(executionLanguage)} className="min-w-0 flex-1 bg-transparent text-slate-100 caret-violet-400 outline-none placeholder:text-slate-700 disabled:cursor-wait" />
+              <input autoComplete="off" spellCheck={false} aria-label="Terminal command" value={terminalCommand} onChange={event => setTerminalCommand(event.target.value)} disabled={running} placeholder={running ? "Running in isolated sandbox…" : ""} className="min-w-0 flex-1 bg-transparent text-slate-100 caret-violet-400 outline-none placeholder:text-slate-700 disabled:cursor-wait" />
             </form>}
           </div>
         </section>
