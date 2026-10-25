@@ -1,0 +1,34 @@
+export interface LearningPath { id: string; name: string; description: string; color: string; available: boolean; }
+
+// Full Stack is the existing curriculum. Other cards reserve a place for future,
+// separately authored curricula; they do not reuse or split Full Stack tasks.
+export const learningPaths: LearningPath[] = [
+  { id: "full-stack", name: "Full Stack", description: "The complete Gauntlex journey. Build foundations, explore languages, and tackle real projects from frontend to backend.", color: "#6A30FF", available: true },
+  { id: "python", name: "Python", description: "A dedicated path for Python, from readable code and core concepts to practical applications.", color: "#3776AB", available: false },
+  { id: "javascript", name: "JavaScript", description: "Explore the language of the web, from programming fundamentals to interactive applications.", color: "#B28B00", available: false },
+  { id: "typescript", name: "TypeScript", description: "Build confidence with typed JavaScript and the foundations of reliable applications.", color: "#3178C6", available: false },
+  { id: "react", name: "React", description: "A focused journey into building interfaces with components, state, and reusable UI patterns.", color: "#087EA4", available: false },
+  { id: "go", name: "Go", description: "Discover Go through a dedicated curriculum for clear, dependable backend programming.", color: "#007D9C", available: false },
+  { id: "rust", name: "Rust", description: "Explore ownership, memory safety, and dependable systems programming in Rust.", color: "#A1440E", available: false },
+  { id: "java", name: "Java", description: "Learn the foundations of Java and object-oriented application development.", color: "#B64B13", available: false },
+  { id: "html-css", name: "HTML & CSS", description: "Discover the building blocks of accessible websites and responsive interfaces.", color: "#C44B21", available: false },
+  { id: "sql", name: "SQL", description: "A focused path into relational data, useful queries, and working with databases.", color: "#336791", available: false },
+];
+
+export const findLearningPath = (id: string) => learningPaths.find(path => path.id === id);
+export const learningPathDestination = (id: string) => findLearningPath(id)?.available ? "/dashboard" : "/learn";
+export function authDestination(mode: "sign-in" | "sign-up", requested: string | null) {
+  if (mode === "sign-up") return "/learn";
+  return requested?.startsWith("/") && !requested.startsWith("//") && !requested.includes("\\") ? requested : "/dashboard";
+}
+
+export interface SignupDraft { firstName: string; lastName: string; username: string; email?: string; createdAt: number; }
+export const SIGNUP_DRAFT_KEY = "gauntlex-signup-profile";
+export function readSignupDraft(email?: string): SignupDraft | null {
+  try {
+    const raw = sessionStorage.getItem(SIGNUP_DRAFT_KEY) || (email ? localStorage.getItem(`${SIGNUP_DRAFT_KEY}:${email.toLowerCase()}`) : null);
+    const draft = JSON.parse(raw || "null") as SignupDraft | null;
+    const age = draft ? Date.now() - draft.createdAt : -1;
+    return draft && (!email || !draft.email || draft.email === email.toLowerCase()) && typeof draft.firstName === "string" && typeof draft.lastName === "string" && typeof draft.username === "string" && age >= 0 && age < 24 * 60 * 60 * 1000 ? draft : null;
+  } catch { return null; }
+}

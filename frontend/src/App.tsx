@@ -9,6 +9,7 @@ const AboutPage = lazy(() => import("./pages/AboutPage").then(module => ({ defau
 const PlaygroundPage = lazy(() => import("./pages/PlaygroundPage").then(module => ({ default: module.PlaygroundPage })));
 const SignInPage = lazy(() => import("./pages/SignIn").then(module => ({ default: module.SignInPage })));
 const SignUpPage = lazy(() => import("./pages/SignUp").then(module => ({ default: module.SignUpPage })));
+const LearningPathsPage = lazy(() => import("./pages/LearningPaths").then(module => ({ default: module.LearningPathsPage })));
 const ResetPasswordPage = lazy(() => import("./pages/ResetPassword").then(module => ({ default: module.ResetPasswordPage })));
 const Dashboard = lazy(() => import("./pages/Dashboard").then(module => ({ default: module.Dashboard })));
 const CurriculumBrowser = lazy(() => import("./pages/CurriculumBrowser").then(module => ({ default: module.CurriculumBrowser })));
@@ -50,6 +51,7 @@ function App() {
         <Route path="/sign-in/*" element={<SignInPage />} />
         <Route path="/sign-up/*" element={<SignUpPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route path="/learn" element={protectedPage(<LearningPathsPage />)} />
         <Route path="/dashboard" element={protectedPage(<Dashboard />)} />
         <Route path="/curriculum" element={protectedPage(<CurriculumBrowser />)} />
         <Route path="/progress" element={protectedPage(<ProgressDashboard />)} />

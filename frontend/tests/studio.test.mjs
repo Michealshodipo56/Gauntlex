@@ -16,6 +16,54 @@ const { experimentGreeting } = await load("../src/lib/landingExperiment.ts");
 const { resolveApiBaseUrl } = await load("../src/lib/api.ts");
 const { siteUrl, absoluteAsset, sharePreview } = await load("../src/lib/siteMeta.ts");
 const { markdownToHtml } = await load("../src/lib/markdown.ts");
+const { learningPaths, findLearningPath, learningPathDestination, authDestination, readSignupDraft, SIGNUP_DRAFT_KEY } = await load("../src/lib/learningPaths.ts");
+
+test("signup always opens course selection; login preserves safe internal destinations", () => {
+  assert.equal(authDestination("sign-up", "/tasks/hello"), "/learn");
+  assert.equal(authDestination("sign-in", null), "/dashboard");
+  assert.equal(authDestination("sign-in", "/tasks/hello"), "/tasks/hello");
+  for (const unsafe of ["https://elsewhere.example", "//elsewhere.example", "/\\elsewhere.example"]) assert.equal(authDestination("sign-in", unsafe), "/dashboard");
+});
+
+test("Full Stack is first and is the only released curriculum", () => {
+  assert.equal(learningPaths[0].id, "full-stack");
+  assert.equal(learningPaths[0].available, true);
+  assert.equal(new Set(learningPaths.map(path => path.id)).size, learningPaths.length);
+  for (const path of learningPaths.slice(1)) {
+    assert.equal(path.available, false);
+    assert.equal(Object.hasOwn(path, "lessons"), false);
+    assert.equal(findLearningPath(path.id), path);
+    assert.equal(learningPathDestination(path.id), "/learn");
+  }
+  assert.equal(learningPathDestination("full-stack"), "/dashboard");
+  assert.equal(findLearningPath("unknown"), undefined);
+});
+
+test("signup profile survives the OAuth round trip but expires and rejects corrupt data", () => {
+  const original = globalThis.sessionStorage;
+  let raw;
+  globalThis.sessionStorage = { getItem: key => { assert.equal(key, SIGNUP_DRAFT_KEY); return raw; } };
+  try {
+    const draft = { firstName: "Ada", lastName: "Lovelace", username: "ada", createdAt: Date.now() };
+    raw = JSON.stringify(draft); assert.deepEqual(readSignupDraft(), draft);
+    raw = JSON.stringify({ ...draft, createdAt: Date.now() - 86400001 }); assert.equal(readSignupDraft(), null);
+    raw = JSON.stringify({ ...draft, createdAt: Date.now() + 100000 }); assert.equal(readSignupDraft(), null);
+    raw = "{"; assert.equal(readSignupDraft(), null);
+    raw = JSON.stringify({ ...draft, firstName: 42 }); assert.equal(readSignupDraft(), null);
+  } finally { globalThis.sessionStorage = original; }
+});
+
+test("email verification in a new tab recovers only the matching signup profile", () => {
+  const originalSession = globalThis.sessionStorage;
+  const originalLocal = globalThis.localStorage;
+  const draft = { firstName: "Ada", lastName: "Lovelace", username: "ada", email: "ada@example.com", createdAt: Date.now() };
+  globalThis.sessionStorage = { getItem: () => null };
+  globalThis.localStorage = { getItem: key => key === `${SIGNUP_DRAFT_KEY}:ada@example.com` ? JSON.stringify(draft) : null };
+  try {
+    assert.deepEqual(readSignupDraft("ADA@example.com"), draft);
+    assert.equal(readSignupDraft("other@example.com"), null);
+  } finally { globalThis.sessionStorage = originalSession; globalThis.localStorage = originalLocal; }
+});
 
 test("landing experiment trims names and handles blank input", () => {
   assert.equal(experimentGreeting("  Gauntlex  ", false), "Hello, Gauntlex!");

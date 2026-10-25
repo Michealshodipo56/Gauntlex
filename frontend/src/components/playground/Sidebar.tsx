@@ -32,6 +32,7 @@ export function Sidebar({ className = "", onNavigate }: SidebarProps) {
   const NAV_ITEMS = [
     { name: "Home", path: "/dashboard", icon: Home },
     { name: "Curriculum", path: "/curriculum", icon: BookOpen },
+    { name: "Explore courses", path: "/learn", icon: BookOpen },
     { name: "Playground", path: "/playground", icon: Play },
     { name: "Notebook", path: "/notebook", icon: NotebookPen },
     { name: "Notifications", path: "/notifications", icon: Bell },
