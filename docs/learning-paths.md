@@ -33,6 +33,14 @@ Both operations use the authenticated user ID. The API and database reject
 unreleased curricula. Selection is stored separately from the existing Full
 Stack progression and preferences. Deleting a profile cascades to this state.
 
+During a frontend/backend rollout, HTTP 404 from the new endpoint uses the
+older API's implicit Full Stack enrollment. Existing learners can still open
+their dashboard. Pending signups still see the catalog, and their names and
+username are saved through the existing profile endpoint before continuing.
+Authentication, server, and network errors remain visible rather than being
+treated as a missing feature. The dedicated selection endpoint is used as soon
+as the backend deployment includes it.
+
 Signup details temporarily survive OAuth in session storage. For email
 verification in another tab, a matching email-scoped draft is kept locally for
 up to 24 hours. Drafts contain names and username, never passwords or tokens,
