@@ -1,0 +1,47 @@
+# Curriculum selection and signup
+
+Signup at `/sign-up` collects first name, last name, and username, followed by
+email/password or Google/GitHub authentication. Successful registration opens
+`/learn`. `/sign-in` opens the login form directly and retains safe internal
+return links. Accounts requiring email verification finish onboarding after
+they verify and sign in.
+
+Full Stack is the existing curriculum and the only available choice. Its tasks,
+ordering, tests, audits, and progress are unchanged. The other cards (Python,
+JavaScript, TypeScript, React, Go, Rust, Java, HTML & CSS, and SQL) are disabled
+and labeled Coming soon. They contain logos, names, and short descriptions,
+but no lessons or exercises. Their future curricula will be authored separately;
+no Full Stack content is split or repurposed.
+
+`frontend/src/lib/learningPaths.ts` defines catalog metadata and availability.
+Enabling another curriculum will also require adding its dedicated content and
+route, updating the backend release allowlist, and extending the database check.
+An Explore courses sidebar link returns to the catalog at any time.
+
+## Persistence
+
+Migration `0007_learning_paths.sql` creates `user_learning_paths` and assigns
+existing profiles to Full Stack. New accounts select Full Stack before accessing
+the protected learning pages. The backend applies migrations at startup, so
+deploy it with this migration alongside the frontend.
+
+- `GET /api/me/learning-paths` returns the selected curriculum.
+- `PUT /api/me/learning-paths` selects Full Stack and optionally saves signup
+  names and username in one transaction. Username conflicts return HTTP 409.
+
+Both operations use the authenticated user ID. The API and database reject
+unreleased curricula. Selection is stored separately from the existing Full
+Stack progression and preferences. Deleting a profile cascades to this state.
+
+Signup details temporarily survive OAuth in session storage. For email
+verification in another tab, a matching email-scoped draft is kept locally for
+up to 24 hours. Drafts contain names and username, never passwords or tokens,
+and are removed after curriculum selection succeeds.
+
+## Verification
+
+Run `npm test`, `npm run lint`, and `npm run build` in `frontend`, and
+`go test ./...` in `backend`. The database integration test for selection,
+profile persistence, and username-conflict rollback requires
+`TEST_DATABASE_URL`; it skips when that variable is absent. Live OAuth still
+requires deployed provider configuration and callback URLs.

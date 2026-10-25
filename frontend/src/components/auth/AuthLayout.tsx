@@ -6,6 +6,7 @@ import { Mail, Lock, Eye, EyeOff, User } from "lucide-react";
 import { FcGoogle } from "react-icons/fc";
 import { SiGithub } from "react-icons/si";
 import boyImg from "../../assets/boy.webp";
+import { authDestination, readSignupDraft, SIGNUP_DRAFT_KEY } from "../../lib/learningPaths";
 
 interface AuthLayoutProps {
   mode: "sign-in" | "sign-up";
@@ -16,12 +17,23 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const requestedDestination = new URLSearchParams(location.search).get("redirect_url");
-  const destination = requestedDestination?.startsWith("/") && !requestedDestination.startsWith("//") ? requestedDestination : "/dashboard";
+  const destination = authDestination(mode, requestedDestination);
 
   // Form states
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [name, setName] = useState("");
+  const [draft] = useState(readSignupDraft);
+  const [firstName, setFirstName] = useState(draft?.firstName || "");
+  const [lastName, setLastName] = useState(draft?.lastName || "");
+  const [username, setUsername] = useState(draft?.username || "");
+  const [step, setStep] = useState(1);
+  const isProfileStep = !isSignIn && step === 1;
+  const saveDraft = (signupEmail?: string) => {
+    const value = JSON.stringify({ firstName: firstName.trim(), lastName: lastName.trim(), username: username.trim().toLowerCase(), email: signupEmail, createdAt: Date.now() });
+    sessionStorage.setItem(SIGNUP_DRAFT_KEY, value);
+    // Verification emails can open a new tab; recover only for the matching account.
+    if (signupEmail) localStorage.setItem(`${SIGNUP_DRAFT_KEY}:${signupEmail}`, value);
+  };
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -32,6 +44,10 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
     e.preventDefault();
     setErrorMsg("");
     setInfoMsg("");
+    if (isProfileStep) {
+      if (!firstName.trim() || !lastName.trim() || !/^[a-zA-Z0-9_]{3,30}$/.test(username.trim())) { setErrorMsg("Enter both names and a username of 3–30 letters, numbers, or underscores."); return; }
+      saveDraft(); setStep(2); return;
+    }
     setIsSubmitting(true);
 
     try {
@@ -45,7 +61,8 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
         navigate(destination, { replace: true });
         return;
       } else {
-        const created = authResultData(await authClient.signUp.email({ email, password, name: name.trim() }));
+        saveDraft(email.trim().toLowerCase());
+        const created = authResultData(await authClient.signUp.email({ email, password, name: `${firstName.trim()} ${lastName.trim()}` }));
         if (!created?.user) {
           setErrorMsg("Your account could not be created. Please try again.");
           return;
@@ -81,11 +98,15 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
 
   // OAuth Handler
   const handleOAuth = async (provider: "github" | "google") => {
+    setErrorMsg(""); setIsSubmitting(true);
     try {
+      if (!isSignIn) saveDraft();
       authResultData(await authClient.signIn.social({ provider, callbackURL: new URL(destination, window.location.origin).toString() }));
     } catch (err: unknown) {
       console.error("OAuth note:", err);
       setErrorMsg(err instanceof Error ? err.message : typeof err === "object" && err && "message" in err ? String(err.message) : "Social sign-in could not be started.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -271,8 +292,9 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
               <p className="text-xs sm:text-sm text-slate-400 font-medium">
                 {isSignIn
                   ? "Log in to continue your learning journey with Gauntlex."
-                  : "Create an account to start your project-based learning journey."}
+                  : isProfileStep ? "First, tell us a little about yourself." : "Choose how you’d like to create your account."}
               </p>
+              {!isSignIn && <div className="flex items-center justify-center gap-2 pt-3" aria-label={`Signup step ${step} of 2`}><span className={`h-1 w-12 rounded-full ${step === 1 ? "bg-[#BDFB47]" : "bg-[#BDFB47]/40"}`} /><span className={`h-1 w-12 rounded-full ${step === 2 ? "bg-[#BDFB47]" : "bg-white/10"}`} /><span className="ml-2 text-[11px] text-slate-400">{step} of 2</span></div>}
             </div>
 
             {/* Error Banner */}
@@ -290,28 +312,21 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
             {/* Form */}
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Name Input (For Sign Up) */}
-              {!isSignIn && (
-                <div className="space-y-1">
-                  <div className="flex items-center gap-3 rounded-xl border border-slate-700/80 bg-[#151722] px-4 py-3.5 text-sm text-white focus-within:border-[#BDFB47] transition-colors">
-                    <User size={18} className="text-slate-400 shrink-0" />
-                    <input
-                      type="text"
-                      required
-                      placeholder="Full name"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      className="w-full bg-transparent outline-none placeholder:text-slate-500 text-xs sm:text-sm text-white"
-                    />
-                  </div>
-                </div>
-              )}
+              {isProfileStep && <div className="space-y-4">{[
+                { label: "First name", value: firstName, change: setFirstName, autoComplete: "given-name" },
+                { label: "Last name", value: lastName, change: setLastName, autoComplete: "family-name" },
+                { label: "Username", value: username, change: setUsername, autoComplete: "username" },
+              ].map(field => <label key={field.label} className="block text-xs font-semibold text-slate-300">{field.label}<span className="mt-2 flex items-center gap-3 rounded-xl border border-slate-700/80 bg-[#151722] px-4 py-3.5 focus-within:border-[#BDFB47]"><User size={17} className="shrink-0 text-slate-400"/><input required autoComplete={field.autoComplete} maxLength={field.label === "Username" ? 30 : 80} minLength={field.label === "Username" ? 3 : 1} pattern={field.label === "Username" ? "[a-zA-Z0-9_]{3,30}" : undefined} title={field.label === "Username" ? "3–30 letters, numbers, or underscores" : undefined} value={field.value} onChange={event => field.change(event.target.value)} className="min-w-0 w-full bg-transparent text-sm text-white outline-none"/></span></label>)}<p className="text-[11px] text-slate-500">Your username can contain letters, numbers, and underscores.</p></div>}
 
               {/* Email Input */}
+              {!isProfileStep && <>
               <div className="space-y-1">
                 <div className="flex items-center gap-3 rounded-xl border border-slate-700/80 bg-[#151722] px-4 py-3.5 text-sm text-white focus-within:border-[#BDFB47] transition-colors">
                   <Mail size={18} className="text-slate-400 shrink-0" />
                   <input
                     type="email"
+                    aria-label="Email address"
+                    autoComplete="email"
                     required
                     placeholder="Email address"
                     value={email}
@@ -327,6 +342,9 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
                   <Lock size={18} className="text-slate-400 shrink-0" />
                   <input
                     type={showPassword ? "text" : "password"}
+                    aria-label="Password"
+                    autoComplete={isSignIn ? "current-password" : "new-password"}
+                    minLength={isSignIn ? undefined : 8}
                     required
                     placeholder="Password"
                     value={password}
@@ -335,6 +353,7 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
                   />
                   <button
                     type="button"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
                     onClick={() => setShowPassword((v) => !v)}
                     className="text-slate-400 hover:text-slate-200 transition-colors shrink-0"
                   >
@@ -361,6 +380,7 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
                   </button>
                 </div>
               )}
+              </>}
 
               {/* Primary Submit Button */}
               <button
@@ -368,11 +388,13 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
                 disabled={isSubmitting}
                 className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#BDFB47] py-3.5 text-xs sm:text-sm font-extrabold text-[#11121B] shadow-md hover:bg-[#aef130] transition-all disabled:opacity-60 cursor-pointer mt-2"
               >
-                <span>{isSubmitting ? "Processing..." : isSignIn ? "Log in →" : "Sign up →"}</span>
+                <span>{isSubmitting ? "Processing..." : isSignIn ? "Log in →" : isProfileStep ? "Next →" : "Create account →"}</span>
               </button>
+              {!isSignIn && step === 2 && <button type="button" disabled={isSubmitting} onClick={() => { setStep(1); setErrorMsg(""); setInfoMsg(""); }} className="w-full py-1 text-xs text-slate-400 hover:text-white">← Back to your details</button>}
             </form>
 
             {/* Divider */}
+            {!isProfileStep && <>
             <div className="relative my-6 flex items-center justify-center">
               <div className="w-full border-t border-slate-800" />
               <span className="absolute bg-[#0E1017] px-3 font-mono text-[11px] uppercase tracking-wider text-slate-500">
@@ -386,6 +408,7 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
               <button
                 type="button"
                 onClick={() => handleOAuth("github")}
+                disabled={isSubmitting}
                 className="w-full flex items-center justify-center gap-3 rounded-xl border border-slate-700/80 bg-[#151722] py-3 text-xs sm:text-sm font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer"
               >
                 <SiGithub size={18} />
@@ -396,12 +419,14 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
               <button
                 type="button"
                 onClick={() => handleOAuth("google")}
+                disabled={isSubmitting}
                 className="w-full flex items-center justify-center gap-3 rounded-xl border border-slate-700/80 bg-[#151722] py-3 text-xs sm:text-sm font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer"
               >
                 <FcGoogle size={19} />
                 <span>Continue with Google</span>
               </button>
             </div>
+            </>}
 
             {/* Switcher Link */}
             <div className="text-center pt-2">
