@@ -163,7 +163,7 @@ function LanguagesSection() {
 }
 function PathsSection() {
   return <section id="paths" className="reference-paths"><div className="reference-wrap reference-paths-grid"><div><p className="reference-eyebrow">FLEXIBLE LEARNING PATHS</p><h2>Choose Your Path</h2><p>Follow the full curriculum for a complete developer journey, or focus on a specific technology and go deep. Gauntlex adapts to your goals.</p></div>
-    <Link to="/curriculum" className="reference-path-card"><Layers size={30} aria-hidden="true" /><strong>Full Curriculum Path</strong><span>Explore the complete journey from fundamentals to advanced topics across multiple disciplines.</span><ArrowRight className="reference-path-arrow" size={18} aria-hidden="true" /></Link>
+    <Link to="/curriculum" className="reference-path-card"><Layers size={30} aria-hidden="true" /><strong>Gauntlex Core</strong><span>The complete software engineering journey, from programming foundations to game development, cybersecurity, blockchain, DevOps, and more.</span><ArrowRight className="reference-path-arrow" size={18} aria-hidden="true" /></Link>
     <Link to="/curriculum" className="reference-path-card"><Target size={30} aria-hidden="true" /><strong>Focus on a Single Track</strong><span>Dive deep into a specific language or technology like Python, React, or cybersecurity.</span><ArrowRight className="reference-path-arrow" size={18} aria-hidden="true" /></Link>
   </div></section>;
 }

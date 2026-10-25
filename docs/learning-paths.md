@@ -6,12 +6,12 @@ email/password or Google/GitHub authentication. Successful registration opens
 return links. Accounts requiring email verification finish onboarding after
 they verify and sign in.
 
-Full Stack is the existing curriculum and the only available choice. Its tasks,
+Gauntlex Core is the existing curriculum and the only available choice. Its tasks,
 ordering, tests, audits, and progress are unchanged. The other cards (Python,
 JavaScript, TypeScript, React, Go, Rust, Java, HTML & CSS, and SQL) are disabled
 and labeled Coming soon. They contain logos, names, and short descriptions,
 but no lessons or exercises. Their future curricula will be authored separately;
-no Full Stack content is split or repurposed.
+no Gauntlex Core content is split or repurposed.
 
 `frontend/src/lib/learningPaths.ts` defines catalog metadata and availability.
 Enabling another curriculum will also require adding its dedicated content and
@@ -21,20 +21,20 @@ An Explore courses sidebar link returns to the catalog at any time.
 ## Persistence
 
 Migration `0007_learning_paths.sql` creates `user_learning_paths` and assigns
-existing profiles to Full Stack. New accounts select Full Stack before accessing
+existing profiles to Gauntlex Core. New accounts select Gauntlex Core before accessing
 the protected learning pages. The backend applies migrations at startup, so
 deploy it with this migration alongside the frontend.
 
 - `GET /api/me/learning-paths` returns the selected curriculum.
-- `PUT /api/me/learning-paths` selects Full Stack and optionally saves signup
+- `PUT /api/me/learning-paths` selects Gauntlex Core and optionally saves signup
   names and username in one transaction. Username conflicts return HTTP 409.
 
 Both operations use the authenticated user ID. The API and database reject
-unreleased curricula. Selection is stored separately from the existing Full
-Stack progression and preferences. Deleting a profile cascades to this state.
+unreleased curricula. Selection is stored separately from the existing Gauntlex
+Core progression and preferences. Deleting a profile cascades to this state.
 
 During a frontend/backend rollout, HTTP 404 from the new endpoint uses the
-older API's implicit Full Stack enrollment. Existing learners can still open
+older API's implicit Gauntlex Core enrollment. Existing learners can still open
 their dashboard. Pending signups still see the catalog, and their names and
 username are saved through the existing profile endpoint before continuing.
 Authentication, server, and network errors remain visible rather than being
@@ -53,3 +53,5 @@ Run `npm test`, `npm run lint`, and `npm run build` in `frontend`, and
 profile persistence, and username-conflict rollback requires
 `TEST_DATABASE_URL`; it skips when that variable is absent. Live OAuth still
 requires deployed provider configuration and callback URLs.
+
+The stored curriculum ID remains `full-stack` so existing enrollments and progress continue to work.

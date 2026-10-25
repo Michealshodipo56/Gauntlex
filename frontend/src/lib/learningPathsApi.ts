@@ -4,7 +4,7 @@ interface SignupProfile { firstName: string; lastName: string; username: string;
 const endpointMissing = (error: unknown) => typeof error === "object" && error !== null && "status" in error && error.status === 404;
 
 // Frontend and backend deployments may finish at different times. The older
-// API already supports Full Stack, so a missing new route must not lock it out.
+// API already supports Gauntlex Core, so a missing new route must not lock it out.
 export async function loadLearningSelection(api: Api, needsSelection = false): Promise<LearningSelection> {
   try { return await api<LearningSelection>("/api/me/learning-paths"); }
   catch (error) {
@@ -21,7 +21,7 @@ export async function saveLearningSelection(api: Api, path: string, profile?: Si
   try { return await api<LearningSelection>("/api/me/learning-paths", { method: "PUT", body: JSON.stringify({ path, ...(profile || {}) }) }); }
   catch (error) {
     if (!endpointMissing(error)) throw error;
-    // Full Stack is the only available choice on the older API. It needs no
+    // Gauntlex Core is the only available choice on the older API. It needs no
     // separate enrollment, but signup details still belong in the account.
     if (profile) {
       const current = await api<Record<string, unknown>>("/api/me/profile");

@@ -1,9 +1,9 @@
-export interface LearningPath { id: string; name: string; description: string; color: string; available: boolean; }
+export interface LearningPath { id: string; name: string; subtitle?: string; description: string; color: string; available: boolean; }
 
-// Full Stack is the existing curriculum. Other cards reserve a place for future,
-// separately authored curricula; they do not reuse or split Full Stack tasks.
+// Gauntlex Core is the existing curriculum. Other cards reserve a place for future,
+// separately authored curricula; they do not reuse or split Gauntlex Core tasks.
 export const learningPaths: LearningPath[] = [
-  { id: "full-stack", name: "Full Stack", description: "The complete Gauntlex journey. Build foundations, explore languages, and tackle real projects from frontend to backend.", color: "#6A30FF", available: true },
+  { id: "full-stack", name: "Gauntlex Core", subtitle: "The complete software engineering journey", description: "Build a broad foundation across programming, web development, backend systems, game development, cybersecurity, blockchain, DevOps, and more.", color: "#6A30FF", available: true },
   { id: "python", name: "Python", description: "A dedicated path for Python, from readable code and core concepts to practical applications.", color: "#3776AB", available: false },
   { id: "javascript", name: "JavaScript", description: "Explore the language of the web, from programming fundamentals to interactive applications.", color: "#B28B00", available: false },
   { id: "typescript", name: "TypeScript", description: "Build confidence with typed JavaScript and the foundations of reliable applications.", color: "#3178C6", available: false },
