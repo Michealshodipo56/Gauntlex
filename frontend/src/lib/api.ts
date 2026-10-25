@@ -42,6 +42,7 @@ export async function apiFetch<T>(
   init.signal?.addEventListener("abort", abort, { once: true });
 
   let res: Response;
+  let body: string;
   try {
     res = await fetch(`${API_BASE_URL}${path}`, {
       ...init,
@@ -52,6 +53,7 @@ export async function apiFetch<T>(
         ...init.headers,
       },
     });
+    body = await res.text();
   } catch (error) {
     if (timedOut) {
       throw new ApiError(408, "The request took too long. Please retry.");
@@ -62,7 +64,6 @@ export async function apiFetch<T>(
     init.signal?.removeEventListener("abort", abort);
   }
 
-  const body = await res.text();
   if (!res.ok) {
     const message = body && !/^\s*</.test(body) ? body : (res.statusText || "Request failed.");
     throw new ApiError(res.status, message);
