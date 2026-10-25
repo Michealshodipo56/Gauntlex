@@ -84,10 +84,11 @@ function initialWorkspace(subject: ReturnType<typeof getSubject>) {
   try {
     const saved = JSON.parse(localStorage.getItem(`gauntlex-files-${subject.slug}`) || "null") as { language?: ProgrammingLanguage; taskLanguage?: ProgrammingLanguage; files?: WorkspaceFile[]; activeFileId?: string } | null;
     if (saved?.files?.length && saved.taskLanguage === language && LANGUAGE_OPTIONS.some(option => option.value === saved.language)) {
-      return { language: saved.language!, files: saved.files, activeFileId: saved.files.some(file => file.id === saved.activeFileId) ? saved.activeFileId! : saved.files[0].id };
+      return { language: saved.language!, files: saved.files.map(file => ({ ...file, content: file.content === starterFor(saved.language!) ? "" : file.content })), activeFileId: saved.files.some(file => file.id === saved.activeFileId) ? saved.activeFileId! : saved.files[0].id };
     }
   } catch { /* fall back to the legacy single-file workspace */ }
-  const file = { id: "main", name: mainFileName(language), content: localStorage.getItem(`gauntlex-code-${subject.slug}`) || starterFor(language) };
+  const savedCode = localStorage.getItem(`gauntlex-code-${subject.slug}`) || "";
+  const file = { id: "main", name: mainFileName(language), content: savedCode === starterFor(language) ? "" : savedCode };
   return { language, files: [file], activeFileId: file.id };
 }
 
@@ -162,6 +163,7 @@ export function TaskWorkspace() {
   const [activeFileId, setActiveFileId] = useState(initialEditor.activeFileId);
   const [terminal, setTerminal] = useState<string[]>([]);
   const [terminalCommand, setTerminalCommand] = useState("");
+  const terminalInput = useRef<HTMLInputElement>(null);
   const [programOutput, setProgramOutput] = useState<string[]>([]);
   const [terminalTab, setTerminalTab] = useState<"terminal" | "output">("terminal");
   const [showTerminalSettings, setShowTerminalSettings] = useState(false);
@@ -335,16 +337,16 @@ export function TaskWorkspace() {
       setTerminalCommand("");
       return false;
     }
-    setRunning(true); setSubmitError(""); setTerminalTab("terminal"); setProgramOutput([]); setTerminal(items => [...items, `gauntlex@workspace$ ${command}`, "Starting isolated sandbox…"]); setTerminalCommand("");
+    setRunning(true); setSubmitError(""); setTerminalTab("terminal"); setProgramOutput([]); setTerminal(items => [...items, `gauntlex@workspace$ ${command}`]); setTerminalCommand("");
     try {
       const result = await api<{stdout:string;stderr:string;exitCode:number;timedOut:boolean;durationMS:number}>("/api/execute", { method: "POST", body: JSON.stringify({ language: executionLanguage, files: Object.fromEntries(files.map(file => [file.name, file.content])) }) });
       const output = [result.stdout, result.stderr].filter(Boolean).join("\n").split("\n").filter(Boolean);
       setProgramOutput(output.length ? output : ["Program finished with no output."]);
-      setTerminal(items => [...items.filter(line => line !== "Starting isolated sandbox…"), ...(output.length ? output : ["Program finished with no output."]), `Process finished with exit code ${result.exitCode} (${result.durationMS}ms)`]);
+      setTerminal(items => [...items, ...(output.length ? output : ["Program finished with no output."]), `Process finished with exit code ${result.exitCode} (${result.durationMS}ms)`]);
       return result.exitCode === 0 && !result.timedOut;
     } catch (error) {
       const message = error instanceof Error ? error.message : "Execution service is unavailable.";
-      setProgramOutput([message]); setTerminal(items => [...items.filter(line => line !== "Starting isolated sandbox…"), message]); return false;
+      setProgramOutput([message]); setTerminal(items => [...items, message]); return false;
     } finally { setRunning(false); }
   };
   const submit = async () => {
@@ -491,12 +493,12 @@ export function TaskWorkspace() {
               <p className="mt-4 border-t border-white/10 pt-3 text-[10px] leading-4 text-slate-600">Settings apply immediately to every open file.</p>
             </div>}
           </div>
-          <div className="h-40 overflow-y-auto rounded-b-xl px-4 py-4 font-mono text-xs leading-6">
+          <div onClick={() => { if (terminalTab === "terminal" && !window.getSelection()?.toString()) terminalInput.current?.focus(); }} className="h-40 cursor-text overflow-y-auto rounded-b-xl px-4 py-4 font-mono text-xs leading-6">
               {(terminalTab === "terminal" ? terminal : programOutput).map((line, i) => <div key={`${terminalTab}-${i}`} className={line.includes("success") || (expected && line.includes(expected)) || line.includes("exit code 0") ? "text-lime" : /error|failed|unavailable|not available/i.test(line) ? "text-red-400" : "text-slate-300"}>{line}</div>)}
               {terminalTab === "output" && programOutput.length === 0 && <div className="grid h-full place-items-center text-slate-600">No output yet.</div>}
             {terminalTab === "terminal" && <form onSubmit={event => { event.preventDefault(); void runCode(terminalCommand); }} className="flex items-center">
               <span className="mr-2 select-none text-lime">gauntlex@workspace$</span>
-              <input autoComplete="off" spellCheck={false} aria-label="Terminal command" value={terminalCommand} onChange={event => setTerminalCommand(event.target.value)} disabled={running} placeholder={running ? "Running in isolated sandbox…" : ""} className="min-w-0 flex-1 bg-transparent text-slate-100 caret-violet-400 outline-none placeholder:text-slate-700 disabled:cursor-wait" />
+              <input ref={terminalInput} autoComplete="off" spellCheck={false} aria-label="Terminal command" value={terminalCommand} onChange={event => setTerminalCommand(event.target.value)} disabled={running} placeholder={running ? "Running…" : ""} className="min-w-0 flex-1 bg-transparent text-slate-100 caret-violet-400 border-0 outline-none focus-visible:outline-none focus:ring-0 placeholder:text-slate-700 disabled:cursor-wait" />
             </form>}
           </div>
         </section>
