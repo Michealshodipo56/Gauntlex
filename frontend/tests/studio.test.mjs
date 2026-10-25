@@ -17,6 +17,51 @@ const { resolveApiBaseUrl } = await load("../src/lib/api.ts");
 const { siteUrl, absoluteAsset, sharePreview } = await load("../src/lib/siteMeta.ts");
 const { markdownToHtml } = await load("../src/lib/markdown.ts");
 const { learningPaths, findLearningPath, learningPathDestination, authDestination, readSignupDraft, SIGNUP_DRAFT_KEY } = await load("../src/lib/learningPaths.ts");
+const { loadLearningSelection, saveLearningSelection } = await load("../src/lib/learningPathsApi.ts");
+
+test("a missing learning-path endpoint does not block existing Full Stack learners", async () => {
+  const missing = Object.assign(new Error("404 page not found"), { status: 404 });
+  const api = async () => { throw missing; };
+  assert.deepEqual(await loadLearningSelection(api), { activePath: "full-stack" });
+  assert.deepEqual(await loadLearningSelection(api, true), { activePath: "" });
+  assert.deepEqual(await saveLearningSelection(api, "full-stack"), { activePath: "full-stack" });
+});
+
+test("the current learning-path API remains authoritative", async () => {
+  const calls = [];
+  const api = async (path, init) => { calls.push([path, init?.method]); return { activePath: "" }; };
+  assert.deepEqual(await loadLearningSelection(api), { activePath: "" });
+  assert.deepEqual(calls, [["/api/me/learning-paths", undefined]]);
+});
+
+test("legacy signup saves names and username while preserving profile settings", async () => {
+  const current = { email: "ada@example.com", avatarUrl: "avatar.png", bio: "My bio", publicProfile: false, showProgress: false };
+  let saved;
+  const api = async (path, init) => {
+    if (path === "/api/me/learning-paths") throw { status: 404 };
+    assert.equal(path, "/api/me/profile");
+    if (!init) return current;
+    assert.equal(init.method, "PUT"); saved = JSON.parse(init.body);
+  };
+  assert.deepEqual(await saveLearningSelection(api, "full-stack", { firstName: " Ada ", lastName: " Lovelace ", username: " Ada_1 " }), { activePath: "full-stack" });
+  assert.deepEqual(saved, { ...current, displayName: "Ada Lovelace", username: "ada_1" });
+});
+
+test("fallback does not hide authentication or server failures, or failed profile saves", async () => {
+  for (const status of [401, 403, 500]) {
+    const failure = Object.assign(new Error("Request failed"), { status });
+    const api = async () => { throw failure; };
+    await assert.rejects(loadLearningSelection(api), error => error === failure);
+    await assert.rejects(saveLearningSelection(api, "full-stack"), error => error === failure);
+  }
+  const failure = new Error("Profile could not be saved");
+  const api = async path => { if (path === "/api/me/learning-paths") throw { status: 404 }; throw failure; };
+  await assert.rejects(saveLearningSelection(api, "full-stack", { firstName: "Ada", lastName: "Lovelace", username: "ada" }), error => error === failure);
+});
+
+test("unreleased curricula cannot be selected through compatibility mode", async () => {
+  await assert.rejects(saveLearningSelection(async () => { assert.fail("must not call API"); }, "python"), /coming soon/);
+});
 
 test("signup always opens course selection; login preserves safe internal destinations", () => {
   assert.equal(authDestination("sign-up", "/tasks/hello"), "/learn");
