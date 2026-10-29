@@ -18,6 +18,15 @@ const { siteUrl, absoluteAsset, sharePreview } = await load("../src/lib/siteMeta
 const { markdownToHtml } = await load("../src/lib/markdown.ts");
 const { learningPaths, findLearningPath, learningPathDestination, authDestination, readSignupDraft, SIGNUP_DRAFT_KEY } = await load("../src/lib/learningPaths.ts");
 const { loadLearningSelection, saveLearningSelection } = await load("../src/lib/learningPathsApi.ts");
+const typeScriptSequence = JSON.parse(await readFile(new URL("../../typescript-curriculum/curriculum/sequence.json", import.meta.url), "utf8"));
+
+test("TypeScript curriculum preserves its authored sequence", () => {
+  assert.equal(typeScriptSequence.modules.length, 22);
+  assert.equal(typeScriptSequence.units.length, 427);
+  assert.equal(typeScriptSequence.units[0].id, "B1.1");
+  assert.equal(typeScriptSequence.units.at(-1).id, "C31997");
+  assert.deepEqual(typeScriptSequence.units.map(unit => unit.order), Array.from({ length: 427 }, (_, index) => index + 1));
+});
 
 test("a missing learning-path endpoint does not block existing Full Stack learners", async () => {
   const missing = Object.assign(new Error("404 page not found"), { status: 404 });
