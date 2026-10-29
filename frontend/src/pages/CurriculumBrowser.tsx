@@ -38,6 +38,8 @@ import { useUser } from "../lib/auth";
 import { AccountMenu } from "../components/platform/AccountMenu";
 import { SelectMenu } from "../components/platform/SelectMenu";
 import { ProgressState } from "../components/platform/ProgressState";
+import { useLearningPaths } from "../lib/useLearningPaths";
+import { TypeScriptCurriculum } from "./TypeScriptCurriculum";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 type ModStatus = "completed" | "current" | "locked";
@@ -423,7 +425,7 @@ function TopBar() {
 }
 
 // ── Main Page ──────────────────────────────────────────────────────────────
-export function CurriculumBrowser() {
+function CoreCurriculumBrowser() {
   const navigate = useNavigate();
   const location = useLocation();
   const progress     = useCurriculumProgress();
@@ -869,5 +871,14 @@ export function CurriculumBrowser() {
         </aside>
       </div>
     </div>
+  );
+}
+
+export function CurriculumBrowser() {
+  const { activePath } = useLearningPaths();
+  return activePath === "typescript" ? (
+    <TypeScriptCurriculum />
+  ) : (
+    <CoreCurriculumBrowser />
   );
 }
