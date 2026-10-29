@@ -26,6 +26,8 @@ import {
 import { calculateStreak, curriculum, formatCodingTime, specialTasks, subjectStatus } from "../lib/curriculum";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
 import { useApi } from "../lib/useApi";
+import { useLearningPaths } from "../lib/useLearningPaths";
+import { TypeScriptDashboard } from "./TypeScriptDashboard";
 
 type SpecialEvent = { id:string; title:string; description:string; difficulty:string; rewardXp:number; endsAt?:string };
 
@@ -106,7 +108,7 @@ function DonutProgress({ completed, total, unlocked }: { completed: number; tota
   );
 }
 
-export function Dashboard() {
+function CoreDashboard() {
   const { user } = useUser();
   const api = useApi();
   const [specialEvent,setSpecialEvent]=useState<SpecialEvent|null>(null);
@@ -453,5 +455,14 @@ export function Dashboard() {
         </div>
       </main>
     </AppShell>
+  );
+}
+
+export function Dashboard() {
+  const { activePath } = useLearningPaths();
+  return activePath === "typescript" ? (
+    <TypeScriptDashboard />
+  ) : (
+    <CoreDashboard />
   );
 }
