@@ -93,6 +93,7 @@ func (s *Server) routes() {
 		r.Use(requireAuth(s.auth))
 		r.Get("/me/current-subject", s.handleCurrentSubject)
 		r.Get("/me/progress", s.handleProgress)
+		r.Post("/courses/{courseID}/units/{unitSlug}/complete", s.handleCompleteCourseUnit)
 		r.Post("/me/progress/reset", s.handleResetProgress)
 		r.With(s.limitExpensive(20)).Post("/guide", s.handleGuide)
 		r.Get("/subjects/{subjectSlug}/access", s.handleSubjectAccess)
@@ -129,7 +130,17 @@ func (s *Server) handleProgress(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "missing user", http.StatusUnauthorized)
 		return
 	}
-	progress, err := s.store.ProgressForUser(r.Context(), userID)
+	activePath, err := s.store.ActiveLearningPath(r.Context(), userID)
+	if err != nil {
+		http.Error(w, "failed to load active learning path", http.StatusInternalServerError)
+		return
+	}
+	var progress *store.ProgressSnapshot
+	if activePath == "typescript" {
+		progress, err = s.store.CourseProgressForUser(r.Context(), userID, activePath)
+	} else {
+		progress, err = s.store.ProgressForUser(r.Context(), userID)
+	}
 	if err != nil {
 		http.Error(w, "failed to load progress: "+err.Error(), http.StatusInternalServerError)
 		return
