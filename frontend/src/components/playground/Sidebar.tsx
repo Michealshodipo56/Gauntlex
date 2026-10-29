@@ -2,13 +2,14 @@ import { Link, useLocation } from "react-router-dom";
 import {
   Home,
   BookOpen,
+  Compass,
   Play,
   NotebookPen,
   Bell,
   BarChart3,
   Users,
   Settings,
-  LogOut
+  LogOut,
 } from "lucide-react";
 import { Logo } from "../landing/Logo";
 import { CrownDoodle } from "../landing/Doodles";
@@ -36,7 +37,7 @@ export function Sidebar({ className = "", onNavigate }: SidebarProps) {
   const NAV_ITEMS = [
     { name: "Home", path: "/dashboard", icon: Home },
     { name: "Curriculum", path: "/curriculum", icon: BookOpen },
-    { name: "Explore courses", path: "/learn", icon: BookOpen },
+    { name: "Explore courses", path: "/learn", icon: Compass },
     { name: "Playground", path: "/playground", icon: Play },
     { name: "Notebook", path: "/notebook", icon: NotebookPen },
     { name: "Notifications", path: "/notifications", icon: Bell },
@@ -52,7 +53,9 @@ export function Sidebar({ className = "", onNavigate }: SidebarProps) {
   const userAvatar = getProfileImage(user);
 
   return (
-    <aside className={`sticky top-0 h-dvh max-h-dvh w-[208px] shrink-0 flex flex-col justify-between gap-6 overscroll-contain border-r border-slate-200/80 bg-white px-4 py-5 font-sans overflow-y-auto z-30 ${className}`}>
+    <aside
+      className={`sticky top-0 h-dvh max-h-dvh w-[208px] shrink-0 flex flex-col justify-between gap-6 overscroll-contain border-r border-slate-200/80 bg-white px-4 py-5 font-sans overflow-y-auto z-30 ${className}`}
+    >
       <div className="space-y-5">
         {/* Top Logo */}
         <div className="px-1">
@@ -65,7 +68,9 @@ export function Sidebar({ className = "", onNavigate }: SidebarProps) {
         <nav aria-label="Main navigation" className="space-y-1">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
-            const isActive = location.pathname === item.path || (item.name === "Home" && location.pathname === "/");
+            const isActive =
+              location.pathname === item.path ||
+              (item.name === "Home" && location.pathname === "/");
 
             return (
               <Link
@@ -79,7 +84,13 @@ export function Sidebar({ className = "", onNavigate }: SidebarProps) {
                     : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
                 }`}
               >
-                {isActive && <motion.span layoutId={`nav-${navigationId}`} className="absolute inset-0 -z-10 rounded-xl bg-lime shadow-2xs" transition={{type:"spring", stiffness:450, damping:38}}/>}
+                {isActive && (
+                  <motion.span
+                    layoutId={`nav-${navigationId}`}
+                    className="absolute inset-0 -z-10 rounded-xl bg-lime shadow-2xs"
+                    transition={{ type: "spring", stiffness: 450, damping: 38 }}
+                  />
+                )}
                 <Icon
                   size={17}
                   className={isActive ? "text-[#11121B]" : "text-slate-500"}
@@ -132,15 +143,25 @@ export function Sidebar({ className = "", onNavigate }: SidebarProps) {
         {/* User Profile item */}
         <div className="flex items-center justify-between rounded-xl p-1.5 transition-colors hover:bg-slate-100/80">
           <div className="flex items-center gap-2.5 overflow-hidden">
-            {userAvatar ? <img
-              src={userAvatar}
-              alt={userName}
-              referrerPolicy="no-referrer"
-              className="h-8 w-8 shrink-0 rounded-full object-cover border border-slate-200 shadow-2xs"
-            /> : <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-violet-soft text-xs font-black text-violet-strong">{userName.charAt(0).toUpperCase()}</span>}
+            {userAvatar ? (
+              <img
+                src={userAvatar}
+                alt={userName}
+                referrerPolicy="no-referrer"
+                className="h-8 w-8 shrink-0 rounded-full object-cover border border-slate-200 shadow-2xs"
+              />
+            ) : (
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-violet-soft text-xs font-black text-violet-strong">
+                {userName.charAt(0).toUpperCase()}
+              </span>
+            )}
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[11px] font-bold text-slate-900">{userName}</p>
-              <p className="truncate text-[10px] text-slate-500 font-medium">{userHandle}</p>
+              <p className="truncate text-[11px] font-bold text-slate-900">
+                {userName}
+              </p>
+              <p className="truncate text-[10px] text-slate-500 font-medium">
+                {userHandle}
+              </p>
             </div>
           </div>
           <button
