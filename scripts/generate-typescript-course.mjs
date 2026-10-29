@@ -60,9 +60,19 @@ const outputs = [
   ["backend/internal/courses/typescript_catalog.go", backend],
   ["backend/migrations/0008_typescript_curriculum.sql", migration],
 ];
+const checkOnly = process.argv.includes("--check");
 for (const [relative, content] of outputs) {
   const target = path.join(root, relative);
+  if (checkOnly) {
+    if (!fs.existsSync(target) || fs.readFileSync(target, "utf8") !== content) {
+      console.error(`${relative} is out of date. Run npm run curriculum:generate.`);
+      process.exitCode = 1;
+    }
+    continue;
+  }
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.writeFileSync(target, content);
 }
-console.log(`Generated ${units.length} TypeScript units across ${sequence.modules.length} modules.`);
+if (!process.exitCode) {
+  console.log(`${checkOnly ? "Verified" : "Generated"} ${units.length} TypeScript units across ${sequence.modules.length} modules.`);
+}
