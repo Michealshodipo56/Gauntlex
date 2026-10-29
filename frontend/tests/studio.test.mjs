@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import ts from "typescript";
 
 // Compile pure TS helpers with the project's existing compiler; no new runner.
@@ -35,6 +35,16 @@ test("every TypeScript module references the exact ordered units", () => {
   assert.equal(new Set(arranged).size, arranged.length);
   for (const id of arranged) assert.equal(ids.has(id), true, `unknown unit ${id}`);
   assert.deepEqual(arranged, typeScriptSequence.units.map(unit => unit.id));
+});
+
+test("TypeScript units resolve to local content or pinned external sources", async () => {
+  for (const unit of typeScriptSequence.units) {
+    if (unit.instruction_path) {
+      await access(new URL(`../../typescript-curriculum/${unit.instruction_path}`, import.meta.url));
+      continue;
+    }
+    assert.match(unit.instruction_url, /^https:\/\/github\.com\/.+\/[a-f0-9]{40}\//);
+  }
 });
 
 test("a missing learning-path endpoint does not block existing Full Stack learners", async () => {
