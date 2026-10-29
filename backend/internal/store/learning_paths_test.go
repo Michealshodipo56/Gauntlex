@@ -4,9 +4,12 @@ import "testing"
 
 func TestValidLearningPath(t *testing.T) {
 	if !ValidLearningPath("full-stack") {
-		t.Fatal("Full Stack must be available")
+		t.Fatal("Gauntlex Core must be available")
 	}
-	for _, id := range []string{"", "python", "javascript", "typescript", "react", "go", "rust", "java", "html-css", "sql", "../full-stack", "unknown"} {
+	if !ValidLearningPath("typescript") {
+		t.Fatal("TypeScript must be available")
+	}
+	for _, id := range []string{"", "python", "javascript", "react", "go", "rust", "java", "html-css", "sql", "../full-stack", "unknown"} {
 		if ValidLearningPath(id) {
 			t.Errorf("unreleased curriculum accepted: %q", id)
 		}
@@ -26,9 +29,19 @@ func TestLearningPathSelectionAndProfile(t *testing.T) {
 	if err = st.SelectLearningPath(ctx, userID, "full-stack", "", "", ""); err != nil {
 		t.Fatal(err)
 	}
+	if err = st.SelectLearningPath(ctx, userID, "typescript", "", "", ""); err != nil {
+		t.Fatal(err)
+	}
 	state, err := st.LearningPaths(ctx, userID)
-	if err != nil || state.ActivePath != "full-stack" {
+	if err != nil || state.ActivePath != "typescript" || len(state.EnrolledPaths) != 2 {
 		t.Fatalf("selected path: %+v, %v", state, err)
+	}
+	if err = st.SelectLearningPath(ctx, userID, "full-stack", "", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	state, err = st.LearningPaths(ctx, userID)
+	if err != nil || state.ActivePath != "full-stack" || len(state.EnrolledPaths) != 2 {
+		t.Fatalf("returned path: %+v, %v", state, err)
 	}
 	profile, err := st.Profile(ctx, userID)
 	if err != nil || profile.Username != "ada_learning" || profile.DisplayName != "Ada Lovelace" {
