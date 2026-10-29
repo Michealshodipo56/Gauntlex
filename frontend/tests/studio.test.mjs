@@ -28,6 +28,15 @@ test("TypeScript curriculum preserves its authored sequence", () => {
   assert.deepEqual(typeScriptSequence.units.map(unit => unit.order), Array.from({ length: 427 }, (_, index) => index + 1));
 });
 
+test("every TypeScript module references the exact ordered units", () => {
+  const ids = new Set(typeScriptSequence.units.map(unit => unit.id));
+  const arranged = typeScriptSequence.modules.flatMap(module => module.units);
+  assert.equal(arranged.length, typeScriptSequence.units.length);
+  assert.equal(new Set(arranged).size, arranged.length);
+  for (const id of arranged) assert.equal(ids.has(id), true, `unknown unit ${id}`);
+  assert.deepEqual(arranged, typeScriptSequence.units.map(unit => unit.id));
+});
+
 test("a missing learning-path endpoint does not block existing Full Stack learners", async () => {
   const missing = Object.assign(new Error("404 page not found"), { status: 404 });
   const api = async () => { throw missing; };
