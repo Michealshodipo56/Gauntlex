@@ -1,3 +1,6 @@
 [submodule "01"]
 	path = 01
 	url = https://github.com/Michealshodipo56/01
+[submodule "typescript-curriculum"]
+	path = typescript-curriculum
+	url = https://github.com/Michealshodipo56/typescript-curriculum.git
