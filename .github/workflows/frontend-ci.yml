@@ -3,9 +3,9 @@ name: frontend-ci
 on:
   push:
     branches: [main]
-    paths: ["frontend/**", ".github/workflows/frontend-ci.yml"]
+    paths: ["frontend/**", "scripts/generate-typescript-course.mjs", "typescript-curriculum", ".gitmodules", ".github/workflows/frontend-ci.yml"]
   pull_request:
-    paths: ["frontend/**", ".github/workflows/frontend-ci.yml"]
+    paths: ["frontend/**", "scripts/generate-typescript-course.mjs", "typescript-curriculum", ".gitmodules", ".github/workflows/frontend-ci.yml"]
 
 defaults:
   run:
@@ -16,12 +16,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
           cache: "npm"
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - run: npm run curriculum:check
       - run: npm test
       - run: npm run lint
       - run: npm run build
