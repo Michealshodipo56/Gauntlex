@@ -15,6 +15,7 @@ const Dashboard = lazy(() => import("./pages/Dashboard").then(module => ({ defau
 const CurriculumBrowser = lazy(() => import("./pages/CurriculumBrowser").then(module => ({ default: module.CurriculumBrowser })));
 const ProgressDashboard = lazy(() => import("./pages/ProgressDashboard").then(module => ({ default: module.ProgressDashboard })));
 const TaskWorkspace = lazy(() => import("./pages/TaskWorkspace").then(module => ({ default: module.TaskWorkspace })));
+const TypeScriptTask = lazy(() => import("./pages/TypeScriptTask").then(module => ({ default: module.TypeScriptTask })));
 const NotificationsPage = lazy(() => import("./pages/NotificationsPage").then(module => ({ default: module.NotificationsPage })));
 const NotebookPage = lazy(() => import("./pages/NotebookPage").then(module => ({ default: module.NotebookPage })));
 const CommunityPage = lazy(() => import("./pages/CommunityPage").then(module => ({ default: module.CommunityPage })));
@@ -62,6 +63,7 @@ function App() {
         <Route path="/notifications" element={protectedPage(<NotificationsPage />)} />
         <Route path="/notebook" element={protectedPage(<NotebookPage />)} />
         <Route path="/tasks/:taskSlug" element={protectedPage(<TaskWorkspace />)} />
+        <Route path="/courses/typescript/tasks/:unitSlug" element={protectedPage(<TypeScriptTask />)} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes></Suspense>
     </>
