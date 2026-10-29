@@ -41,7 +41,7 @@ export async function saveLearningSelection(
   path: string,
   profile?: SignupProfile | null,
 ): Promise<LearningSelection> {
-  if (path !== "full-stack" && path !== "typescript")
+  if (path !== "full-stack" && path !== "typescript" && path !== "python")
     throw new Error("This curriculum is coming soon.");
   if (
     profile &&
@@ -75,7 +75,7 @@ export async function saveLearningSelection(
     }
     if (path !== "full-stack")
       throw new Error(
-        "The server must be updated before the TypeScript course can be selected.",
+        "The server must be updated before this focused course can be selected.",
       );
     return { activePath: "full-stack", enrolledPaths: ["full-stack"] };
   }

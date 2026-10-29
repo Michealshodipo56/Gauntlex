@@ -4,3 +4,6 @@
 [submodule "typescript-curriculum"]
 	path = typescript-curriculum
 	url = https://github.com/Michealshodipo56/typescript-curriculum.git
+[submodule "python-curriculum"]
+	path = python-curriculum
+	url = https://github.com/Michealshodipo56/python-curriculum.git

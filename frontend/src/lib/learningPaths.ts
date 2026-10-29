@@ -22,10 +22,11 @@ export const learningPaths: LearningPath[] = [
   {
     id: "python",
     name: "Python",
+    subtitle: "694 reviewed units across 18 phases",
     description:
-      "A dedicated path for Python, from readable code and core concepts to practical applications.",
+      "Learn Python from your first terminal session through automation, APIs, data, web services, concurrency, architecture, and portfolio capstones.",
     color: "#3776AB",
-    available: false,
+    available: true,
   },
   {
     id: "javascript",
@@ -97,7 +98,7 @@ export const learningPaths: LearningPath[] = [
 export const findLearningPath = (id: string) =>
   learningPaths.find((path) => path.id === id);
 export const learningPathDestination = (id: string) =>
-  id === "typescript"
+  id === "typescript" || id === "python"
     ? "/curriculum"
     : findLearningPath(id)?.available
       ? "/dashboard"

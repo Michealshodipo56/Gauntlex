@@ -17,20 +17,14 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Logo } from "../components/landing/Logo";
 import { AccountMenu } from "../components/platform/AccountMenu";
-import { TypeScriptCodeWorkspace } from "../components/typescript-course/TypeScriptCodeWorkspace";
+import { FocusedCodeWorkspace } from "../components/typescript-course/TypeScriptCodeWorkspace";
+import { typescriptUnits } from "../lib/typescriptCourse";
+import { loadTypeScriptUnitContent } from "../lib/typescriptCourseContent";
+import { pythonUnits } from "../lib/pythonCourse";
 import {
-  getTypeScriptModule,
-  getTypeScriptModuleUnits,
-  getTypeScriptUnit,
-  nextTypeScriptUnit,
-  typeScriptTaskHref,
-  typeScriptUnitStatus,
-  typescriptUnits,
-} from "../lib/typescriptCourse";
-import {
-  loadTypeScriptUnitContent,
-  type TypeScriptUnitContent,
-} from "../lib/typescriptCourseContent";
+  loadPythonUnitContent,
+  type PythonUnitContent,
+} from "../lib/pythonCourseContent";
 import { useApi } from "../lib/useApi";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
 import { useLearningPaths } from "../lib/useLearningPaths";
@@ -39,13 +33,24 @@ const INFO_TABS = ["Description", "Examples", "Requirements", "Tips"] as const;
 type InfoTab = (typeof INFO_TABS)[number];
 
 export function TypeScriptTask() {
-  const { unitSlug } = useParams();
-  const unit = getTypeScriptUnit(unitSlug);
+  const { courseId: routeCourseId, unitSlug } = useParams();
+  const courseId = routeCourseId === "python" ? "python" : "typescript";
+  const isPython = courseId === "python";
+  const courseName = isPython ? "Python" : "TypeScript";
+  const language = isPython ? "python" : "typescript";
+  const filename = isPython ? "main.py" : "main.ts";
+  const commandHint = isPython ? "python main.py" : "npx tsx main.ts";
+  const courseUnits = (
+    isPython ? pythonUnits : typescriptUnits
+  ) as readonly Array<
+    (typeof pythonUnits)[number] | (typeof typescriptUnits)[number]
+  >;
+  const unit = courseUnits.find((item) => item.slug === unitSlug);
   const api = useApi();
   const navigate = useNavigate();
   const progress = useCurriculumProgress();
   const learning = useLearningPaths();
-  const [content, setContent] = useState<TypeScriptUnitContent | null>(null);
+  const [content, setContent] = useState<PythonUnitContent | null>(null);
   const [contentError, setContentError] = useState("");
   const [successfulRun, setSuccessfulRun] = useState(false);
   const [sourceOpened, setSourceOpened] = useState(false);
@@ -72,13 +77,17 @@ export function TypeScriptTask() {
     setGuideMessages([]);
     if (!unit) return;
     setNotes(localStorage.getItem(`gauntlex-notes-${unit.slug}`) || "");
-    void loadTypeScriptUnitContent(unit)
+    const contentRequest = isPython
+      ? loadPythonUnitContent(unit as (typeof pythonUnits)[number])
+      : loadTypeScriptUnitContent(unit as (typeof typescriptUnits)[number]);
+    void contentRequest
       .then((value) => {
         if (!mounted) return;
         setContent(value);
         setCode(
-          localStorage.getItem(`gauntlex:typescript:${unit.slug}:main.ts`) ||
-            value.starterCode,
+          localStorage.getItem(
+            `gauntlex:${courseId}:${unit.slug}:${filename}`,
+          ) || value.starterCode,
         );
       })
       .catch((error) => {
@@ -92,7 +101,7 @@ export function TypeScriptTask() {
     return () => {
       mounted = false;
     };
-  }, [unit]);
+  }, [courseId, filename, isPython, unit]);
 
   useEffect(() => {
     if (!mobileNav) return;
@@ -112,13 +121,15 @@ export function TypeScriptTask() {
     );
   }
 
-  if (!unit || learning.activePath !== "typescript") {
+  if (!unit || learning.activePath !== courseId) {
     return (
       <div className="grid min-h-screen place-items-center bg-[#080a12] px-5 text-center text-white">
         <div className="max-w-lg">
-          <h1 className="text-2xl font-black">TypeScript course not active</h1>
+          <h1 className="text-2xl font-black">
+            {courseName} course not active
+          </h1>
           <p className="mt-3 text-sm text-slate-400">
-            Select TypeScript from Explore courses before opening this unit.
+            Select {courseName} from Explore courses before opening this unit.
           </p>
           <Link
             to="/learn"
@@ -131,14 +142,24 @@ export function TypeScriptTask() {
     );
   }
 
-  const status = typeScriptUnitStatus(unit, progress);
-  const module = getTypeScriptModule(unit.module);
-  const moduleUnits = getTypeScriptModuleUnits(unit.module);
+  const unitStatus = (item: { slug: string }) => {
+    if (progress.completed.includes(item.slug)) return "completed" as const;
+    if (progress.current === item.slug || progress.unlocked.includes(item.slug))
+      return "current" as const;
+    return "locked" as const;
+  };
+  const status = unitStatus(unit);
+  const moduleUnits = courseUnits.filter((item) => item.module === unit.module);
+  const module = {
+    title: unit.moduleTitle,
+  };
   const moduleCompleted = moduleUnits.filter((item) =>
     progress.completed.includes(item.slug),
   ).length;
-  const next = nextTypeScriptUnit(unit);
-  const previous = typescriptUnits[unit.order - 2];
+  const next = courseUnits[unit.order];
+  const previous = courseUnits[unit.order - 2];
+  const taskHref = (item: { slug: string }) =>
+    `/courses/${courseId}/tasks/${item.slug}`;
 
   if (status === "locked") {
     return (
@@ -149,7 +170,7 @@ export function TypeScriptTask() {
             This task is still locked
           </h1>
           <p className="mt-3 text-sm leading-6 text-slate-400">
-            Complete the current TypeScript task before opening this one.
+            Complete the current {courseName} task before opening this one.
           </p>
           <Link
             to="/curriculum"
@@ -167,11 +188,11 @@ export function TypeScriptTask() {
     setCompleting(true);
     setCompletionError("");
     try {
-      await api(`/api/courses/typescript/units/${unit.slug}/complete`, {
+      await api(`/api/courses/${courseId}/units/${unit.slug}/complete`, {
         method: "POST",
       });
       window.dispatchEvent(new Event("gauntlex-progress"));
-      if (next) navigate(typeScriptTaskHref(next));
+      if (next) navigate(taskHref(next));
       else navigate("/progress");
     } catch (error) {
       setCompletionError(
@@ -192,10 +213,10 @@ export function TypeScriptTask() {
     setGuideSending(true);
     try {
       const message = [
-        `I am working on the TypeScript exercise "${unit.title}".`,
+        `I am working on the ${courseName} exercise "${unit.title}".`,
         `Objective: ${unit.objective}`,
         question,
-        `Current main.ts:\n${code.slice(-16000)}`,
+        `Current ${filename}:\n${code.slice(-16000)}`,
         latestOutput
           ? `Latest terminal output:\n${latestOutput.slice(-4000)}`
           : "",
@@ -282,7 +303,7 @@ export function TypeScriptTask() {
           >
             <ArrowLeft size={17} /> Back to curriculum
           </Link>
-          <p className="mt-8 text-sm text-[#75B8F5]">TypeScript Curriculum</p>
+          <p className="mt-8 text-sm text-[#75B8F5]">{courseName} Curriculum</p>
           <h2 className="mt-2 text-xl font-black">
             Module {String(unit.module).padStart(2, "0")}
           </h2>
@@ -302,11 +323,11 @@ export function TypeScriptTask() {
           </div>
           <div className="mt-7 min-h-0 flex-1 space-y-1 overflow-y-auto pr-1">
             {moduleUnits.map((item, index) => {
-              const itemStatus = typeScriptUnitStatus(item, progress);
+              const itemStatus = unitStatus(item);
               const locked = itemStatus === "locked";
               return (
                 <Link
-                  to={locked ? "#" : typeScriptTaskHref(item)}
+                  to={locked ? "#" : taskHref(item)}
                   key={item.slug}
                   aria-disabled={locked}
                   tabIndex={locked ? -1 : undefined}
@@ -361,7 +382,7 @@ export function TypeScriptTask() {
                       {unit.title}
                     </h1>
                     <span className="rounded-full border border-[#3178C6]/40 bg-[#3178C6]/10 px-3 py-1 text-xs uppercase text-[#75B8F5]">
-                      TypeScript
+                      {courseName}
                     </span>
                   </div>
                   <p className="mt-3 max-w-2xl text-sm text-slate-400">
@@ -371,7 +392,7 @@ export function TypeScriptTask() {
                 <div className="flex gap-2">
                   {previous && (
                     <Link
-                      to={typeScriptTaskHref(previous)}
+                      to={taskHref(previous)}
                       className="rounded-lg border border-white/20 px-4 py-2 text-sm"
                     >
                       <ArrowLeft className="mr-2 inline" size={14} /> Previous
@@ -379,7 +400,7 @@ export function TypeScriptTask() {
                   )}
                   {status === "completed" && next ? (
                     <Link
-                      to={typeScriptTaskHref(next)}
+                      to={taskHref(next)}
                       className="rounded-lg bg-violet-bright px-4 py-2 text-sm font-bold"
                     >
                       Next <ArrowRight className="ml-2 inline" size={14} />
@@ -436,16 +457,16 @@ export function TypeScriptTask() {
                     <h2 className="font-bold text-white">
                       Exercise information
                     </h2>
-                    <p className="mt-3">Language: TypeScript</p>
+                    <p className="mt-3">Language: {courseName}</p>
                     <p>Module: {unit.module}</p>
                     <p>Exercise ID: {unit.id}</p>
                   </>
                 )}
                 {activeInfo === "Requirements" && (
                   <p>
-                    Complete the authored exercise in <code>main.ts</code>, then
-                    run it successfully from the terminal before completing the
-                    unit.
+                    Complete the authored exercise in <code>{filename}</code>,
+                    then run it successfully from the terminal before completing
+                    the unit.
                   </p>
                 )}
                 {activeInfo === "Tips" && (
@@ -469,7 +490,12 @@ export function TypeScriptTask() {
                 )}
               </section>
 
-              <TypeScriptCodeWorkspace
+              <FocusedCodeWorkspace
+                courseId={courseId}
+                language={language}
+                filename={filename}
+                commandHint={commandHint}
+                languageLabel={courseName}
                 unitSlug={unit.slug}
                 starterCode={content.starterCode}
                 onSuccessfulRun={() => setSuccessfulRun(true)}
@@ -508,7 +534,7 @@ export function TypeScriptTask() {
                 </div>
               </div>
               <div className="mt-5 rounded-xl bg-white/[.04] p-3 text-xs leading-6 text-slate-300">
-                Think, explore, and build. I’ll help with TypeScript concepts
+                Think, explore, and build. I’ll help with {courseName} concepts
                 and questions about {unit.title} without giving away the
                 solution.
               </div>
@@ -617,7 +643,7 @@ export function TypeScriptTask() {
               </p>
             )}
             <p className="mt-3 text-[11px] text-slate-500">
-              Your progress is saved to this TypeScript course only.
+              Your progress is saved to this {courseName} course only.
             </p>
           </section>
         </aside>

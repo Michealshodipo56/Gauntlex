@@ -12,7 +12,10 @@ func TestValidLearningPath(t *testing.T) {
 	if !ValidLearningPath("typescript") {
 		t.Fatal("TypeScript must be available")
 	}
-	for _, id := range []string{"", "python", "javascript", "react", "go", "rust", "java", "html-css", "sql", "../full-stack", "unknown"} {
+	if !ValidLearningPath("python") {
+		t.Fatal("Python must be available")
+	}
+	for _, id := range []string{"", "javascript", "react", "go", "rust", "java", "html-css", "sql", "../full-stack", "unknown"} {
 		if ValidLearningPath(id) {
 			t.Errorf("unreleased curriculum accepted: %q", id)
 		}
@@ -67,8 +70,12 @@ func TestLearningPathSelectionAndProfile(t *testing.T) {
 	if err != nil || profile.Username != "ada_learning" || profile.DisplayName != "Ada Lovelace" {
 		t.Fatalf("profile: %+v, %v", profile, err)
 	}
-	if err = st.SelectLearningPath(ctx, userID, "python", "", "", ""); err == nil {
-		t.Fatal("unreleased curriculum accepted")
+	if err = st.SelectLearningPath(ctx, userID, "python", "", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	pythonProgress, err := st.CourseProgressForUser(ctx, userID, "python")
+	if err != nil || pythonProgress.Total != 694 || pythonProgress.Current == "" {
+		t.Fatalf("initial Python progress: %+v, %v", pythonProgress, err)
 	}
 	if err = st.SelectLearningPath(ctx, userID, "full-stack", "", "", ""); err != nil {
 		t.Fatal(err)

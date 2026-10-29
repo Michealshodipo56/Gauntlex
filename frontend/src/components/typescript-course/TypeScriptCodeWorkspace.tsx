@@ -12,13 +12,23 @@ interface ExecutionResult {
   durationMS: number;
 }
 
-export function TypeScriptCodeWorkspace({
+export function FocusedCodeWorkspace({
+  courseId = "typescript",
+  language = "typescript",
+  filename = "main.ts",
+  commandHint = "npx tsx main.ts",
+  languageLabel = "TypeScript",
   unitSlug,
   starterCode,
   onSuccessfulRun,
   onCodeChange,
   onOutputChange,
 }: {
+  courseId?: "typescript" | "python";
+  language?: "typescript" | "python";
+  filename?: string;
+  commandHint?: string;
+  languageLabel?: string;
   unitSlug: string;
   starterCode: string;
   onSuccessfulRun: () => void;
@@ -26,13 +36,13 @@ export function TypeScriptCodeWorkspace({
   onOutputChange?: (output: string) => void;
 }) {
   const api = useApi();
-  const storageKey = `gauntlex:typescript:${unitSlug}:main.ts`;
+  const storageKey = `gauntlex:${courseId}:${unitSlug}:${filename}`;
   const [code, setCode] = useState(
     () => localStorage.getItem(storageKey) || starterCode,
   );
   const [command, setCommand] = useState("");
   const [output, setOutput] = useState(
-    "Type a command below to run your TypeScript file.\nTry: npx tsx main.ts",
+    `Type a command below to run your ${languageLabel} file.\nTry: ${commandHint}`,
   );
   const [running, setRunning] = useState(false);
   const [passed, setPassed] = useState(false);
@@ -46,10 +56,10 @@ export function TypeScriptCodeWorkspace({
   useEffect(() => {
     setCode(localStorage.getItem(storageKey) || starterCode);
     setOutput(
-      "Type a command below to run your TypeScript file.\nTry: npx tsx main.ts",
+      `Type a command below to run your ${languageLabel} file.\nTry: ${commandHint}`,
     );
     setPassed(false);
-  }, [starterCode, storageKey]);
+  }, [commandHint, languageLabel, starterCode, storageKey]);
 
   useEffect(() => {
     const timer = window.setTimeout(
@@ -67,37 +77,39 @@ export function TypeScriptCodeWorkspace({
   const execute = async () => {
     const value = command.trim();
     if (!value || running) return;
-    if (
-      !/(^|\s)(tsx|ts-node|tsc)(\s|$)|npm\s+(run\s+)?(start|test|check)/i.test(
-        value,
-      )
-    ) {
+    const commandAllowed =
+      language === "python"
+        ? /(^|\s)(python|python3|pytest)(\s|$)/i.test(value)
+        : /(^|\s)(tsx|ts-node|tsc)(\s|$)|npm\s+(run\s+)?(start|test|check)/i.test(
+            value,
+          );
+    if (!commandAllowed) {
       setOutput(
-        `gauntlex@typescript$ ${value}\nCommand not available in this workspace. Try: npx tsx main.ts`,
+        `gauntlex@${courseId}$ ${value}\nCommand not available in this workspace. Try: ${commandHint}`,
       );
       return;
     }
     setRunning(true);
     setTerminalTab("terminal");
-    setOutput(`gauntlex@typescript$ ${value}\nRunning…`);
+    setOutput(`gauntlex@${courseId}$ ${value}\nRunning…`);
     try {
       const result = await api<ExecutionResult>("/api/execute", {
         method: "POST",
         body: JSON.stringify({
-          language: "typescript",
-          files: { "main.ts": code },
+          language,
+          files: { [filename]: code },
         }),
       });
       const text = [result.stdout, result.stderr].filter(Boolean).join("\n");
       setOutput(
-        `gauntlex@typescript$ ${value}\n${text || "Process finished without output."}\n\nExit ${result.exitCode} · ${result.durationMS}ms`,
+        `gauntlex@${courseId}$ ${value}\n${text || "Process finished without output."}\n\nExit ${result.exitCode} · ${result.durationMS}ms`,
       );
       const successful = result.exitCode === 0 && !result.timedOut;
       setPassed(successful);
       if (successful) onSuccessfulRun();
     } catch (error) {
       setOutput(
-        `gauntlex@typescript$ ${value}\n${error instanceof Error ? error.message : "Execution is temporarily unavailable."}`,
+        `gauntlex@${courseId}$ ${value}\n${error instanceof Error ? error.message : "Execution is temporarily unavailable."}`,
       );
     } finally {
       setRunning(false);
@@ -110,7 +122,7 @@ export function TypeScriptCodeWorkspace({
       <section className="overflow-visible rounded-xl border border-white/15 bg-[#0c0f18]">
         <div className="relative z-40 flex min-h-12 items-center justify-between gap-3 border-b border-white/10 bg-white/[.025] px-3 py-1.5">
           <div className="flex items-center gap-2 rounded-lg border border-violet-500/30 bg-violet-500/10 px-3 py-2 text-xs font-bold text-white">
-            <span className="h-2 w-2 rounded-full bg-[#3178C6]" /> main.ts
+            <span className="h-2 w-2 rounded-full bg-[#3178C6]" /> {filename}
           </div>
           <div className="flex items-center gap-3">
             {passed && (
@@ -119,14 +131,14 @@ export function TypeScriptCodeWorkspace({
               </span>
             )}
             <span className="rounded-lg border border-white/10 bg-[#090c14] px-4 py-2 text-xs font-bold text-slate-300">
-              TypeScript
+              {languageLabel}
             </span>
           </div>
         </div>
         <div className="relative z-0 h-[360px] overflow-hidden rounded-b-xl bg-[#0a0d15]">
           <Editor
-            path={`${unitSlug}/main.ts`}
-            language="typescript"
+            path={`${unitSlug}/${filename}`}
+            language={language}
             theme="vs-dark"
             value={code}
             onChange={(value) => setCode(value || "")}

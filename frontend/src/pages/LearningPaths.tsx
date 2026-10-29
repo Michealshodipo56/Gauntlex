@@ -67,9 +67,8 @@ export function LearningPathsPage() {
             What do you want to build?
           </h1>
           <p className="relative mt-4 max-w-xl text-sm leading-7 text-slate-300">
-            Choose Gauntlex Core or the focused TypeScript curriculum. Every
-            course keeps its own progress, so you can switch paths and return
-            whenever you want.
+            Choose Gauntlex Core, Python, or TypeScript. Every course keeps its
+            own progress, so you can switch paths and return whenever you want.
           </p>
           <div className="relative mt-6 inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-xs text-slate-300">
             <Check size={14} className="text-lime" />

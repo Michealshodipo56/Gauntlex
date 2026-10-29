@@ -13,7 +13,9 @@ type LearningPaths struct {
 	EnrolledPaths []string `json:"enrolledPaths"`
 }
 
-func ValidLearningPath(id string) bool { return id == "full-stack" || id == "typescript" }
+func ValidLearningPath(id string) bool {
+	return id == "full-stack" || id == "typescript" || id == "python"
+}
 
 func (s *Store) LearningPaths(ctx context.Context, userID string) (*LearningPaths, error) {
 	state := &LearningPaths{EnrolledPaths: []string{}}
@@ -65,8 +67,8 @@ func (s *Store) SelectLearningPath(ctx context.Context, userID, path, firstName,
 	if _, err = tx.Exec(ctx, `INSERT INTO user_enrolled_paths(user_id,path_id) VALUES($1,$2) ON CONFLICT(user_id,path_id) DO UPDATE SET last_opened_at=now()`, userID, path); err != nil {
 		return err
 	}
-	if path == "typescript" {
-		if _, err = tx.Exec(ctx, `INSERT INTO user_course_progress(user_id,course_id,unit_slug,status,unlocked_at) SELECT $1,'typescript',slug,'current',now() FROM course_units WHERE course_id='typescript' ORDER BY order_index LIMIT 1 ON CONFLICT(user_id,course_id,unit_slug) DO NOTHING`, userID); err != nil {
+	if path != "full-stack" {
+		if _, err = tx.Exec(ctx, `INSERT INTO user_course_progress(user_id,course_id,unit_slug,status,unlocked_at) SELECT $1,$2,slug,'current',now() FROM course_units WHERE course_id=$2 ORDER BY order_index LIMIT 1 ON CONFLICT(user_id,course_id,unit_slug) DO NOTHING`, userID, path); err != nil {
 			return err
 		}
 	}

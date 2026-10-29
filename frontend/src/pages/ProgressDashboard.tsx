@@ -8,6 +8,7 @@ import { useCurriculumProgress } from "../lib/useCurriculumProgress";
 import { ProgressState } from "../components/platform/ProgressState";
 import { useLearningPaths } from "../lib/useLearningPaths";
 import { TypeScriptProgress } from "./TypeScriptProgress";
+import { PythonProgress } from "./PythonProgress";
 
 function CoreProgressDashboard() {
   const progress = useCurriculumProgress();
@@ -75,7 +76,9 @@ function CoreProgressDashboard() {
 
 export function ProgressDashboard() {
   const { activePath } = useLearningPaths();
-  return activePath === "typescript" ? (
+  return activePath === "python" ? (
+    <PythonProgress />
+  ) : activePath === "typescript" ? (
     <TypeScriptProgress />
   ) : (
     <CoreProgressDashboard />

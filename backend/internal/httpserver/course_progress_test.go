@@ -22,8 +22,9 @@ func courseProgressRequest(courseID, unitSlug string) *http.Request {
 func TestCourseCompletionRejectsUnknownCatalogEntries(t *testing.T) {
 	server := &Server{}
 	for _, request := range []*http.Request{
-		courseProgressRequest("python", "typescript-b1-1"),
+		courseProgressRequest("python", "python-not-real"),
 		courseProgressRequest("typescript", "typescript-not-real"),
+		courseProgressRequest("ruby", "ruby-first"),
 	} {
 		response := httptest.NewRecorder()
 		server.handleCompleteCourseUnit(response, request)

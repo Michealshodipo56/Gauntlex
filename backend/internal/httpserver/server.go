@@ -136,7 +136,7 @@ func (s *Server) handleProgress(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var progress *store.ProgressSnapshot
-	if activePath == "typescript" {
+	if activePath == "typescript" || activePath == "python" {
 		progress, err = s.store.CourseProgressForUser(r.Context(), userID, activePath)
 	} else {
 		progress, err = s.store.ProgressForUser(r.Context(), userID)

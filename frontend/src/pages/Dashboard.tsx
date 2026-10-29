@@ -28,6 +28,7 @@ import { useCurriculumProgress } from "../lib/useCurriculumProgress";
 import { useApi } from "../lib/useApi";
 import { useLearningPaths } from "../lib/useLearningPaths";
 import { TypeScriptDashboard } from "./TypeScriptDashboard";
+import { PythonDashboard } from "./PythonDashboard";
 
 type SpecialEvent = { id:string; title:string; description:string; difficulty:string; rewardXp:number; endsAt?:string };
 
@@ -460,7 +461,9 @@ function CoreDashboard() {
 
 export function Dashboard() {
   const { activePath } = useLearningPaths();
-  return activePath === "typescript" ? (
+  return activePath === "python" ? (
+    <PythonDashboard />
+  ) : activePath === "typescript" ? (
     <TypeScriptDashboard />
   ) : (
     <CoreDashboard />

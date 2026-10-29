@@ -16,11 +16,17 @@ func (s *Server) handleCompleteCourseUnit(w http.ResponseWriter, r *http.Request
 	}
 	courseID := chi.URLParam(r, "courseID")
 	slug := chi.URLParam(r, "unitSlug")
-	if courseID != "typescript" {
+	unitExists := false
+	switch courseID {
+	case "typescript":
+		_, unitExists = courses.TypeScriptUnitSlugs[slug]
+	case "python":
+		_, unitExists = courses.PythonUnitSlugs[slug]
+	default:
 		http.Error(w, "course not found", http.StatusNotFound)
 		return
 	}
-	if _, exists := courses.TypeScriptUnitSlugs[slug]; !exists {
+	if !unitExists {
 		http.Error(w, "course unit not found", http.StatusNotFound)
 		return
 	}

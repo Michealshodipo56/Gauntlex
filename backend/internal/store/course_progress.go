@@ -149,9 +149,13 @@ func (s *Store) CompleteCourseUnit(ctx context.Context, userID, courseID, slug s
 	}
 	notificationHref := "/progress"
 	if nextSlug != "" {
-		notificationHref = "/courses/typescript/tasks/" + nextSlug
+		notificationHref = "/courses/" + courseID + "/tasks/" + nextSlug
 	}
-	if _, err = tx.Exec(ctx, `INSERT INTO notifications(user_id,category,title,message,href,event_key) VALUES($1,'progress','TypeScript unit completed',$2,$3,$4) ON CONFLICT(user_id,event_key) DO NOTHING`, userID, "You completed "+title+" and earned 25 XP.", notificationHref, "course-unit-"+courseID+"-"+slug); err != nil {
+	courseName := "TypeScript"
+	if courseID == "python" {
+		courseName = "Python"
+	}
+	if _, err = tx.Exec(ctx, `INSERT INTO notifications(user_id,category,title,message,href,event_key) VALUES($1,'progress',$2,$3,$4,$5) ON CONFLICT(user_id,event_key) DO NOTHING`, userID, courseName+" unit completed", "You completed "+title+" and earned 25 XP.", notificationHref, "course-unit-"+courseID+"-"+slug); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)

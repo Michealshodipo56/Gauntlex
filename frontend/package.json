@@ -8,6 +8,8 @@
     "build": "tsc -b && vite build",
     "curriculum:check": "node ../scripts/generate-typescript-course.mjs --check",
     "curriculum:generate": "node ../scripts/generate-typescript-course.mjs",
+    "python-curriculum:check": "node ../scripts/generate-python-course.mjs --check",
+    "python-curriculum:generate": "node ../scripts/generate-python-course.mjs",
     "share-assets": "node scripts/generate-share-assets.mjs",
     "lint": "oxlint",
     "test": "node --test tests/studio.test.mjs",
