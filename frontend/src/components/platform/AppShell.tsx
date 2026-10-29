@@ -10,6 +10,8 @@ import { useApi } from "../../lib/useApi";
 import { AccountMenu } from "./AccountMenu";
 import { NavigationDrawer } from "./NavigationDrawer";
 import { getProfileImage } from "../../lib/userProfile";
+import { typescriptUnits, typeScriptTaskHref } from "../../lib/typescriptCourse";
+import { useLearningPaths } from "../../lib/useLearningPaths";
 
 type NoteSearch = { id: string; title: string; content: string; folder: string };
 type SearchResult = { id: string; title: string; detail: string; to: string; kind: "task" | "note" };
@@ -25,6 +27,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { user } = useUser();
   const searchRef = useRef<HTMLInputElement>(null);
   const progress = useCurriculumProgress();
+  const learning = useLearningPaths();
   const streak = calculateStreak(progress);
   const profileImage = getProfileImage(user);
 
@@ -71,10 +74,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const results = useMemo<SearchResult[]>(() => {
     const value = query.trim().toLowerCase();
     if (!value) return [];
-    const tasks = curriculum.filter(item => `${item.title} ${item.description} ${item.track} ${item.language}`.toLowerCase().includes(value)).slice(0, 6).map(item => ({ id: `task-${item.slug}`, title: item.title, detail: `${item.track} · ${item.language}`, to: `/tasks/${item.slug}`, kind: "task" as const }));
+    const tasks = learning.activePath === "typescript"
+      ? typescriptUnits.filter(item => `${item.title} ${item.objective} ${item.moduleTitle}`.toLowerCase().includes(value)).slice(0, 6).map(item => ({ id: `task-${item.slug}`, title: item.title, detail: `TypeScript · Module ${item.module}`, to: typeScriptTaskHref(item), kind: "task" as const }))
+      : curriculum.filter(item => `${item.title} ${item.description} ${item.track} ${item.language}`.toLowerCase().includes(value)).slice(0, 6).map(item => ({ id: `task-${item.slug}`, title: item.title, detail: `${item.track} · ${item.language}`, to: `/tasks/${item.slug}`, kind: "task" as const }));
     const matchingNotes = notes.filter(note => `${note.title} ${note.content} ${note.folder}`.toLowerCase().includes(value)).slice(0, 4).map(note => ({ id: `note-${note.id}`, title: note.title, detail: `Notebook · ${note.folder}`, to: `/notebook?note=${note.id}`, kind: "note" as const }));
     return [...tasks, ...matchingNotes];
-  }, [notes, query]);
+  }, [learning.activePath, notes, query]);
   const chooseResult = (result: SearchResult) => { setQuery(""); navigate(result.to); };
 
   return <div className="min-h-screen bg-[#F6F7FA] font-sans text-ink">
