@@ -1,6 +1,9 @@
 package store
 
-import "testing"
+import (
+	"errors"
+	"testing"
+)
 
 func TestValidLearningPath(t *testing.T) {
 	if !ValidLearningPath("full-stack") {
@@ -66,6 +69,12 @@ func TestLearningPathSelectionAndProfile(t *testing.T) {
 	}
 	if err = st.SelectLearningPath(ctx, userID, "python", "", "", ""); err == nil {
 		t.Fatal("unreleased curriculum accepted")
+	}
+	if err = st.SelectLearningPath(ctx, userID, "full-stack", "", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	if err = st.CompleteCourseUnit(ctx, userID, "typescript", "typescript-b1-2"); !errors.Is(err, ErrCourseNotEnrolled) {
+		t.Fatalf("inactive course completion returned %v", err)
 	}
 	if err = st.SelectLearningPath(ctx, "other-learner", "full-stack", "Other", "Learner", "ada_learning"); err == nil {
 		t.Fatal("duplicate username accepted")
