@@ -74,7 +74,7 @@ func TestLearningPathSelectionAndProfile(t *testing.T) {
 		t.Fatal(err)
 	}
 	pythonProgress, err := st.CourseProgressForUser(ctx, userID, "python")
-	if err != nil || pythonProgress.Total != 694 || pythonProgress.Current == "" {
+	if err != nil || pythonProgress.Total != 693 || pythonProgress.Current == "" {
 		t.Fatalf("initial Python progress: %+v, %v", pythonProgress, err)
 	}
 	if err = st.SelectLearningPath(ctx, userID, "full-stack", "", "", ""); err != nil {

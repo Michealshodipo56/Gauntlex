@@ -3,7 +3,6 @@
 package courses
 
 var PythonUnitSlugs = map[string]struct{}{
-	"python-first-steps-91a4eac53": {},
 	"python-hello-world-3fefd876a": {},
 	"python-your-first-script-ea3232b51": {},
 	"python-30-days-of-python-fdfd12d5c": {},
@@ -700,7 +699,6 @@ var PythonUnitSlugs = map[string]struct{}{
 }
 
 var PythonUnitOrder = []string{
-	"python-first-steps-91a4eac53",
 	"python-hello-world-3fefd876a",
 	"python-your-first-script-ea3232b51",
 	"python-30-days-of-python-fdfd12d5c",

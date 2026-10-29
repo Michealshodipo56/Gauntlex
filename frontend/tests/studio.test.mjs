@@ -52,10 +52,10 @@ test("Python curriculum preserves its reviewed easiest-to-hardest arrangement", 
   const phases = [...pythonOrder.matchAll(/^## (\d+) · (.+)$/gm)];
   const units = [...pythonOrder.matchAll(/^\d+\. \*\*(.+?)\*\* · .+? — \[.+?\]\(.+?\)$/gm)];
   assert.equal(phases.length, 18);
-  assert.equal(units.length, 694);
+  assert.equal(units.length, 693);
   assert.equal(phases[0][2], "Start here: terminal, REPL and first programs");
   assert.equal(phases.at(-1)[2], "Capstones");
-  assert.equal(units[0][1], "First Steps");
+  assert.equal(units[0][1], "Hello World");
   assert.equal(units.at(-1)[1], "Capstone 03 — Task Automation System");
 });
 

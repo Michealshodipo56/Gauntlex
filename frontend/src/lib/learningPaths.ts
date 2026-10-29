@@ -22,7 +22,7 @@ export const learningPaths: LearningPath[] = [
   {
     id: "python",
     name: "Python",
-    subtitle: "694 reviewed units across 18 phases",
+    subtitle: "693 reviewed units across 18 phases",
     description:
       "Learn Python from your first terminal session through automation, APIs, data, web services, concurrency, architecture, and portfolio capstones.",
     color: "#3776AB",

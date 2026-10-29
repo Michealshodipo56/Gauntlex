@@ -66,7 +66,7 @@ export function PythonCurriculum() {
                 </span>
               </h1>
               <p className="mt-5 max-w-2xl text-sm leading-6 text-slate-300">
-                Follow 694 authored tasks from your first program through
+                Follow 693 authored tasks from your first program through
                 automation, APIs, data systems, web services, concurrency,
                 architecture, and capstones.
               </p>

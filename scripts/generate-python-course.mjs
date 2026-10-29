@@ -146,8 +146,8 @@ for (let index = 0; index < lines.length; index += 1) {
   });
 }
 
-if (modules.length !== 18 || units.length !== 694) {
-  throw new Error(`Expected 18 modules and 694 units, found ${modules.length} modules and ${units.length} units.`);
+if (modules.length !== 18 || units.length !== 693) {
+  throw new Error(`Expected 18 modules and 693 units, found ${modules.length} modules and ${units.length} units.`);
 }
 
 const frontend =
@@ -177,7 +177,7 @@ const migration = `-- Python curriculum enrollment and independent progress.\n` 
   `INSERT INTO course_units(course_id,slug,source_id,title,module_number,order_index,source_kind,source_url) VALUES\n${rows}\n` +
   `ON CONFLICT(course_id,slug) DO UPDATE SET source_id=EXCLUDED.source_id,title=EXCLUDED.title,module_number=EXCLUDED.module_number,order_index=EXCLUDED.order_index,source_kind=EXCLUDED.source_kind,source_url=EXCLUDED.source_url;\n`;
 
-const catalogTest = `package courses\n\nimport "testing"\n\nfunc TestPythonCatalog(t *testing.T) {\n\tif len(PythonUnitOrder) != 694 || len(PythonUnitSlugs) != 694 {\n\t\tt.Fatalf("catalog size: order=%d set=%d", len(PythonUnitOrder), len(PythonUnitSlugs))\n\t}\n\tif PythonUnitOrder[0] != ${JSON.stringify(units[0].slug)} || PythonUnitOrder[len(PythonUnitOrder)-1] != ${JSON.stringify(units.at(-1).slug)} {\n\t\tt.Fatalf("unexpected sequence boundaries: %q … %q", PythonUnitOrder[0], PythonUnitOrder[len(PythonUnitOrder)-1])\n\t}\n}\n`;
+const catalogTest = `package courses\n\nimport "testing"\n\nfunc TestPythonCatalog(t *testing.T) {\n\tif len(PythonUnitOrder) != 693 || len(PythonUnitSlugs) != 693 {\n\t\tt.Fatalf("catalog size: order=%d set=%d", len(PythonUnitOrder), len(PythonUnitSlugs))\n\t}\n\tif PythonUnitOrder[0] != ${JSON.stringify(units[0].slug)} || PythonUnitOrder[len(PythonUnitOrder)-1] != ${JSON.stringify(units.at(-1).slug)} {\n\t\tt.Fatalf("unexpected sequence boundaries: %q … %q", PythonUnitOrder[0], PythonUnitOrder[len(PythonUnitOrder)-1])\n\t}\n}\n`;
 
 const outputs = [
   ["frontend/src/generated/pythonCurriculum.ts", frontend],
