@@ -1,7 +1,12 @@
 import type { TypeScriptUnit } from "./typescriptCourse";
 
 const curriculumFiles = import.meta.glob(
-  "../../../typescript-curriculum/sources/**/*.{md,ts,tsx,js,json}",
+  [
+    "../../../typescript-curriculum/sources/typescript-training/exercises/**/*.ts",
+    "../../../typescript-curriculum/sources/typescript-exercises/src/exercises/*/index.ts",
+    "../../../typescript-curriculum/sources/type-challenges/questions/*/README.md",
+    "../../../typescript-curriculum/sources/type-challenges/questions/*/template.ts",
+  ],
   { query: "?raw", import: "default" },
 ) as Record<string, () => Promise<string>>;
 
