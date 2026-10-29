@@ -18,9 +18,9 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { Logo } from "../components/landing/Logo";
 import { AccountMenu } from "../components/platform/AccountMenu";
 import { FocusedCodeWorkspace } from "../components/typescript-course/TypeScriptCodeWorkspace";
-import { typescriptUnits } from "../lib/typescriptCourse";
+import { type TypeScriptUnit, typescriptUnits } from "../lib/typescriptCourse";
 import { loadTypeScriptUnitContent } from "../lib/typescriptCourseContent";
-import { pythonUnits } from "../lib/pythonCourse";
+import { type PythonUnit, pythonUnits } from "../lib/pythonCourse";
 import {
   loadPythonUnitContent,
   type PythonUnitContent,
@@ -32,6 +32,22 @@ import { useLearningPaths } from "../lib/useLearningPaths";
 const INFO_TABS = ["Description", "Examples", "Requirements", "Tips"] as const;
 type InfoTab = (typeof INFO_TABS)[number];
 
+type FocusedUnit = {
+  id: string;
+  slug: string;
+  title: string;
+  objective: string;
+  module: number;
+  moduleTitle: string;
+  order: number;
+  source: string;
+  sourceDifficulty: string;
+  instructionPath: string | null;
+  editablePath: string | null;
+  instructionUrl: string;
+  external: boolean;
+};
+
 export function TypeScriptTask() {
   const { courseId: routeCourseId, unitSlug } = useParams();
   const courseId = routeCourseId === "python" ? "python" : "typescript";
@@ -40,11 +56,9 @@ export function TypeScriptTask() {
   const language = isPython ? "python" : "typescript";
   const filename = isPython ? "main.py" : "main.ts";
   const commandHint = isPython ? "python main.py" : "npx tsx main.ts";
-  const courseUnits = (
-    isPython ? pythonUnits : typescriptUnits
-  ) as readonly Array<
-    (typeof pythonUnits)[number] | (typeof typescriptUnits)[number]
-  >;
+  const courseUnits: readonly FocusedUnit[] = (isPython
+    ? pythonUnits
+    : typescriptUnits) as unknown as readonly FocusedUnit[];
   const unit = courseUnits.find((item) => item.slug === unitSlug);
   const api = useApi();
   const navigate = useNavigate();
@@ -78,8 +92,8 @@ export function TypeScriptTask() {
     if (!unit) return;
     setNotes(localStorage.getItem(`gauntlex-notes-${unit.slug}`) || "");
     const contentRequest = isPython
-      ? loadPythonUnitContent(unit as (typeof pythonUnits)[number])
-      : loadTypeScriptUnitContent(unit as (typeof typescriptUnits)[number]);
+      ? loadPythonUnitContent(unit as PythonUnit)
+      : loadTypeScriptUnitContent(unit as TypeScriptUnit);
     void contentRequest
       .then((value) => {
         if (!mounted) return;

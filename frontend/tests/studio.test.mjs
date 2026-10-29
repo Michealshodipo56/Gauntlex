@@ -19,6 +19,7 @@ const { markdownToHtml } = await load("../src/lib/markdown.ts");
 const { learningPaths, findLearningPath, learningPathDestination, authDestination, readSignupDraft, SIGNUP_DRAFT_KEY } = await load("../src/lib/learningPaths.ts");
 const { loadLearningSelection, saveLearningSelection } = await load("../src/lib/learningPathsApi.ts");
 const typeScriptSequence = JSON.parse(await readFile(new URL("../../typescript-curriculum/curriculum/sequence.json", import.meta.url), "utf8"));
+const pythonOrder = await readFile(new URL("../../python-curriculum/CURRICULUM_ORDER.md", import.meta.url), "utf8");
 
 test("TypeScript curriculum preserves its authored sequence", () => {
   assert.equal(typeScriptSequence.modules.length, 22);
@@ -45,6 +46,17 @@ test("TypeScript units resolve to local content or pinned external sources", asy
     }
     assert.match(unit.instruction_url, /^https:\/\/github\.com\/.+\/[a-f0-9]{40}\//);
   }
+});
+
+test("Python curriculum preserves its reviewed easiest-to-hardest arrangement", () => {
+  const phases = [...pythonOrder.matchAll(/^## (\d+) · (.+)$/gm)];
+  const units = [...pythonOrder.matchAll(/^\d+\. \*\*(.+?)\*\* · .+? — \[.+?\]\(.+?\)$/gm)];
+  assert.equal(phases.length, 18);
+  assert.equal(units.length, 694);
+  assert.equal(phases[0][2], "Start here: terminal, REPL and first programs");
+  assert.equal(phases.at(-1)[2], "Capstones");
+  assert.equal(units[0][1], "First Steps");
+  assert.equal(units.at(-1)[1], "Capstone 03 — Task Automation System");
 });
 
 test("a missing learning-path endpoint does not block existing Full Stack learners", async () => {
@@ -88,7 +100,7 @@ test("fallback does not hide authentication or server failures, or failed profil
 });
 
 test("unreleased curricula cannot be selected through compatibility mode", async () => {
-  await assert.rejects(saveLearningSelection(async () => { assert.fail("must not call API"); }, "python"), /coming soon/);
+  await assert.rejects(saveLearningSelection(async () => { assert.fail("must not call API"); }, "javascript"), /coming soon/);
 });
 
 test("signup always opens course selection; login preserves safe internal destinations", () => {
@@ -98,7 +110,7 @@ test("signup always opens course selection; login preserves safe internal destin
   for (const unsafe of ["https://elsewhere.example", "//elsewhere.example", "/\\elsewhere.example"]) assert.equal(authDestination("sign-in", unsafe), "/dashboard");
 });
 
-test("Gauntlex Core and TypeScript are released curricula", () => {
+test("Gauntlex Core, TypeScript, and Python are released curricula", () => {
   assert.equal(learningPaths[0].id, "full-stack");
   assert.equal(learningPaths[0].available, true);
   assert.equal(new Set(learningPaths.map(path => path.id)).size, learningPaths.length);
@@ -107,7 +119,9 @@ test("Gauntlex Core and TypeScript are released curricula", () => {
     assert.equal(findLearningPath(path.id), path);
   }
   assert.equal(findLearningPath("typescript")?.available, true);
+  assert.equal(findLearningPath("python")?.available, true);
   assert.equal(learningPathDestination("typescript"), "/curriculum");
+  assert.equal(learningPathDestination("python"), "/curriculum");
   for (const path of learningPaths.filter(path => !path.available)) assert.equal(learningPathDestination(path.id), "/learn");
   assert.equal(learningPathDestination("full-stack"), "/dashboard");
   assert.equal(findLearningPath("unknown"), undefined);

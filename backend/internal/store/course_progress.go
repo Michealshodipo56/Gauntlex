@@ -82,7 +82,7 @@ func (s *Store) CourseProgressForUser(ctx context.Context, userID, courseID stri
 	if len(snapshot.RecentActivity) > 12 {
 		snapshot.RecentActivity = snapshot.RecentActivity[:12]
 	}
-	_ = s.pool.QueryRow(ctx, `SELECT COALESCE(sum(duration_ms),0)/1000 FROM execution_runs WHERE user_id=$1 AND language='typescript'`, userID).Scan(&snapshot.CodingSeconds)
+	_ = s.pool.QueryRow(ctx, `SELECT COALESCE(sum(duration_ms),0)/1000 FROM execution_runs WHERE user_id=$1 AND language=$2`, userID, courseID).Scan(&snapshot.CodingSeconds)
 	_ = s.pool.QueryRow(ctx, `SELECT COALESCE(sum(amount),0) FROM xp_events WHERE user_id=$1 AND source='course-unit' AND source_id LIKE $2`, userID, courseID+":%").Scan(&snapshot.XP)
 	var activeDays []time.Time
 	dayRows, dayErr := s.pool.Query(ctx, `SELECT DISTINCT date_trunc('day',completed_at) FROM user_course_progress WHERE user_id=$1 AND course_id=$2 AND completed_at IS NOT NULL ORDER BY 1 DESC`, userID, courseID)
