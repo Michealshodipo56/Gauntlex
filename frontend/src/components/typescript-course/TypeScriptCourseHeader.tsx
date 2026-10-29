@@ -1,6 +1,7 @@
 import { ArrowLeft, BookOpenCheck, Layers3 } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { SavedProgress } from "../../lib/curriculum";
+import { typescriptUnits } from "../../lib/typescriptCourse";
 
 export function TypeScriptCourseHeader({
   progress,
@@ -10,6 +11,8 @@ export function TypeScriptCourseHeader({
   const percent = progress.total
     ? Math.round((progress.completed.length / progress.total) * 100)
     : 0;
+  const localUnits = typescriptUnits.filter((unit) => !unit.external).length;
+  const upstreamUnits = typescriptUnits.length - localUnits;
 
   return (
     <header className="relative overflow-hidden rounded-[28px] bg-[#0b1120] p-6 text-white sm:p-8">
@@ -31,6 +34,9 @@ export function TypeScriptCourseHeader({
           <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">
             Progress from runtime fundamentals to advanced type transformations
             in the exact order defined by the TypeScript curriculum.
+          </p>
+          <p className="mt-4 text-[11px] font-bold text-slate-400">
+            {localUnits} built-in exercises · {upstreamUnits} pinned upstream exercises
           </p>
         </div>
         <div className="min-w-56 rounded-2xl border border-white/10 bg-white/[.06] p-4 backdrop-blur">
