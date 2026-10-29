@@ -56,8 +56,8 @@ export function TypeScriptCourseHeader({
               <Sparkles size={13} /> A typed journey · 22 chapters
             </p>
             <h1 className="mt-3 max-w-3xl text-4xl font-black leading-[.94] tracking-[-.055em] sm:text-6xl lg:text-7xl">
-              Think in types.
-              <span className="block text-[#75B8F5]">Build with confidence.</span>
+              Learn TypeScript.
+              <span className="block text-[#75B8F5]">Build real skills.</span>
             </h1>
             <p className="mt-5 max-w-xl text-sm leading-6 text-slate-300 sm:text-[15px]">
               Learn TypeScript as a sequence of real constraints—from your first
