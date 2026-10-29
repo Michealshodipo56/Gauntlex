@@ -6,8 +6,10 @@ import { learnerAchievements } from "../lib/achievements";
 import { calculateStreak, curriculum, formatCodingTime, subjectStatus } from "../lib/curriculum";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
 import { ProgressState } from "../components/platform/ProgressState";
+import { useLearningPaths } from "../lib/useLearningPaths";
+import { TypeScriptProgress } from "./TypeScriptProgress";
 
-export function ProgressDashboard() {
+function CoreProgressDashboard() {
   const progress = useCurriculumProgress();
   if (progress.isLoading || progress.error) return <AppShell><ProgressState progress={progress}/></AppShell>;
   const releasedCurriculum = progress.total > 0
@@ -69,4 +71,13 @@ export function ProgressDashboard() {
       </div>
     </section>
   </main></AppShell>;
+}
+
+export function ProgressDashboard() {
+  const { activePath } = useLearningPaths();
+  return activePath === "typescript" ? (
+    <TypeScriptProgress />
+  ) : (
+    <CoreProgressDashboard />
+  );
 }
