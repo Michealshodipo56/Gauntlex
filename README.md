@@ -3,7 +3,8 @@
 An AI-guided, project-based coding education platform delivering the 01-edu
 curriculum one task at a time, with a catalog for upcoming language and framework curricula.
 See [Learning paths](docs/learning-paths.md) for signup, course selection, and
-progress details. See [Gauntlex.md](Gauntlex.md) for the full
+progress details. See [TypeScript curriculum integration](docs/typescript-curriculum.md)
+for course updates and its independent progress model. See [Gauntlex.md](Gauntlex.md) for the full
 product description and [01-CURRICULUM-MAP.md](01-CURRICULUM-MAP.md) for the
 curriculum research this platform is built on.
 
