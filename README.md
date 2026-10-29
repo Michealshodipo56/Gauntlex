@@ -15,6 +15,7 @@ backend/    Go HTTP API — Postgres (Neon) store, provider-agnostic AI client
             for the Guide/Auditor, Docker-based sandbox test runner
 sandbox/    Self-hosted Docker execution worker and per-language images
 e2b-worker/ Hosted E2B execution worker used when the API host has no Docker
+typescript-curriculum/ Pinned source for the focused TypeScript course
 ```
 
 ## Local development
@@ -25,6 +26,12 @@ e2b-worker/ Hosted E2B execution worker used when the API host has no Docker
 - A [Neon](https://neon.tech) Postgres database
 - [Neon Auth](https://neon.com/docs/neon-auth/overview) enabled on the database branch
 - An API key for at least one AI provider: Anthropic or OpenAI
+
+Clone the curriculum submodules before installing or building:
+
+```bash
+git submodule update --init --recursive
+```
 
 ### 1. Database
 
