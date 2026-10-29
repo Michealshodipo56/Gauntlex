@@ -22,15 +22,15 @@ const { loadLearningSelection, saveLearningSelection } = await load("../src/lib/
 test("a missing learning-path endpoint does not block existing Full Stack learners", async () => {
   const missing = Object.assign(new Error("404 page not found"), { status: 404 });
   const api = async () => { throw missing; };
-  assert.deepEqual(await loadLearningSelection(api), { activePath: "full-stack" });
-  assert.deepEqual(await loadLearningSelection(api, true), { activePath: "" });
-  assert.deepEqual(await saveLearningSelection(api, "full-stack"), { activePath: "full-stack" });
+  assert.deepEqual(await loadLearningSelection(api), { activePath: "full-stack", enrolledPaths: ["full-stack"] });
+  assert.deepEqual(await loadLearningSelection(api, true), { activePath: "", enrolledPaths: [] });
+  assert.deepEqual(await saveLearningSelection(api, "full-stack"), { activePath: "full-stack", enrolledPaths: ["full-stack"] });
 });
 
 test("the current learning-path API remains authoritative", async () => {
   const calls = [];
   const api = async (path, init) => { calls.push([path, init?.method]); return { activePath: "" }; };
-  assert.deepEqual(await loadLearningSelection(api), { activePath: "" });
+  assert.deepEqual(await loadLearningSelection(api), { activePath: "", enrolledPaths: [] });
   assert.deepEqual(calls, [["/api/me/learning-paths", undefined]]);
 });
 
@@ -43,7 +43,7 @@ test("legacy signup saves names and username while preserving profile settings",
     if (!init) return current;
     assert.equal(init.method, "PUT"); saved = JSON.parse(init.body);
   };
-  assert.deepEqual(await saveLearningSelection(api, "full-stack", { firstName: " Ada ", lastName: " Lovelace ", username: " Ada_1 " }), { activePath: "full-stack" });
+  assert.deepEqual(await saveLearningSelection(api, "full-stack", { firstName: " Ada ", lastName: " Lovelace ", username: " Ada_1 " }), { activePath: "full-stack", enrolledPaths: ["full-stack"] });
   assert.deepEqual(saved, { ...current, displayName: "Ada Lovelace", username: "ada_1" });
 });
 
@@ -70,16 +70,17 @@ test("signup always opens course selection; login preserves safe internal destin
   for (const unsafe of ["https://elsewhere.example", "//elsewhere.example", "/\\elsewhere.example"]) assert.equal(authDestination("sign-in", unsafe), "/dashboard");
 });
 
-test("Full Stack is first and is the only released curriculum", () => {
+test("Gauntlex Core and TypeScript are released curricula", () => {
   assert.equal(learningPaths[0].id, "full-stack");
   assert.equal(learningPaths[0].available, true);
   assert.equal(new Set(learningPaths.map(path => path.id)).size, learningPaths.length);
-  for (const path of learningPaths.slice(1)) {
-    assert.equal(path.available, false);
+  for (const path of learningPaths) {
     assert.equal(Object.hasOwn(path, "lessons"), false);
     assert.equal(findLearningPath(path.id), path);
-    assert.equal(learningPathDestination(path.id), "/learn");
   }
+  assert.equal(findLearningPath("typescript")?.available, true);
+  assert.equal(learningPathDestination("typescript"), "/curriculum");
+  for (const path of learningPaths.filter(path => !path.available)) assert.equal(learningPathDestination(path.id), "/learn");
   assert.equal(learningPathDestination("full-stack"), "/dashboard");
   assert.equal(findLearningPath("unknown"), undefined);
 });
