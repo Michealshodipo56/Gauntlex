@@ -10,7 +10,7 @@ export type TypeScriptUnit = (typeof typescriptUnits)[number];
 export const TYPESCRIPT_COURSE_ID = "typescript";
 export const TYPESCRIPT_COURSE_NAME = "TypeScript";
 
-const unitBySlug = new Map(
+const unitBySlug = new Map<string, TypeScriptUnit>(
   typescriptUnits.map((unit) => [unit.slug, unit] as const),
 );
 
@@ -65,7 +65,7 @@ export function typeScriptModuleProgress(
 }
 
 export function nextTypeScriptUnit(unit: Pick<TypeScriptUnit, "order">) {
-  return typescriptUnits[unit.order];
+  return (typescriptUnits as readonly TypeScriptUnit[])[unit.order];
 }
 
 export { typescriptModules, typescriptUnits };
