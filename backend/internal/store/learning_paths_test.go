@@ -43,6 +43,23 @@ func TestLearningPathSelectionAndProfile(t *testing.T) {
 	if err != nil || state.ActivePath != "full-stack" || len(state.EnrolledPaths) != 2 {
 		t.Fatalf("returned path: %+v, %v", state, err)
 	}
+	if err = st.SelectLearningPath(ctx, userID, "typescript", "", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	progress, err := st.CourseProgressForUser(ctx, userID, "typescript")
+	if err != nil || progress.Total != 427 || progress.Current != "typescript-b1-1" {
+		t.Fatalf("initial TypeScript progress: %+v, %v", progress, err)
+	}
+	if err = st.CompleteCourseUnit(ctx, userID, "typescript", "typescript-b1-1"); err != nil {
+		t.Fatal(err)
+	}
+	if err = st.CompleteCourseUnit(ctx, userID, "typescript", "typescript-b1-1"); err != nil {
+		t.Fatalf("completion must be idempotent: %v", err)
+	}
+	progress, err = st.CourseProgressForUser(ctx, userID, "typescript")
+	if err != nil || len(progress.Completed) != 1 || progress.Current != "typescript-b1-2" || progress.XP != 25 {
+		t.Fatalf("completed TypeScript unit: %+v, %v", progress, err)
+	}
 	profile, err := st.Profile(ctx, userID)
 	if err != nil || profile.Username != "ada_learning" || profile.DisplayName != "Ada Lovelace" {
 		t.Fatalf("profile: %+v, %v", profile, err)
