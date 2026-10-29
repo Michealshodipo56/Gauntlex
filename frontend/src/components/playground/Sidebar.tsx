@@ -16,6 +16,8 @@ import { useAuthActions, useUser } from "../../lib/auth";
 import { motion } from "framer-motion";
 import { useId } from "react";
 import { getProfileImage } from "../../lib/userProfile";
+import { findLearningPath } from "../../lib/learningPaths";
+import { useLearningPaths } from "../../lib/useLearningPaths";
 
 interface SidebarProps {
   onSignOut?: () => void;
@@ -28,6 +30,8 @@ export function Sidebar({ className = "", onNavigate }: SidebarProps) {
   const { user } = useUser();
   const { signOut } = useAuthActions();
   const navigationId = useId();
+  const learning = useLearningPaths();
+  const activeCourse = findLearningPath(learning.activePath);
 
   const NAV_ITEMS = [
     { name: "Home", path: "/dashboard", icon: Home },
@@ -86,6 +90,20 @@ export function Sidebar({ className = "", onNavigate }: SidebarProps) {
             );
           })}
         </nav>
+        {activeCourse && (
+          <Link
+            to="/learn"
+            onClick={onNavigate}
+            className="block rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5"
+          >
+            <span className="text-[9px] font-black uppercase tracking-wider text-slate-400">
+              Active course
+            </span>
+            <span className="mt-0.5 block truncate text-xs font-bold text-slate-800">
+              {activeCourse.name}
+            </span>
+          </Link>
+        )}
       </div>
 
       {/* Bottom Section */}
