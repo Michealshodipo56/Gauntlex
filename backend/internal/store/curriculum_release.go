@@ -33,12 +33,26 @@ func (s *Store) SyncFormalTestAvailability(ctx context.Context, supports func(Su
 	}
 	defer tx.Rollback(ctx)
 	released := 0
+	subjectIDs := make([]string, 0, len(subjects))
+	testAvailability := make([]bool, 0, len(subjects))
 	for _, subject := range subjects {
 		available := supports(subject)
 		if available && !subject.Optional {
 			released++
 		}
-		if _, err = tx.Exec(ctx, `UPDATE subjects SET has_automated_tests=$2 WHERE id=$1`, subject.ID, available); err != nil {
+		subjectIDs = append(subjectIDs, subject.ID)
+		testAvailability = append(testAvailability, available)
+	}
+	// Keep startup bounded when the database is remote. Updating every subject
+	// individually adds one network round trip per curriculum item and made the
+	// API unavailable for minutes as the catalog grew.
+	if len(subjectIDs) > 0 {
+		if _, err = tx.Exec(ctx, `
+			UPDATE subjects AS subject
+			SET has_automated_tests=availability.available
+			FROM unnest($1::uuid[],$2::boolean[]) AS availability(id,available)
+			WHERE subject.id=availability.id
+		`, subjectIDs, testAvailability); err != nil {
 			return 0, err
 		}
 	}
