@@ -9,19 +9,31 @@ import (
 )
 
 type LearningPaths struct {
-	ActivePath string `json:"activePath"`
+	ActivePath    string   `json:"activePath"`
+	EnrolledPaths []string `json:"enrolledPaths"`
 }
 
-// Only Full Stack is released. Future curricula must be enabled explicitly.
-func ValidLearningPath(id string) bool { return id == "full-stack" }
+func ValidLearningPath(id string) bool { return id == "full-stack" || id == "typescript" }
 
 func (s *Store) LearningPaths(ctx context.Context, userID string) (*LearningPaths, error) {
-	state := &LearningPaths{}
+	state := &LearningPaths{EnrolledPaths: []string{}}
 	err := s.pool.QueryRow(ctx, `SELECT active_path FROM user_learning_paths WHERE user_id=$1`, userID).Scan(&state.ActivePath)
-	if err == pgx.ErrNoRows {
-		return state, nil
+	if err != nil && err != pgx.ErrNoRows {
+		return nil, err
 	}
+	rows, err := s.pool.Query(ctx, `SELECT path_id FROM user_enrolled_paths WHERE user_id=$1 ORDER BY enrolled_at,path_id`, userID)
 	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var path string
+		if err := rows.Scan(&path); err != nil {
+			return nil, err
+		}
+		state.EnrolledPaths = append(state.EnrolledPaths, path)
+	}
+	if err := rows.Err(); err != nil {
 		return nil, err
 	}
 	return state, nil
@@ -49,6 +61,14 @@ func (s *Store) SelectLearningPath(ctx context.Context, userID, path, firstName,
 	_, err = tx.Exec(ctx, `INSERT INTO user_learning_paths(user_id,active_path) VALUES($1,$2) ON CONFLICT(user_id) DO UPDATE SET active_path=EXCLUDED.active_path,updated_at=now()`, userID, path)
 	if err != nil {
 		return err
+	}
+	if _, err = tx.Exec(ctx, `INSERT INTO user_enrolled_paths(user_id,path_id) VALUES($1,$2) ON CONFLICT(user_id,path_id) DO UPDATE SET last_opened_at=now()`, userID, path); err != nil {
+		return err
+	}
+	if path == "typescript" {
+		if _, err = tx.Exec(ctx, `INSERT INTO user_course_progress(user_id,course_id,unit_slug,status,unlocked_at) SELECT $1,'typescript',slug,'current',now() FROM course_units WHERE course_id='typescript' ORDER BY order_index LIMIT 1 ON CONFLICT(user_id,course_id,unit_slug) DO NOTHING`, userID); err != nil {
+			return err
+		}
 	}
 	return tx.Commit(ctx)
 }
