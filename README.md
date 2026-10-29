@@ -83,11 +83,12 @@ the backend's `/api/me/current-subject` (Neon JWT verified server-side).
 
 - Frontend → Vercel, config in `frontend/vercel.json`, target
   `gauntlex.vercel.app` per `Gauntlex.md`.
-- Backend → Render, config in `render.yaml` (Docker runtime, builds the root
-  `Dockerfile`). In the service settings, Dockerfile Path should be `./Dockerfile`
-  and Docker Context `.`. Set the same env vars from `backend/.env.example` in
-  Render's dashboard — `sync: false` vars in `render.yaml` are secrets not
-  committed anywhere.
+- Backend → Oracle Cloud is the primary production host. Build the root
+  `Dockerfile`, expose the API through HTTPS, and configure the variables from
+  `backend/.env.example` on the Oracle service. The application runs migrations,
+  including focused-course progress, when the backend starts.
+- Render → fallback deployment only. `render.yaml` remains available for a
+  temporary recovery deployment using the same image and environment contract.
 
 Enable Auth on the same Neon production branch used by `DATABASE_URL`, then:
 
@@ -95,8 +96,9 @@ Enable Auth on the same Neon production branch used by `DATABASE_URL`, then:
    origins in Neon Auth. A custom domain is not required.
 2. Enable email/password plus the Google and GitHub providers you want to use.
 3. Copy that branch's Auth URL into Vercel as `VITE_NEON_AUTH_URL` and into
-   Render as `NEON_AUTH_URL`. Set `VITE_API_BASE_URL` to the backend origin
-   including `https://`, then redeploy both services.
+   Oracle Cloud as `NEON_AUTH_URL`. Set Vercel's `VITE_API_BASE_URL` to the
+   Oracle backend origin including `https://`, then redeploy both services.
+   Configure the same values on Render only when activating the fallback.
 
 OAuth users keep their provider avatar through Neon Auth. Neon creates new
 user IDs, so existing Clerk-owned progress is not automatically reassigned;
@@ -139,14 +141,18 @@ not accidentally create tasks that can be completed by merely compiling.
 
 CI runs Go build/vet/tests against PostgreSQL, builds the production backend
 and execution images, runs the E2B worker tests, and builds/lints the frontend.
-After deployment verify both dependency-aware endpoints:
+After deployment verify both dependency-aware endpoints using the Oracle Cloud
+origins configured for the worker and API:
 
 ```bash
-curl --fail https://gauntlex-e2b-worker.onrender.com/ready
-curl --fail https://gauntlex-np5w.onrender.com/ready
+curl --fail https://<oracle-execution-worker-origin>/ready
+curl --fail https://<oracle-api-origin>/ready
 ```
 
 The first endpoint proves that the worker can create and execute a disposable
 E2B sandbox. The second proves that the API can reach both Postgres and that
 worker. Keep `/health` for liveness monitors and use `/ready` for deployment
 health checks.
+
+The equivalent Render endpoints are fallback checks and must not be used as the
+frontend's primary API origin while Oracle Cloud is healthy.
