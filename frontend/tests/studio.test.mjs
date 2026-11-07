@@ -19,7 +19,8 @@ const { markdownToHtml } = await load("../src/lib/markdown.ts");
 const { learningPaths, findLearningPath, learningPathDestination, authDestination, readSignupDraft, SIGNUP_DRAFT_KEY } = await load("../src/lib/learningPaths.ts");
 const { loadLearningSelection, saveLearningSelection } = await load("../src/lib/learningPathsApi.ts");
 const typeScriptSequence = JSON.parse(await readFile(new URL("../../typescript-curriculum/curriculum/sequence.json", import.meta.url), "utf8"));
-const pythonOrder = await readFile(new URL("../../python-curriculum/CURRICULUM_ORDER.md", import.meta.url), "utf8");
+const { pythonModules, pythonUnits } = await load("../src/generated/pythonCurriculum.ts");
+const { challengeBriefSections, parsePythonCommand } = await load("../src/lib/challengeBrief.ts");
 
 test("TypeScript curriculum preserves its authored sequence", () => {
   assert.equal(typeScriptSequence.modules.length, 22);
@@ -48,15 +49,45 @@ test("TypeScript units resolve to local content or pinned external sources", asy
   }
 });
 
-test("Python curriculum preserves its reviewed easiest-to-hardest arrangement", () => {
-  const phases = [...pythonOrder.matchAll(/^## (\d+) · (.+)$/gm)];
-  const units = [...pythonOrder.matchAll(/^\d+\. \*\*(.+?)\*\* · .+? — \[.+?\]\(.+?\)$/gm)];
-  assert.equal(phases.length, 18);
-  assert.equal(units.length, 693);
-  assert.equal(phases[0][2], "Start here: terminal, REPL and first programs");
-  assert.equal(phases.at(-1)[2], "Capstones");
-  assert.equal(units[0][1], "Hello World");
-  assert.equal(units.at(-1)[1], "Capstone 03 — Task Automation System");
+test("Python uses all 409 authored challenges in numeric prerequisite order", async () => {
+  assert.equal(pythonModules.length, 23);
+  assert.equal(pythonUnits.length, 409);
+  assert.equal(new Set(pythonUnits.map(unit => unit.slug)).size, 409);
+  assert.deepEqual(pythonUnits.map(unit => unit.order), Array.from({ length: 409 }, (_, i) => i + 1));
+  assert.equal(pythonUnits[0].title, "First Signal");
+  assert.equal(pythonUnits.at(-1).title, "Local Link Inspector");
+  const positions = new Map(pythonUnits.map(unit => [unit.slug, unit.order]));
+  for (const unit of pythonUnits) {
+    assert.match(unit.instructionPath, /^gauntlex\/\d{2}-.+\/\d{3}-.+\/README\.md$/);
+    assert.match(unit.instructionUrl, /\/blob\/[a-f0-9]{40}\/gauntlex\//);
+    assert.equal(unit.external, false);
+    for (const prerequisite of unit.prerequisites) assert.ok(positions.get(prerequisite) < unit.order);
+    const brief = await readFile(new URL(`../../python-curriculum/${unit.instructionPath}`, import.meta.url), "utf8");
+    assert.equal(brief.split(/\r?\n/)[0], `# ${unit.title}`);
+    await access(new URL(`../../python-curriculum/${unit.editablePath}`, import.meta.url));
+    const sections = challengeBriefSections(brief);
+    for (const tab of ["Description", "Examples", "Requirements", "Tips"]) assert.ok(sections[tab], `${unit.slug}: empty ${tab}`);
+  }
+  assert.equal(pythonUnits[314].slug, "python-315-safe-relative-path");
+  assert.equal(pythonUnits[314].prerequisites[0], "python-314-http-api-server");
+  assert.equal(pythonUnits.filter(unit => unit.module === 18).length, 9);
+});
+
+test("challenge tabs retain input/output examples, constraints and deliverables", () => {
+  const sections = challengeBriefSections("# Demo\n\n## Description\nBuild something.\n## Requirements\nReturn a value.\n## Constraints\nNo network.\n## Deliverables\nA script.\n## Tips\nThink first.\n## Example Input\n```text\n## this is input\n```\n## Example Output\nready\n");
+  assert.match(sections.Examples, /## this is input/);
+  assert.match(sections.Examples, /Example Output/);
+  assert.match(sections.Requirements, /No network/);
+  assert.match(sections.Requirements, /A script/);
+  assert.equal(sections.Description, "Build something.");
+});
+
+test("Python terminal preserves quoted arguments and selects checks explicitly", () => {
+  assert.deepEqual(parsePythonCommand('python main.py add "Write tests"', "main.py"), { check: false, args: ["add", "Write tests"] });
+  assert.deepEqual(parsePythonCommand("python solution.py", "solution.py"), { check: false, args: [] });
+  assert.deepEqual(parsePythonCommand("python -m pytest tests -q", "solution.py"), { check: true, args: [] });
+  assert.throws(() => parsePythonCommand("python main.py", "solution.py"), /Use python solution.py/);
+  assert.throws(() => parsePythonCommand("python main.py 'unfinished", "main.py"), /quoted/);
 });
 
 test("a missing learning-path endpoint does not block existing Full Stack learners", async () => {

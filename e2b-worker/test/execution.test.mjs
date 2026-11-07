@@ -2,6 +2,29 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createExecutor, validateSubmission } from "../src/execution.mjs";
 
+test("Python checks use pytest and preserve the authored directory layout", () => {
+  const checked = validateSubmission({ language: "python", mode: "test", files: { "starter/solution.py": "# learner", "tests/test_solution.py": "# trusted" } });
+  assert.match(checked.command, /python3 -m pytest tests -q --tb=no/);
+  assert.equal(checked.entries.length, 2);
+});
+
+test("Python file execution safely quotes arguments and supplies stdin", async () => {
+  const writes = [];
+  let command;
+  const execute = createExecutor({ apiKey: "test-key", sandboxFactory: async () => ({
+    files: { write: async value => writes.push(...value) },
+    commands: { run: async value => { command = value; return { exitCode: 0, stdout: "ok", stderr: "" }; } },
+    kill: async () => {},
+  }) });
+  await execute({ language: "python", mode: "run", runFile: "solution.py", args: ["a'b", "$(touch nope)"], stdin: "7\n5\n", files: { "solution.py": "# learner" } });
+  assert.match(command, /^'python3' 'solution.py'/);
+  assert.ok(command.includes("'a'\\''b'"));
+  assert.ok(command.includes("'$(touch nope)'"));
+  assert.match(command, /< \/tmp\/gauntlex-stdin.data$/);
+  assert.ok(writes.some(file => file.path === "/tmp/gauntlex-stdin.data" && file.data === "7\n5\n"));
+  assert.throws(() => validateSubmission({ language: "python", mode: "run", runFile: "../secret.py", files: { "main.py": "# learner" } }), /run file/);
+});
+
 test("rejects traversal and unsupported languages", () => {
   assert.throws(() => validateSubmission({ language: "go", mode: "run", files: { "../main.go": "package main" } }), /invalid source file path/);
   assert.throws(() => validateSubmission({ language: "brainfuck", mode: "run", files: { "main.bf": "+" } }), /unsupported language/);

@@ -10,8 +10,9 @@ import (
 )
 
 var (
-	ErrCourseNotEnrolled = errors.New("course is not enrolled")
-	ErrCourseUnitLocked  = errors.New("course unit is locked")
+	ErrCourseNotEnrolled   = errors.New("course is not enrolled")
+	ErrCourseUnitLocked    = errors.New("course unit is locked")
+	ErrCourseUnitUnchecked = errors.New("pass the challenge checks before completing it")
 )
 
 func (s *Store) ActiveLearningPath(ctx context.Context, userID string) (string, error) {
@@ -83,7 +84,7 @@ func (s *Store) CourseProgressForUser(ctx context.Context, userID, courseID stri
 		snapshot.RecentActivity = snapshot.RecentActivity[:12]
 	}
 	_ = s.pool.QueryRow(ctx, `SELECT COALESCE(sum(duration_ms),0)/1000 FROM execution_runs WHERE user_id=$1 AND language=$2`, userID, courseID).Scan(&snapshot.CodingSeconds)
-	_ = s.pool.QueryRow(ctx, `SELECT COALESCE(sum(amount),0) FROM xp_events WHERE user_id=$1 AND source='course-unit' AND source_id LIKE $2`, userID, courseID+":%").Scan(&snapshot.XP)
+	_ = s.pool.QueryRow(ctx, `SELECT COALESCE(sum(x.amount),0) FROM xp_events x JOIN course_units cu ON x.source_id=cu.course_id||':'||cu.slug WHERE x.user_id=$1 AND x.source='course-unit' AND cu.course_id=$2`, userID, courseID).Scan(&snapshot.XP)
 	var activeDays []time.Time
 	dayRows, dayErr := s.pool.Query(ctx, `SELECT DISTINCT date_trunc('day',completed_at) FROM user_course_progress WHERE user_id=$1 AND course_id=$2 AND completed_at IS NOT NULL ORDER BY 1 DESC`, userID, courseID)
 	if dayErr == nil {
@@ -116,7 +117,8 @@ func (s *Store) CompleteCourseUnit(ctx context.Context, userID, courseID, slug s
 		return ErrCourseNotEnrolled
 	}
 	var status string
-	if err = tx.QueryRow(ctx, `SELECT status FROM user_course_progress WHERE user_id=$1 AND course_id=$2 AND unit_slug=$3 FOR UPDATE`, userID, courseID, slug).Scan(&status); err != nil {
+	var checksPassed bool
+	if err = tx.QueryRow(ctx, `SELECT status,checks_passed FROM user_course_progress WHERE user_id=$1 AND course_id=$2 AND unit_slug=$3 FOR UPDATE`, userID, courseID, slug).Scan(&status, &checksPassed); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrCourseUnitLocked
 		}
@@ -128,7 +130,10 @@ func (s *Store) CompleteCourseUnit(ctx context.Context, userID, courseID, slug s
 	if status != "current" {
 		return ErrCourseUnitLocked
 	}
-	if _, err = tx.Exec(ctx, `UPDATE user_course_progress SET status='completed',attempts=attempts+1,completed_at=COALESCE(completed_at,now()),updated_at=now() WHERE user_id=$1 AND course_id=$2 AND unit_slug=$3`, userID, courseID, slug); err != nil {
+	if courseID == "python" && !checksPassed {
+		return ErrCourseUnitUnchecked
+	}
+	if _, err = tx.Exec(ctx, `UPDATE user_course_progress SET status='completed',attempts=attempts+CASE WHEN course_id='python' THEN 0 ELSE 1 END,completed_at=COALESCE(completed_at,now()),updated_at=now() WHERE user_id=$1 AND course_id=$2 AND unit_slug=$3`, userID, courseID, slug); err != nil {
 		return err
 	}
 	if _, err = tx.Exec(ctx, `INSERT INTO xp_events(user_id,source,source_id,amount) VALUES($1,'course-unit',$2,25) ON CONFLICT(user_id,source,source_id) DO NOTHING`, userID, courseID+":"+slug); err != nil {
@@ -159,6 +164,17 @@ func (s *Store) CompleteCourseUnit(ctx context.Context, userID, courseID, slug s
 		return err
 	}
 	return tx.Commit(ctx)
+}
+
+func (s *Store) RecordCourseUnitCheck(ctx context.Context, userID, courseID, slug string, passed bool) error {
+	result, err := s.pool.Exec(ctx, `UPDATE user_course_progress SET checks_passed=$4,attempts=attempts+1,updated_at=now() WHERE user_id=$1 AND course_id=$2 AND unit_slug=$3 AND status IN ('current','completed') AND EXISTS(SELECT 1 FROM user_learning_paths WHERE user_id=$1 AND active_path=$2)`, userID, courseID, slug, passed)
+	if err != nil {
+		return err
+	}
+	if result.RowsAffected() == 0 {
+		return ErrCourseUnitLocked
+	}
+	return nil
 }
 
 func (s *Store) EnsureActiveCourse(ctx context.Context, userID, courseID string) error {

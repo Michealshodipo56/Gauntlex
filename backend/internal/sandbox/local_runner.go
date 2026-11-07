@@ -80,7 +80,7 @@ func localCommand(req SubmitRequest) (string, []string, error) {
 		case LanguageJavaScript:
 			return "node", []string{"--test"}, nil
 		case LanguagePython:
-			return pythonBin(), []string{"-m", "unittest", "discover", "-s", ".", "-p", "*_test.py"}, nil
+			return pythonBin(), []string{"-m", "pytest", "tests", "-q", "--tb=no", "-p", "no:cacheprovider"}, nil
 		}
 	}
 

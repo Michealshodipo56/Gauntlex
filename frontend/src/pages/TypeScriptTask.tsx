@@ -17,6 +17,8 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Logo } from "../components/landing/Logo";
 import { AccountMenu } from "../components/platform/AccountMenu";
+import { renderSafeMarkdown } from "../components/platform/NoteEditor";
+import { challengeBriefSections } from "../lib/challengeBrief";
 import { FocusedCodeWorkspace } from "../components/typescript-course/TypeScriptCodeWorkspace";
 import { type TypeScriptUnit, typescriptUnits } from "../lib/typescriptCourse";
 import { loadTypeScriptUnitContent } from "../lib/typescriptCourseContent";
@@ -54,8 +56,9 @@ export function TypeScriptTask() {
   const isPython = courseId === "python";
   const courseName = isPython ? "Python" : "TypeScript";
   const language = isPython ? "python" : "typescript";
-  const filename = isPython ? "main.py" : "main.ts";
-  const commandHint = isPython ? "python main.py" : "npx tsx main.ts";
+  const pythonUnit = isPython ? pythonUnits.find((item) => item.slug === unitSlug) : undefined;
+  const filename = isPython ? (pythonUnit?.filename || "main.py") : "main.ts";
+  const commandHint = isPython ? `python ${filename}` : "npx tsx main.ts";
   const courseUnits: readonly FocusedUnit[] = (isPython
     ? pythonUnits
     : typescriptUnits) as unknown as readonly FocusedUnit[];
@@ -87,6 +90,8 @@ export function TypeScriptTask() {
     setContentError("");
     setSuccessfulRun(false);
     setSourceOpened(false);
+    setLatestOutput("");
+    setCompletionError("");
     setActiveInfo("Description");
     setGuideMessages([]);
     if (!unit) return;
@@ -140,16 +145,18 @@ export function TypeScriptTask() {
       <div className="grid min-h-screen place-items-center bg-[#080a12] px-5 text-center text-white">
         <div className="max-w-lg">
           <h1 className="text-2xl font-black">
-            {courseName} course not active
+            {learning.activePath === courseId ? "Challenge unavailable" : `${courseName} course not active`}
           </h1>
           <p className="mt-3 text-sm text-slate-400">
-            Select {courseName} from Explore courses before opening this unit.
+            {learning.activePath === courseId
+              ? "This challenge is no longer in the current curriculum. Open the updated curriculum to continue."
+              : `Select ${courseName} from Explore courses before opening this unit.`}
           </p>
           <Link
-            to="/learn"
+            to={learning.activePath === courseId ? "/curriculum" : "/learn"}
             className="mt-6 inline-flex rounded-xl bg-violet-bright px-5 py-3 text-sm font-bold"
           >
-            Explore courses
+            {learning.activePath === courseId ? "Open curriculum" : "Explore courses"}
           </Link>
         </div>
       </div>
@@ -229,6 +236,7 @@ export function TypeScriptTask() {
       const message = [
         `I am working on the ${courseName} exercise "${unit.title}".`,
         `Objective: ${unit.objective}`,
+        isPython && content ? `Challenge requirements:\n${content.instructions.slice(0, 14000)}` : "",
         question,
         `Current ${filename}:\n${code.slice(-16000)}`,
         latestOutput
@@ -448,7 +456,10 @@ export function TypeScriptTask() {
               </div>
 
               <section className="min-h-44 px-1 py-5 text-sm leading-6 text-slate-300">
-                {activeInfo === "Description" && (
+                {isPython ? (
+                  <div className="space-y-3 [&_code]:rounded [&_code]:bg-white/5 [&_code]:px-1 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-black/30 [&_pre]:p-4 [&_ul]:list-disc [&_ul]:pl-5"
+                    dangerouslySetInnerHTML={{ __html: renderSafeMarkdown(challengeBriefSections(content.instructions)[activeInfo]) }} />
+                ) : activeInfo === "Description" && (
                   <>
                     <h2 className="text-base font-bold text-white">
                       {unit.title}
@@ -466,7 +477,7 @@ export function TypeScriptTask() {
                     )}
                   </>
                 )}
-                {activeInfo === "Examples" && (
+                {!isPython && activeInfo === "Examples" && (
                   <>
                     <h2 className="font-bold text-white">
                       Exercise information
@@ -476,14 +487,14 @@ export function TypeScriptTask() {
                     <p>Exercise ID: {unit.id}</p>
                   </>
                 )}
-                {activeInfo === "Requirements" && (
+                {!isPython && activeInfo === "Requirements" && (
                   <p>
                     Complete the authored exercise in <code>{filename}</code>,
                     then run it successfully from the terminal before completing
                     the unit.
                   </p>
                 )}
-                {activeInfo === "Tips" && (
+                {!isPython && activeInfo === "Tips" && (
                   <p>
                     <Lightbulb className="mr-2 inline text-yellow" size={17} />
                     Read compiler errors from top to bottom. Fix the first
@@ -513,6 +524,8 @@ export function TypeScriptTask() {
                 unitSlug={unit.slug}
                 starterCode={content.starterCode}
                 onSuccessfulRun={() => setSuccessfulRun(true)}
+                onCheckResult={isPython ? setSuccessfulRun : undefined}
+                onSourceChange={isPython ? () => setSuccessfulRun(false) : undefined}
                 onCodeChange={setCode}
                 onOutputChange={setLatestOutput}
               />
@@ -636,7 +649,7 @@ export function TypeScriptTask() {
                 ? "Your progress is saved. Continue whenever you are ready."
                 : unit.external
                   ? "Open the authored exercise before continuing."
-                  : "Run your solution successfully from the terminal before continuing."}
+                  : isPython ? "Pass the challenge checks before continuing." : "Run your solution successfully from the terminal before continuing."}
             </p>
             <button
               type="button"

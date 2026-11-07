@@ -22,7 +22,7 @@ var languageImages = map[Language]imageConfig{
 	LanguageGo:         {image: "gauntlex-sandbox-go:latest", runCmd: []string{"sh", "-lc", "go run *.go"}, testCmd: []string{"go", "test", "./..."}},
 	LanguageJavaScript: {image: "gauntlex-sandbox-javascript:latest", runCmd: []string{"node", "main.js"}, testCmd: []string{"npm", "test", "--silent"}},
 	LanguageTypeScript: {image: "gauntlex-sandbox-typescript:latest", runCmd: []string{"tsx", "main.ts"}},
-	LanguagePython:     {image: "gauntlex-sandbox-python:latest", runCmd: []string{"python3", "main.py"}},
+	LanguagePython:     {image: "gauntlex-sandbox-python:latest", runCmd: []string{"python3", "main.py"}, testCmd: []string{"python3", "-m", "pytest", "tests", "-q", "--tb=no", "-p", "no:cacheprovider"}},
 	LanguageRust:       {image: "gauntlex-sandbox-rust:latest", runCmd: []string{"sh", "-lc", "rustc main.rs -o /tmp/gauntlex-app && /tmp/gauntlex-app"}, testCmd: []string{"cargo", "test"}},
 	LanguageShell:      {image: "gauntlex-sandbox-shell:latest", runCmd: []string{"sh", "main.sh"}, testCmd: []string{"./run_tests.sh"}},
 	LanguageC:          {image: "gauntlex-sandbox-c:latest", runCmd: []string{"sh", "-lc", "gcc -Wall -Wextra -Werror *.c -o /tmp/gauntlex-app && /tmp/gauntlex-app"}, testCmd: []string{"sh", "run_tests.sh"}},

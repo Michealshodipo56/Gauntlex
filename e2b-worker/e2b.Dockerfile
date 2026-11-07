@@ -15,10 +15,13 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
     perl \
     php-cli \
     python3 \
+    python3-venv \
     ruby-full \
     rustc \
     sqlite3 \
     unzip \
+  && /usr/bin/python3 -m venv /opt/gauntlex-python \
+  && /opt/gauntlex-python/bin/pip install --no-cache-dir pytest==8.4.2 \
   && npm install --global html-validate postcss postcss-cli solc tsx typescript \
   && DART_VERSION="$(curl -fsSL https://storage.googleapis.com/dart-archive/channels/stable/release/latest/VERSION | python3 -c "import json,sys; print(json.load(sys.stdin)['version'])")" \
   && curl -fsSL "https://storage.googleapis.com/dart-archive/channels/stable/release/${DART_VERSION}/sdk/dartsdk-linux-x64-release.zip" -o /tmp/dart.zip \
@@ -30,4 +33,5 @@ RUN mkdir -p /home/user/submission /tmp/go-cache /tmp/cargo-target \
   && chown -R user:user /home/user/submission /tmp/go-cache /tmp/cargo-target
 
 USER user
+ENV PATH="/opt/gauntlex-python/bin:${PATH}"
 WORKDIR /home/user/submission

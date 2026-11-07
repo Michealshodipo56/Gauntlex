@@ -94,6 +94,7 @@ func (s *Server) routes() {
 		r.Get("/me/current-subject", s.handleCurrentSubject)
 		r.Get("/me/progress", s.handleProgress)
 		r.Post("/courses/{courseID}/units/{unitSlug}/complete", s.handleCompleteCourseUnit)
+		r.With(s.limitExpensive(8)).Post("/courses/python/units/{unitSlug}/check", s.handleCheckPythonUnit)
 		r.Post("/me/progress/reset", s.handleResetProgress)
 		r.With(s.limitExpensive(20)).Post("/guide", s.handleGuide)
 		r.Get("/subjects/{subjectSlug}/access", s.handleSubjectAccess)

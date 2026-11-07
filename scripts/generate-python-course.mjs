@@ -1,189 +1,94 @@
-import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const courseRoot = path.join(root, "python-curriculum");
-const orderPath = path.join(courseRoot, "CURRICULUM_ORDER.md");
-const order = fs.readFileSync(orderPath, "utf8");
-
-const sourcePattern = /^\d+\. \*\*(.+?)\*\* · (.+?) · (.+?) — \[(.+?)\]\((.+?)\)$/;
-const modulePattern = /^## (\d+) · (.+)$/;
+const authoredRoot = path.join(courseRoot, "gauntlex");
+const revision = execFileSync("git", ["-c", `safe.directory=${courseRoot.replaceAll("\\", "/")}`, "-C", courseRoot, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
 const modules = [];
 const units = [];
-let currentModule = null;
-let currentSource = "";
+const challenges = {};
+const cleanText = value => value.replace(/[`*_]/g, "").replace(/\s+/g, " ").trim();
 
-const cleanText = (value) =>
-  value
-    .replace(/<[^>]+>/g, " ")
-    .replace(/[`*_#>|[\]]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-
-function firstDescription(sourcePath, title) {
-  const absolute = path.join(courseRoot, sourcePath);
-  if (!fs.existsSync(absolute)) return `${title}.`;
-  const content = fs.readFileSync(absolute, "utf8").replace(/^---[\s\S]*?---\s*/, "");
-  if (sourcePath.endsWith(".py")) {
-    const docstring = content.match(/^\s*(?:[rubf]*)(["']{3})([\s\S]*?)\1/i)?.[2];
-    if (docstring) return cleanText(docstring).slice(0, 240);
-    const comments = content.match(/^(?:\s*#.*\n?)+/)?.[0];
-    if (comments) return cleanText(comments).slice(0, 240);
-  }
-  const paragraphs = content.split(/\n\s*\n/);
-  for (const paragraph of paragraphs) {
-    const value = cleanText(paragraph);
-    if (
-      value &&
-      !/^https?:/i.test(value) &&
-      !/^table of contents/i.test(value) &&
-      !/^\[?source\]?$/i.test(value) &&
-      value.toLowerCase() !== title.toLowerCase()
-    ) {
-      return value.slice(0, 240);
+for (const section of fs.readdirSync(authoredRoot).sort()) {
+  if (!/^\d{2}-/.test(section)) continue;
+  const sectionRoot = path.join(authoredRoot, section);
+  const number = Number(section.slice(0, 2));
+  const title = section.slice(3).split("-").map(word => word[0].toUpperCase() + word.slice(1)).join(" ");
+  const concepts = new Set();
+  for (const task of fs.readdirSync(sectionRoot).sort()) {
+    if (!/^\d{3}-/.test(task)) continue;
+    const taskRoot = path.join(sectionRoot, task);
+    const meta = JSON.parse(fs.readFileSync(path.join(taskRoot, "metadata.json"), "utf8"));
+    const instructions = fs.readFileSync(path.join(taskRoot, "README.md"), "utf8");
+    if (meta.id !== task || meta.module !== section) throw new Error(`Invalid metadata for ${task}`);
+    const taskTitle = instructions.match(/^# (.+)$/m)?.[1];
+    const description = instructions.match(/^## Description\s*\n([\s\S]*?)(?=^## )/m)?.[1];
+    if (!taskTitle || !description) throw new Error(`Missing authored brief for ${task}`);
+    const prefix = `gauntlex/${section}/${task}`;
+    const slug = `python-${task}`;
+    const tests = {};
+    for (const name of fs.readdirSync(path.join(taskRoot, "tests")).sort()) {
+      if (name.endsWith(".py")) tests[`tests/${name}`] = fs.readFileSync(path.join(taskRoot, "tests", name), "utf8").replaceAll("\r\n", "\n");
     }
+    if (!Object.keys(tests).length || !fs.existsSync(path.join(taskRoot, meta.entrypoint))) throw new Error(`Missing starter or checks for ${task}`);
+    for (const concept of meta.concepts || []) concepts.add(concept);
+    units.push({
+      id: task.slice(0, 3), slug, title: taskTitle,
+      objective: cleanText(description), module: number, moduleTitle: title,
+      order: Number(task.slice(0, 3)), source: "Gauntlex", sourceDifficulty: meta.difficulty,
+      sourceKind: meta.task_type, taskType: meta.task_type, taskId: task,
+      prerequisites: meta.prerequisites.map(id => `python-${id}`),
+      instructionPath: `${prefix}/README.md`, editablePath: `${prefix}/${meta.entrypoint}`,
+      filename: path.posix.basename(meta.entrypoint), testPath: `${prefix}/${Object.keys(tests)[0]}`,
+      instructionUrl: `https://github.com/Michealshodipo56/python-curriculum/blob/${revision}/${prefix}/README.md`,
+      external: false,
+    });
+    challenges[slug] = { entrypoint: meta.entrypoint, tests };
   }
-  return `${title}.`;
+  modules.push({ number, title, entry_requirements: `Practice ${[...concepts].join(", ")}. Follow each challenge's requirements and examples in numeric order.` });
 }
-
-function sourceUrl(sourcePath) {
-  const [repository, ...rest] = sourcePath.split("/");
-  const relative = rest.join("/");
-  const bases = {
-    "30-Days-Of-Python": "https://github.com/Michealshodipo56/30-Days-Of-Python/blob/master",
-    "C1-Code-Crunch-Convos": "https://github.com/Michealshodipo56/C1-Code-Crunch-Convos/blob/main",
-    "learn.python": "https://github.com/Michealshodipo56/learn.python/blob/main",
-    "python-curriculum": "https://github.com/exercism/python/blob/main",
-  };
-  return `${bases[repository] || "https://github.com/Michealshodipo56/python-curriculum/blob/main"}/${relative}`;
+units.sort((a, b) => a.order - b.order);
+if (modules.length !== 23 || units.length !== 409 || units.some((unit, i) => unit.order !== i + 1)) throw new Error("Expected all 409 authored challenges in 23 sections, numbered 001–409.");
+const bySlug = new Map(units.map(unit => [unit.slug, unit]));
+for (const unit of units) {
+  if (unit.prerequisites.some(slug => !bySlug.has(slug) || bySlug.get(slug).order >= unit.order)) throw new Error(`Invalid prerequisite for ${unit.slug}`);
 }
-
-function nearbyPythonFile(sourcePath) {
-  if (sourcePath.endsWith(".py") && !sourcePath.endsWith("_test.py")) return sourcePath;
-  const absolute = path.join(courseRoot, sourcePath);
-  let directory = path.dirname(absolute);
-  if (sourcePath.includes("/.docs/")) directory = path.dirname(path.dirname(absolute));
-  if (!fs.existsSync(directory)) return null;
-  const preferred = ["exercise.py", "main.py", "app.py"];
-  for (const filename of preferred) {
-    const candidate = path.join(directory, filename);
-    if (fs.existsSync(candidate)) return path.relative(courseRoot, candidate).replaceAll(path.sep, "/");
-  }
-  const candidate = fs
-    .readdirSync(directory, { withFileTypes: true })
-    .filter((entry) => entry.isFile() && entry.name.endsWith(".py") && !entry.name.endsWith("_test.py") && !entry.name.startsWith("test_"))
-    .map((entry) => entry.name)
-    .sort()[0];
-  return candidate
-    ? path.relative(courseRoot, path.join(directory, candidate)).replaceAll(path.sep, "/")
-    : null;
-}
-
-function nearbyTestFile(sourcePath) {
-  const absolute = path.join(courseRoot, sourcePath);
-  let directory = path.dirname(absolute);
-  if (sourcePath.includes("/.docs/")) directory = path.dirname(path.dirname(absolute));
-  if (!fs.existsSync(directory)) return null;
-  const candidate = fs
-    .readdirSync(directory, { withFileTypes: true })
-    .filter((entry) => entry.isFile() && (entry.name.endsWith("_test.py") || entry.name.startsWith("test_")))
-    .map((entry) => entry.name)
-    .sort()[0];
-  return candidate
-    ? path.relative(courseRoot, path.join(directory, candidate)).replaceAll(path.sep, "/")
-    : null;
-}
-
-const lines = order.split(/\r?\n/);
-for (let index = 0; index < lines.length; index += 1) {
-  const line = lines[index];
-  const moduleMatch = line.match(modulePattern);
-  if (moduleMatch) {
-    const description = cleanText(lines[index + 2] || "");
-    currentModule = {
-      number: Number(moduleMatch[1]),
-      title: cleanText(moduleMatch[2]),
-      entry_requirements: description,
-    };
-    modules.push(currentModule);
-    currentSource = "";
-    continue;
-  }
-  if (line.startsWith("### ")) {
-    currentSource = cleanText(line.slice(4));
-    continue;
-  }
-  const sourceMatch = line.match(sourcePattern);
-  if (!sourceMatch || !currentModule) continue;
-  const [, title, kind, difficulty, , sourcePath] = sourceMatch;
-  const orderIndex = units.length + 1;
-  const localIndex = units.filter((unit) => unit.module === currentModule.number).length + 1;
-  const stable = crypto.createHash("sha1").update(sourcePath).digest("hex").slice(0, 9);
-  const titleSlug = cleanText(title)
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 54);
-  units.push({
-    id: `P${currentModule.number}.${localIndex}`,
-    slug: `python-${titleSlug || "unit"}-${stable}`,
-    title: cleanText(title),
-    objective: firstDescription(sourcePath, cleanText(title)),
-    module: currentModule.number,
-    moduleTitle: currentModule.title,
-    entryRequirements: currentModule.entry_requirements,
-    order: orderIndex,
-    source: currentSource,
-    sourceDifficulty: cleanText(difficulty),
-    sourceKind: cleanText(kind),
-    instructionPath: sourcePath,
-    editablePath: nearbyPythonFile(sourcePath),
-    testPath: nearbyTestFile(sourcePath),
-    instructionUrl: sourceUrl(sourcePath),
-    external: false,
-  });
-}
-
-if (modules.length !== 18 || units.length !== 693) {
-  throw new Error(`Expected 18 modules and 693 units, found ${modules.length} modules and ${units.length} units.`);
-}
-
-const frontend =
-  `// Generated by scripts/generate-python-course.mjs from python-curriculum/CURRICULUM_ORDER.md.\n` +
-  `// Do not hand-edit. Update the curriculum submodule and rerun the generator.\n` +
-  `export const pythonModules = ${JSON.stringify(modules, null, 2)} as const;\n` +
-  `export const pythonUnits = ${JSON.stringify(units, null, 2)} as const;\n`;
-
-const backend =
-  `// Code generated by scripts/generate-python-course.mjs; DO NOT EDIT.\n\n` +
-  `package courses\n\n` +
-  `var PythonUnitSlugs = map[string]struct{}{\n${units.map((unit) => `\t${JSON.stringify(unit.slug)}: {},`).join("\n")}\n}\n\n` +
-  `var PythonUnitOrder = []string{\n${units.map((unit) => `\t${JSON.stringify(unit.slug)},`).join("\n")}\n}\n`;
-
-const sql = (value) => `'${String(value ?? "").replaceAll("'", "''")}'`;
-const rows = units
-  .map(
-    (unit) =>
-      `(${sql("python")},${sql(unit.slug)},${sql(unit.id)},${sql(unit.title)},${unit.module},${unit.order},'local',${sql(unit.instructionUrl)})`,
-  )
-  .join(",\n");
-const migration = `-- Python curriculum enrollment and independent progress.\n` +
-  `ALTER TABLE user_learning_paths DROP CONSTRAINT IF EXISTS user_learning_paths_active_path_check;\n` +
-  `ALTER TABLE user_learning_paths ADD CONSTRAINT user_learning_paths_active_path_check CHECK (active_path IN ('', 'full-stack', 'typescript', 'python'));\n\n` +
-  `ALTER TABLE user_enrolled_paths DROP CONSTRAINT IF EXISTS user_enrolled_paths_path_id_check;\n` +
-  `ALTER TABLE user_enrolled_paths ADD CONSTRAINT user_enrolled_paths_path_id_check CHECK (path_id IN ('full-stack','typescript','python'));\n\n` +
-  `INSERT INTO course_units(course_id,slug,source_id,title,module_number,order_index,source_kind,source_url) VALUES\n${rows}\n` +
-  `ON CONFLICT(course_id,slug) DO UPDATE SET source_id=EXCLUDED.source_id,title=EXCLUDED.title,module_number=EXCLUDED.module_number,order_index=EXCLUDED.order_index,source_kind=EXCLUDED.source_kind,source_url=EXCLUDED.source_url;\n`;
-
-const catalogTest = `package courses\n\nimport "testing"\n\nfunc TestPythonCatalog(t *testing.T) {\n\tif len(PythonUnitOrder) != 693 || len(PythonUnitSlugs) != 693 {\n\t\tt.Fatalf("catalog size: order=%d set=%d", len(PythonUnitOrder), len(PythonUnitSlugs))\n\t}\n\tif PythonUnitOrder[0] != ${JSON.stringify(units[0].slug)} || PythonUnitOrder[len(PythonUnitOrder)-1] != ${JSON.stringify(units.at(-1).slug)} {\n\t\tt.Fatalf("unexpected sequence boundaries: %q … %q", PythonUnitOrder[0], PythonUnitOrder[len(PythonUnitOrder)-1])\n\t}\n}\n`;
-
+const frontend = `// Generated by scripts/generate-python-course.mjs from the authored gauntlex challenge packages.\n// Do not hand-edit. Update the curriculum submodule and rerun the generator.\nexport const pythonModules = ${JSON.stringify(modules, null, 2)} as const;\nexport const pythonUnits = ${JSON.stringify(units, null, 2)} as const;\n`;
+const backend = `// Code generated by scripts/generate-python-course.mjs; DO NOT EDIT.\n\npackage courses\n\nvar PythonUnitSlugs = map[string]struct{}{\n${units.map(unit => `\t${JSON.stringify(unit.slug)}: {},`).join("\n")}\n}\n\nvar PythonUnitOrder = []string{\n${units.map(unit => `\t${JSON.stringify(unit.slug)},`).join("\n")}\n}\n`;
+const sql = value => `'${String(value).replaceAll("'", "''")}'`;
+const rows = units.map(unit => `('python',${sql(unit.slug)},${sql(unit.id)},${sql(unit.title)},${unit.module},${unit.order},'local',${sql(unit.instructionUrl)})`).join(",\n");
+// Historical migrations are immutable. Preserve incompatible progress before
+// deleting the old catalog, rather than awarding it to unrelated challenges.
+const migration = `-- Replace the legacy Python source inventory with 409 authored challenges.
+CREATE TABLE IF NOT EXISTS archived_course_progress (
+  user_id text NOT NULL REFERENCES profiles(user_id) ON DELETE CASCADE,
+  course_id text NOT NULL,
+  unit_slug text NOT NULL,
+  curriculum_version text NOT NULL,
+  snapshot jsonb NOT NULL,
+  archived_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY(user_id,course_id,unit_slug,curriculum_version)
+);
+INSERT INTO archived_course_progress(user_id,course_id,unit_slug,curriculum_version,snapshot)
+SELECT user_id,course_id,unit_slug,'python-source-inventory-v1',to_jsonb(p)
+FROM user_course_progress p WHERE course_id='python'
+ON CONFLICT DO NOTHING;
+DELETE FROM course_units WHERE course_id='python';
+ALTER TABLE user_course_progress ADD COLUMN IF NOT EXISTS checks_passed boolean NOT NULL DEFAULT false;
+INSERT INTO course_units(course_id,slug,source_id,title,module_number,order_index,source_kind,source_url) VALUES
+${rows};
+INSERT INTO user_course_progress(user_id,course_id,unit_slug,status,unlocked_at)
+SELECT user_id,'python',${sql(units[0].slug)},'current',now() FROM user_enrolled_paths WHERE path_id='python'
+ON CONFLICT DO NOTHING;
+`;
 const outputs = [
   ["frontend/src/generated/pythonCurriculum.ts", frontend],
   ["backend/internal/courses/python_catalog.go", backend],
-  ["backend/internal/courses/python_catalog_test.go", catalogTest],
-  ["backend/migrations/0009_python_curriculum.sql", migration],
+  ["backend/internal/courses/python_challenges.json", `${JSON.stringify(challenges, null, 2)}\n`],
+  ["backend/migrations/0011_python_authored_curriculum.sql", migration],
 ];
 const checkOnly = process.argv.includes("--check");
 for (const [relative, content] of outputs) {
@@ -193,11 +98,9 @@ for (const [relative, content] of outputs) {
       console.error(`${relative} is out of date. Run npm run python-curriculum:generate.`);
       process.exitCode = 1;
     }
-    continue;
+  } else {
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, content);
   }
-  fs.mkdirSync(path.dirname(target), { recursive: true });
-  fs.writeFileSync(target, content);
 }
-if (!process.exitCode) {
-  console.log(`${checkOnly ? "Verified" : "Generated"} ${units.length} Python units across ${modules.length} modules.`);
-}
+if (!process.exitCode) console.log(`${checkOnly ? "Verified" : "Generated"} ${units.length} Python challenges across ${modules.length} sections.`);

@@ -1,8 +1,9 @@
 import Editor from "@monaco-editor/react";
 import { CheckCircle2, LoaderCircle, Settings, Trash2, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useApi } from "../../lib/useApi";
 import { SelectMenu } from "../platform/SelectMenu";
+import { parsePythonCommand } from "../../lib/challengeBrief";
 
 interface ExecutionResult {
   stdout: string;
@@ -21,6 +22,8 @@ export function FocusedCodeWorkspace({
   unitSlug,
   starterCode,
   onSuccessfulRun,
+  onCheckResult,
+  onSourceChange,
   onCodeChange,
   onOutputChange,
 }: {
@@ -32,6 +35,8 @@ export function FocusedCodeWorkspace({
   unitSlug: string;
   starterCode: string;
   onSuccessfulRun: () => void;
+  onCheckResult?: (passed: boolean) => void;
+  onSourceChange?: () => void;
   onCodeChange?: (code: string) => void;
   onOutputChange?: (output: string) => void;
 }) {
@@ -45,6 +50,7 @@ export function FocusedCodeWorkspace({
     `Type a command below to run your ${languageLabel} file.\nTry: ${commandHint}`,
   );
   const [running, setRunning] = useState(false);
+  const [stdin, setStdin] = useState("");
   const [passed, setPassed] = useState(false);
   const [terminalTab, setTerminalTab] = useState<"terminal" | "output">(
     "terminal",
@@ -52,13 +58,16 @@ export function FocusedCodeWorkspace({
   const [showSettings, setShowSettings] = useState(false);
   const [fontSize, setFontSize] = useState(13);
   const [wordWrap, setWordWrap] = useState(false);
+  const sourceRevision = useRef(0);
 
   useEffect(() => {
+    sourceRevision.current += 1;
     setCode(localStorage.getItem(storageKey) || starterCode);
     setOutput(
       `Type a command below to run your ${languageLabel} file.\nTry: ${commandHint}`,
     );
     setPassed(false);
+    return () => { sourceRevision.current += 1; };
   }, [commandHint, languageLabel, starterCode, storageKey]);
 
   useEffect(() => {
@@ -74,8 +83,8 @@ export function FocusedCodeWorkspace({
     onOutputChange?.(output);
   }, [onOutputChange, output]);
 
-  const execute = async () => {
-    const value = command.trim();
+  const execute = async (check = false) => {
+    const value = check ? "python -m pytest tests -q" : command.trim();
     if (!value || running) return;
     const commandAllowed =
       language === "python"
@@ -92,21 +101,29 @@ export function FocusedCodeWorkspace({
     setRunning(true);
     setTerminalTab("terminal");
     setOutput(`gauntlex@${courseId}$ ${value}\nRunning…`);
+    const checkedRevision = sourceRevision.current;
     try {
-      const result = await api<ExecutionResult>("/api/execute", {
+      const pythonCommand = language === "python" ? parsePythonCommand(value, filename) : undefined;
+      const checking = Boolean(pythonCommand?.check);
+      if (checking) onCheckResult?.(false);
+      const endpoint = checking ? `/api/courses/python/units/${unitSlug}/check` : "/api/execute";
+      const result = await api<ExecutionResult>(endpoint, {
         method: "POST",
         body: JSON.stringify({
           language,
           files: { [filename]: code },
+          ...(language === "python" && !checking ? { runFile: filename, args: pythonCommand?.args, stdin } : {}),
         }),
       });
+      if (checkedRevision !== sourceRevision.current) return;
       const text = [result.stdout, result.stderr].filter(Boolean).join("\n");
       setOutput(
         `gauntlex@${courseId}$ ${value}\n${text || "Process finished without output."}\n\nExit ${result.exitCode} · ${result.durationMS}ms`,
       );
       const successful = result.exitCode === 0 && !result.timedOut;
       setPassed(successful);
-      if (successful) onSuccessfulRun();
+      if (checking) onCheckResult?.(successful);
+      else if (successful && language !== "python") onSuccessfulRun();
     } catch (error) {
       setOutput(
         `gauntlex@${courseId}$ ${value}\n${error instanceof Error ? error.message : "Execution is temporarily unavailable."}`,
@@ -141,7 +158,7 @@ export function FocusedCodeWorkspace({
             language={language}
             theme="vs-dark"
             value={code}
-            onChange={(value) => setCode(value || "")}
+            onChange={(value) => { sourceRevision.current += 1; setCode(value || ""); setPassed(false); onSourceChange?.(); }}
             options={{
               automaticLayout: true,
               fontFamily: "JetBrains Mono, monospace",
@@ -158,6 +175,21 @@ export function FocusedCodeWorkspace({
           />
         </div>
       </section>
+
+      {language === "python" && (
+        <div className="mt-3 flex flex-wrap items-start gap-3">
+          <label className="min-w-0 flex-1 text-xs text-slate-400">
+            Program input (stdin)
+            <textarea aria-label="Program input" value={stdin} onChange={event => setStdin(event.target.value)}
+              className="mt-2 block h-20 w-full rounded-lg border border-white/10 bg-[#0c0f18] p-3 font-mono text-xs text-slate-200"
+              placeholder="Enter the input lines from the example" />
+          </label>
+          <button type="button" disabled={running} onClick={() => void execute(true)}
+            className="mt-6 rounded-lg bg-violet-bright px-4 py-3 text-xs font-bold text-white disabled:opacity-40">
+            {running ? "Checking…" : "Run challenge checks"}
+          </button>
+        </div>
+      )}
 
       <section className="mt-3 overflow-visible rounded-xl border border-white/15 bg-[#050811]">
         <div className="relative flex items-center justify-between border-b border-white/10 px-3">
@@ -258,7 +290,7 @@ export function FocusedCodeWorkspace({
                 }}
                 disabled={running}
                 aria-label="Terminal command"
-                placeholder={running ? "Running…" : "npx tsx main.ts"}
+                placeholder={running ? "Running…" : commandHint}
                 className="min-w-0 flex-1 border-0 bg-transparent text-slate-100 outline-none placeholder:text-slate-700"
               />
             </label>

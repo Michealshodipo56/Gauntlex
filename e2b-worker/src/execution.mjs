@@ -11,7 +11,7 @@ const commands = Object.freeze({
   go: { run: "go run ./*.go", test: "go test ./..." },
   javascript: { run: "node main.js", test: "npm test --silent" },
   typescript: { run: "tsx main.ts" },
-  python: { run: "python3 main.py" },
+  python: { run: "python3 main.py", test: "python3 -m pytest tests -q --tb=no -p no:cacheprovider" },
   rust: { run: "rustc main.rs -o /tmp/gauntlex-app && /tmp/gauntlex-app", test: "cargo test" },
   shell: { run: "sh main.sh", test: "sh ./run_tests.sh" },
   c: { run: "gcc -Wall -Wextra -Werror ./*.c -o /tmp/gauntlex-app && /tmp/gauntlex-app", test: "sh ./run_tests.sh" },
@@ -38,7 +38,7 @@ export function validateSubmission(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("request body must be an object");
   if (!commands[input.language]) throw new Error(`unsupported language ${JSON.stringify(input.language)}`);
   if (input.mode !== "run" && input.mode !== "test") throw new Error("mode must be run or test");
-  const command = commands[input.language][input.mode];
+  let command = commands[input.language][input.mode];
   if (!command) throw new Error(`no ${input.mode} command configured for language ${JSON.stringify(input.language)}`);
   if (!input.files || typeof input.files !== "object" || Array.isArray(input.files)) throw new Error("files must be an object");
   const entries = Object.entries(input.files);
@@ -53,6 +53,16 @@ export function validateSubmission(input) {
     total += bytes;
   }
   if (total > limits.maxRequestBytes) throw new Error("submission is too large");
+  if (input.language === "python" && input.mode === "run") {
+    const file = input.runFile || "main.py";
+    if (!validPath(file) || !file.endsWith(".py") || !Object.hasOwn(input.files, file)) throw new Error("run file must be a submitted Python file");
+    const args = input.args ?? [];
+    if (!Array.isArray(args) || args.length > 32 || args.some(arg => typeof arg !== "string" || arg.length > 4000 || arg.includes("\0"))) throw new Error("invalid program arguments");
+    if (input.stdin !== undefined && (typeof input.stdin !== "string" || Buffer.byteLength(input.stdin) > 100_000)) throw new Error("invalid program input");
+    const quote = value => `'${value.replaceAll("'", "'\\''")}'`;
+    command = ["python3", file, ...args].map(quote).join(" ");
+    if (input.stdin) command += " < /tmp/gauntlex-stdin.data";
+  }
   return { entries, command };
 }
 
@@ -101,6 +111,9 @@ export function createExecutor({
         }
       }
       await sandbox.files.write(entries.map(([name, data]) => ({ path: `/home/user/submission/${name}`, data })));
+      if (input.language === "python" && input.mode === "run" && input.stdin) {
+        await sandbox.files.write([{ path: "/tmp/gauntlex-stdin.data", data: input.stdin }]);
+      }
 
       try {
         const result = await sandbox.commands.run(executionCommand, {
@@ -110,6 +123,8 @@ export function createExecutor({
             HOME: "/tmp",
             GOCACHE: "/tmp/go-cache",
             CARGO_TARGET_DIR: "/tmp/cargo-target",
+            PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1",
+            PYTHONIOENCODING: "utf-8",
             ...(input.language === "go" && !isModuleBasedGo ? { GO111MODULE: "off" } : {}),
           },
         });

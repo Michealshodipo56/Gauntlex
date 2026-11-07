@@ -57,7 +57,7 @@ export function PythonCurriculum() {
                 ← Explore courses
               </Link>
               <p className="mt-8 flex items-center gap-2 text-[10px] font-black uppercase tracking-[.24em] text-[#75B8E8]">
-                <Sparkles size={13} /> Reviewed Python journey · 18 phases
+                <Sparkles size={13} /> Python journey · {pythonModules.length} sections
               </p>
               <h1 className="mt-3 text-4xl font-black leading-[.95] tracking-[-.05em] sm:text-6xl">
                 Learn Python.
@@ -66,7 +66,7 @@ export function PythonCurriculum() {
                 </span>
               </h1>
               <p className="mt-5 max-w-2xl text-sm leading-6 text-slate-300">
-                Follow 693 authored tasks from your first program through
+                Follow {pythonUnits.length} authored challenges from your first program through
                 automation, APIs, data systems, web services, concurrency,
                 architecture, and capstones.
               </p>
@@ -104,7 +104,7 @@ export function PythonCurriculum() {
             <p className="text-[9px] font-black uppercase tracking-[.22em] text-[#3776AB]">
               Course atlas
             </p>
-            <h2 className="mt-1 font-black">Choose a phase</h2>
+            <h2 className="mt-1 font-black">Choose a section</h2>
           </div>
           <div className="flex gap-2.5 overflow-x-auto pb-2">
             {pythonModules.map((module) => {
@@ -120,7 +120,7 @@ export function PythonCurriculum() {
                     <span
                       className={active ? "text-[#75B8E8]" : "text-slate-400"}
                     >
-                      Phase {String(module.number).padStart(2, "0")}
+                      Section {String(module.number).padStart(2, "0")}
                     </span>
                     {state.status === "completed" ? (
                       <Check size={13} />
@@ -147,7 +147,7 @@ export function PythonCurriculum() {
             <div className="grid border-b border-slate-200 lg:grid-cols-[minmax(0,1fr)_250px]">
               <div className="p-6 sm:p-8">
                 <p className="flex items-center gap-2 text-[9px] font-black uppercase tracking-[.22em] text-[#3776AB]">
-                  <Route size={13} /> Phase{" "}
+                  <Route size={13} /> Section{" "}
                   {String(phase.number).padStart(2, "0")}
                 </p>
                 <h2 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">
@@ -163,7 +163,7 @@ export function PythonCurriculum() {
                 </span>
                 <div>
                   <p className="text-[9px] font-black uppercase text-slate-400">
-                    Phase progress
+                    Section progress
                   </p>
                   <p className="mt-1 text-xl font-black">
                     {phaseProgress.completed}

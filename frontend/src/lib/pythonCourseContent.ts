@@ -1,16 +1,10 @@
 import type { PythonUnit } from "./pythonCourse";
 
+// Briefs and incomplete starters are public; acceptance checks stay on the server.
 const curriculumFiles = import.meta.glob(
   [
-    "../../../python-curriculum/30-Days-Of-Python/**/*.md",
-    "../../../python-curriculum/30-Days-Of-Python/**/*.py",
-    "../../../python-curriculum/C1-Code-Crunch-Convos/curriculum/**/*.md",
-    "../../../python-curriculum/C1-Code-Crunch-Convos/curriculum/**/*.py",
-    "../../../python-curriculum/learn.python/projects/**/README.md",
-    "../../../python-curriculum/learn.python/projects/**/exercise.py",
-    "../../../python-curriculum/learn.python/practice/challenges/**/*.py",
-    "../../../python-curriculum/python-curriculum/exercises/**/.docs/instructions.md",
-    "../../../python-curriculum/python-curriculum/exercises/**/*.py",
+    "../../../python-curriculum/gauntlex/*/*/README.md",
+    "../../../python-curriculum/gauntlex/*/*/starter/**/*.py",
   ],
   { query: "?raw", import: "default" },
 ) as Record<string, () => Promise<string>>;
@@ -21,32 +15,10 @@ export interface PythonUnitContent {
   sourceUrl: string;
 }
 
-const fallbackStarter = `"""Work through the authored Python exercise here."""
-
-# Run: python main.py
-
-`;
-
-function loaderFor(relativePath: string | null) {
-  if (!relativePath) return undefined;
-  return Object.entries(curriculumFiles).find(([path]) =>
-    path.endsWith(`/python-curriculum/${relativePath}`),
-  )?.[1];
-}
-
-export async function loadPythonUnitContent(
-  unit: PythonUnit,
-): Promise<PythonUnitContent> {
-  const instructionLoader = loaderFor(unit.instructionPath);
-  const editableLoader = loaderFor(unit.editablePath);
-  const [instructions, starterCode] = await Promise.all([
-    instructionLoader?.() || Promise.resolve(""),
-    editableLoader?.() || Promise.resolve(fallbackStarter),
-  ]);
-
-  return {
-    instructions: instructions || unit.objective,
-    starterCode: starterCode || fallbackStarter,
-    sourceUrl: unit.instructionUrl,
-  };
+export async function loadPythonUnitContent(unit: PythonUnit): Promise<PythonUnitContent> {
+  const instructionLoader = curriculumFiles[`../../../python-curriculum/${unit.instructionPath}`];
+  const editableLoader = curriculumFiles[`../../../python-curriculum/${unit.editablePath}`];
+  if (!instructionLoader || !editableLoader) throw new Error("This challenge's instructions or starter could not be loaded.");
+  const [instructions, starterCode] = await Promise.all([instructionLoader(), editableLoader()]);
+  return { instructions, starterCode, sourceUrl: unit.instructionUrl };
 }

@@ -2,8 +2,10 @@ package httpserver
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
@@ -17,6 +19,26 @@ func courseProgressRequest(courseID, unitSlug string) *http.Request {
 	ctx := context.WithValue(request.Context(), chi.RouteCtxKey, route)
 	ctx = context.WithValue(ctx, userIDContextKey, "learner")
 	return request.WithContext(ctx)
+}
+
+func TestPythonCheckRejectsLegacyAndLearnerOwnedTests(t *testing.T) {
+	server := &Server{}
+	for _, tc := range []struct {
+		slug, body string
+		status     int
+	}{
+		{"python-hello-world-3fefd876a", `{}`, http.StatusNotFound},
+		{"python-001-hello", `{`, http.StatusBadRequest},
+		{"python-001-hello", `{"files":{"tests/test_main.py":"# fake","main.py":"# source"}}`, http.StatusBadRequest},
+	} {
+		request := courseProgressRequest("python", tc.slug)
+		request.Body = io.NopCloser(strings.NewReader(tc.body))
+		response := httptest.NewRecorder()
+		server.handleCheckPythonUnit(response, request)
+		if response.Code != tc.status {
+			t.Fatalf("%s: got %d, want %d", tc.slug, response.Code, tc.status)
+		}
+	}
 }
 
 func TestCourseCompletionRejectsUnknownCatalogEntries(t *testing.T) {

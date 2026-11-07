@@ -215,6 +215,9 @@ func (s *Server) handleSpecialEvent(w http.ResponseWriter, r *http.Request) {
 type executeRequest struct {
 	Language sandbox.Language  `json:"language"`
 	Files    map[string]string `json:"files"`
+	Stdin    string            `json:"stdin"`
+	Args     []string          `json:"args"`
+	RunFile  string            `json:"runFile"`
 }
 
 func (s *Server) handleExecute(w http.ResponseWriter, r *http.Request) {
@@ -223,6 +226,7 @@ func (s *Server) handleExecute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var input executeRequest
+	r.Body = http.MaxBytesReader(w, r.Body, 500000)
 	if json.NewDecoder(r.Body).Decode(&input) != nil || len(input.Files) == 0 {
 		http.Error(w, "language and files are required", 400)
 		return
@@ -239,9 +243,30 @@ func (s *Server) handleExecute(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "source is too large", 400)
 		return
 	}
+	if len(input.Stdin) > 100000 || len(input.Args) > 32 {
+		http.Error(w, "program input is too large", http.StatusBadRequest)
+		return
+	}
+	for _, arg := range input.Args {
+		if len(arg) > 4000 {
+			http.Error(w, "argument is too large", http.StatusBadRequest)
+			return
+		}
+	}
+	if input.RunFile != "" {
+		if _, ok := input.Files[input.RunFile]; !ok {
+			http.Error(w, "run file must be a submitted file", http.StatusBadRequest)
+			return
+		}
+	}
 	ctx, cancel := context.WithTimeout(r.Context(), 45*time.Second)
 	defer cancel()
-	result, err := s.runner.Run(ctx, sandbox.SubmitRequest{Language: input.Language, Mode: "run", Files: input.Files})
+	request := sandbox.SubmitRequest{Language: input.Language, Mode: "run", Files: input.Files, Stdin: input.Stdin, Args: input.Args, RunFile: input.RunFile}
+	if err := sandbox.ValidateRequest(request); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	result, err := s.runner.Run(ctx, request)
 	if err != nil {
 		http.Error(w, "execution service unavailable: "+err.Error(), 502)
 		return

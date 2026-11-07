@@ -6,12 +6,11 @@ email/password or Google/GitHub authentication. Successful registration opens
 return links. Accounts requiring email verification finish onboarding after
 they verify and sign in.
 
-Gauntlex Core is the existing curriculum and the only available choice. Its tasks,
-ordering, tests, audits, and progress are unchanged. The other cards (Python,
-JavaScript, TypeScript, React, Go, Rust, Java, HTML & CSS, and SQL) are disabled
-and labeled Coming soon. They contain logos, names, and short descriptions,
-but no lessons or exercises. Their future curricula will be authored separately;
-no Gauntlex Core content is split or repurposed.
+Gauntlex Core, TypeScript, and Python are available independently. Python uses
+409 authored challenges across 23 sections; see [the Python integration](python-curriculum.md).
+TypeScript contains 427 units across 22 modules. Each course keeps its own
+enrollment and progress. JavaScript, React, Go, Rust, Java, HTML & CSS, and SQL
+remain labeled Coming soon. No Gauntlex Core content is split or repurposed.
 
 `frontend/src/lib/learningPaths.ts` defines catalog metadata and availability.
 Enabling another curriculum will also require adding its dedicated content and
@@ -25,8 +24,8 @@ existing profiles to Gauntlex Core. New accounts select Gauntlex Core before acc
 the protected learning pages. The backend applies migrations at startup, so
 deploy it with this migration alongside the frontend.
 
-- `GET /api/me/learning-paths` returns the selected curriculum.
-- `PUT /api/me/learning-paths` selects Gauntlex Core and optionally saves signup
+- `GET /api/me/learning-paths` returns the selected curriculum and enrolled paths.
+- `PUT /api/me/learning-paths` selects an available course and optionally saves signup
   names and username in one transaction. Username conflicts return HTTP 409.
 
 Both operations use the authenticated user ID. The API and database reject
