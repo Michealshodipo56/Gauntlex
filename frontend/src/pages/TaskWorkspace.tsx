@@ -198,6 +198,7 @@ export function TaskWorkspace() {
   const [auditPassed, setAuditPassed] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [accessRetry, setAccessRetry] = useState(0);
+ const [accessError,setAccessError] = useState("");
   const [accessState, setAccessState] = useState<"checking"|"allowed"|"locked"|"error">("checking");
   const activeFile = files.find(file => file.id === activeFileId) || files[0];
   const code = activeFile?.content || "";
@@ -307,9 +308,15 @@ export function TaskWorkspace() {
 
   useEffect(() => {
     let active=true;setAccessState("checking");
+    if (pythonUnit) {
+      void api<{unlocked:string[];completed:string[];current:string}>("/api/me/progress").then(progress => {
+        if(active) setAccessState(progress.current === subject.slug || progress.unlocked.includes(subject.slug) || progress.completed.includes(subject.slug) ? "allowed" : "locked");
+      }).catch(error => { if(active){setAccessError(error instanceof Error ? error.message : "Task access could not be checked. Please retry.");setAccessState("error");} });
+      return () => {active=false;};
+    }
     api<{allowed:boolean}>(`/api/subjects/${encodeURIComponent(subject.slug)}/access`).then(()=>{if(active)setAccessState("allowed");}).catch((error)=>{if(!active)return;setAccessState(error instanceof Error&&"status" in error&&(error as {status:number}).status===403?"locked":"error");});
     return()=>{active=false;};
-  }, [api,subject.slug,accessRetry]);
+  }, [api,subject.slug,accessRetry,pythonUnit]);
 
   const loadAuditSessionState = (session: AuditSession) => {
     setAuditSession(session);
@@ -433,7 +440,7 @@ export function TaskWorkspace() {
 
   if(accessState==="checking")return <div className="grid min-h-screen place-items-center bg-[#080a12] text-slate-400">Verifying task access…</div>;
   if (accessState === "locked") return <div className="grid min-h-screen place-items-center bg-[#080a12] p-6 text-center text-white"><div className="max-w-md"><div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-white/10"><Circle/></div><h1 className="mt-5 text-2xl font-black">This task is still locked</h1><p className="mt-3 text-sm leading-6 text-slate-400">Complete and pass the audit for the current task before opening this one.</p><Link to="/curriculum" className="mt-6 inline-flex rounded-xl bg-lime px-5 py-3 text-sm font-bold text-slate-950">Return to curriculum</Link></div></div>;
-  if(accessState==="error")return <div className="grid min-h-screen place-items-center bg-[#080a12] p-6 text-center text-white"><div><h1 className="text-xl font-black">Task access could not be verified</h1><p className="mt-3 text-sm text-slate-400">The server is unavailable. Your work has not been submitted.</p><button onClick={() => setAccessRetry(value => value + 1)} className="studio-action mt-6 rounded-xl bg-violet-bright px-5 py-3 text-sm font-bold text-white">Try again</button><Link to="/dashboard" className="mt-4 block text-xs text-slate-400">Back to dashboard</Link></div></div>;
+  if(accessState==="error")return <div className="grid min-h-screen place-items-center bg-[#080a12] p-6 text-center text-white"><div><h1 className="text-xl font-black">Task access could not be verified</h1><p className="mt-3 text-sm text-slate-400">{accessError || "Task access could not be checked. Please retry. Your work has not been submitted."}</p><button onClick={() => setAccessRetry(value => value + 1)} className="studio-action mt-6 rounded-xl bg-violet-bright px-5 py-3 text-sm font-bold text-white">Try again</button><Link to="/dashboard" className="mt-4 block text-xs text-slate-400">Back to dashboard</Link></div></div>;
 
   return <div className="task-workspace min-h-screen bg-[#080a12] text-slate-200 font-sans" style={{colorScheme:"dark"}}>
     {showNewFile && <Dialog label="Create a source file" dark onClose={() => setShowNewFile(false)}>

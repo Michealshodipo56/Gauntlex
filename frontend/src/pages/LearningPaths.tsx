@@ -137,7 +137,7 @@ export function LearningPathsPage() {
                 key={path.id}
                 disabled={Boolean(pending) || !path.available}
                 onClick={() => void choose(path.id)}
-                className={`group flex min-h-64 flex-col rounded-3xl border p-6 text-left transition enabled:hover:-translate-y-1 enabled:hover:shadow-lg disabled:cursor-default ${full ? "border-violet-300 bg-violet-50" : "border-slate-200 bg-white"}`}
+                className={`group flex min-h-64 flex-col rounded-3xl border p-6 text-left transition enabled:hover:-translate-y-1 enabled:hover:shadow-lg disabled:cursor-default ${selected ? "border-violet-300 bg-violet-50" : "border-slate-200 bg-white"}`}
               >
                 <span className="flex w-full items-start justify-between gap-3">
                   <span

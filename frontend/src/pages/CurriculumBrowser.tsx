@@ -336,9 +336,20 @@ const RESOURCE_GROUPS: Array<{ title: string; description: string; Icon: LucideI
 ];
 
 function ResourceLibrary() {
+ const { activePath } = useLearningPaths();
+ const groups = activePath === "python" ? RESOURCE_GROUPS.map(group => group.title === "Learning resources" ? {...group, items: [
+ {name:"Gauntlex Python challenge briefs",detail:"Authored descriptions, requirements, examples, and tips for all 409 Python challenges."},
+ {name:"Python starter files",detail:"Each challenge provides its main.py or solution.py starting point."},
+ {name:"Automated Python checks",detail:"Server-owned checks verify the authored requirements before the private audit."},
+ {name:"AI Guide and Auditor",detail:"Get contextual hints, then explain your submitted implementation in the audit."}
+ ]} : group.title === "Developer references" ? {...group,items:[
+ {name:"Python tutorial",detail:"Language foundations and practical examples.",href:"https://docs.python.org/3/tutorial/"},
+ {name:"Python standard library",detail:"Built-in modules, data types, and tools.",href:"https://docs.python.org/3/library/"},
+ {name:"pytest documentation",detail:"Understand assertions, fixtures, and test results.",href:"https://docs.pytest.org/"}
+ ]} : group) : RESOURCE_GROUPS;
   return (
     <div className="grid gap-4 px-8 pb-10 md:grid-cols-2">
-      {RESOURCE_GROUPS.map(group => {
+      {groups.map(group => {
         const { Icon } = group;
         return <article key={group.title} className="rounded-2xl border border-white/[.08] bg-[#0d111b] p-5">
           <div className="flex items-start gap-3">
@@ -433,6 +444,7 @@ function CoreCurriculumBrowser() {
   const progress     = useCurriculumProgress();
   const [track, setTrack] = useState(curriculumTracks.includes("Go Piscine") ? "Go Piscine" : curriculumTracks[0]);
   const [selMod, setSelMod] = useState(1);
+ const [moduleOpen, setModuleOpen] = useState(false);
   const [selCategory, setSelCategory] = useState("algorithms");
   const [activeNav, setActiveNav] = useState<"map"|"modules"|"resources"|"certificates">("map");
   const initialized = useRef(false);
@@ -449,8 +461,10 @@ function CoreCurriculumBrowser() {
     initialized.current = true;
   }, [location.search, progress, curriculum, getCurriculumStages]);
   const showModule = (id: number) => {
+    setModuleOpen(true);
+    setActiveNav("map");
     setSelMod(id);
-    if (window.matchMedia("(max-width: 1023px)").matches) detailRef.current?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    window.requestAnimationFrame(() => document.getElementById("curriculum-section-tasks")?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }));
   };
 
   const arrangedModules = useMemo(() => getCurriculumStages(track).map(stage => ({
@@ -611,10 +625,18 @@ function CoreCurriculumBrowser() {
 
         {/* ── CENTER: MAP ───────────────────────────────── */}
         <section className="relative min-w-0 bg-[#080b12] lg:overflow-y-auto flex flex-col">
-          {activeNav === "map" ? <>
+          {activeNav === "map" && moduleOpen ? <div id="curriculum-section-tasks" className="p-5 sm:p-8">
+ <button onClick={() => setModuleOpen(false)} className="mb-6 text-sm font-bold text-violet-300">← Back to learning map</button>
+ <p className="text-xs text-slate-500">Section {activeMod?.id}</p><h2 className="mt-2 text-3xl font-black">{activeMod?.title}</h2><p className="mt-3 text-sm text-slate-400">{activeMod?.description}</p>
+ <div className="mt-6 grid gap-3 sm:grid-cols-2">{tasks.map((task,index) => {
+ const status = subjectStatus(task,progress);
+ const content = <><span className="text-xs text-violet-300">{String(index+1).padStart(2,"0")}</span><h3 className="mt-2 font-bold text-white">{task.title}</h3><p className="mt-2 text-xs leading-5 text-slate-400">{task.description}</p><p className="mt-4 text-xs font-bold text-violet-300">{status === "locked" ? "Complete earlier tasks to unlock" : status === "completed" ? "Review task →" : "Open task →"}</p></>;
+ const style="rounded-2xl border border-white/10 bg-[#0e1220] p-5";
+ return status === "locked" ? <div key={task.slug} aria-disabled="true" className={style}>{content}</div> : <Link key={task.slug} to={taskHref(task.slug)} className={style+" hover:border-violet-400"}>{content}</Link>;
+ })}</div></div> : activeNav === "map" ? <>
           {/* Header strip */}
           <div className="px-8 pt-6 pb-4 shrink-0">
-            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-0.5">01-edu</p>
+            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-0.5">{track === "Python" ? "Gauntlex Python" : "Gauntlex Core"}</p>
             <h2 className="text-3xl font-black text-white leading-tight">{track}</h2>
             <p className="mt-0.5 text-xs text-slate-400">A hands-on journey to make you a better developer.</p>
 
