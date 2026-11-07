@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/Michealshodipo56/gauntlex/backend/internal/ai"
+	"github.com/Michealshodipo56/gauntlex/backend/internal/courses"
 	trustedcurriculum "github.com/Michealshodipo56/gauntlex/backend/internal/curriculum"
 	"github.com/Michealshodipo56/gauntlex/backend/internal/sandbox"
 	"github.com/Michealshodipo56/gauntlex/backend/internal/store"
@@ -83,7 +84,16 @@ func (s *Server) handleSubmit(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "task is locked", 403)
 		return
 	}
-	formal, err := s.curriculum.PrepareFormalRequest(*subject, input.Files)
+	var formal sandbox.SubmitRequest
+	if strings.HasPrefix(subject.Slug, "python-") {
+		formal, err = courses.PreparePythonCheck(subject.Slug, input.Files)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+	} else {
+		formal, err = s.curriculum.PrepareFormalRequest(*subject, input.Files)
+	}
 	if errors.Is(err, trustedcurriculum.ErrTestsUnavailable) {
 		http.Error(w, "formal tests are not configured for this task", http.StatusUnprocessableEntity)
 		return
@@ -210,7 +220,7 @@ func (s *Server) handlePrepareAudit(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) prepareAudit(ctx context.Context, userID string, submission store.Submission, subject store.Subject) (*store.AuditSession, error) {
-	trusted, err := s.curriculum.ReadContext(subject)
+	trusted, err := s.trustedTaskContext(subject)
 	if err != nil {
 		return nil, err
 	}
@@ -259,6 +269,9 @@ func fallbackAuditQuestions(subject store.Subject, trusted trustedcurriculum.Tru
 		fmt.Sprintf("Explain your implementation for %s. What overall logic and structure did you use?", title),
 		fmt.Sprintf("What edge cases or potential bugs did you check while building your solution for %s?", title),
 		fmt.Sprintf("How does your solution for %s perform in terms of efficiency and memory usage?", title),
+	}
+	if strings.HasPrefix(subject.Slug, "python-") {
+		defaults[2] = fmt.Sprintf("Which Python concepts did you use in %s, and how do they produce the required behavior?", title)
 	}
 	var questions []store.AuditQuestion
 	for i := 0; i < 3; i++ {
@@ -348,7 +361,7 @@ func (s *Server) handleAuditAnswer(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "answer the current audit question", 409)
 		return
 	}
-	trusted, err := s.curriculum.ReadContext(*subject)
+	trusted, err := s.trustedTaskContext(*subject)
 	if err != nil {
 		http.Error(w, "trusted audit context unavailable", 500)
 		return
@@ -373,6 +386,10 @@ func (s *Server) handleAuditAnswer(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if strings.TrimSpace(verdict.Feedback) == "" {
+		if submission.CourseID == "python" {
+			http.Error(w, "The auditor is temporarily unavailable. Your answer has not been graded; please retry.", http.StatusServiceUnavailable)
+			return
+		}
 		verdict = fallbackAuditVerdict(input.Answer)
 	}
 

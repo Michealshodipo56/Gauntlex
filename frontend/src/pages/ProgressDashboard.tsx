@@ -1,16 +1,17 @@
+import { useCourseCurriculum, taskHref } from "../lib/useCourseCurriculum";
 import { Check, Clock3, Code2, Flame, Lock, Play, Trophy } from "lucide-react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { AppShell } from "../components/platform/AppShell";
 import { learnerAchievements } from "../lib/achievements";
-import { calculateStreak, curriculum, formatCodingTime, subjectStatus } from "../lib/curriculum";
+import { calculateStreak, formatCodingTime, subjectStatus } from "../lib/curriculum";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
 import { ProgressState } from "../components/platform/ProgressState";
 import { useLearningPaths } from "../lib/useLearningPaths";
 import { TypeScriptProgress } from "./TypeScriptProgress";
-import { PythonProgress } from "./PythonProgress";
 
 function CoreProgressDashboard() {
+  const { curriculum } = useCourseCurriculum();
   const progress = useCurriculumProgress();
   if (progress.isLoading || progress.error) return <AppShell><ProgressState progress={progress}/></AppShell>;
   const releasedCurriculum = progress.total > 0
@@ -42,7 +43,7 @@ function CoreProgressDashboard() {
         <div className="mt-5 h-3 overflow-hidden rounded-full bg-slate-100"><motion.div initial={{width:0}} animate={{width:`${percent}%`}} transition={{duration:1,delay:.2,ease:[.22,1,.36,1]}} className="h-full rounded-full bg-gradient-to-r from-violet-bright to-lime" /></div>
         <div className="mt-6 space-y-2">{releasedCurriculum.slice(Math.max(0, releasedCurriculum.indexOf(current || releasedCurriculum[0]) - 3), Math.max(0, releasedCurriculum.indexOf(current || releasedCurriculum[0]) - 3) + 12).map((subject, index) => {
           const status = subjectStatus(subject, progress);
-          return <div key={subject.slug} className={`flex items-center gap-3 rounded-xl border p-3 ${status === "current" ? "border-violet-300 bg-violet-soft" : "border-border"}`}><span className="w-7 text-xs text-slate-400">{String(index + 1).padStart(2, "0")}</span>{status === "completed" ? <span className="grid h-6 w-6 place-items-center rounded-full bg-lime"><Check size={14}/></span> : status === "current" ? <span className="grid h-6 w-6 place-items-center rounded-full bg-violet-bright text-white"><Play size={11} fill="currentColor"/></span> : status === "auditing" ? <span className="grid h-6 w-6 place-items-center rounded-full bg-yellow"><Trophy size={13}/></span> : <Lock size={16} className="text-slate-400"/>}<div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{subject.title}</p><p className="text-[11px] text-slate-400">{subject.track} · {subject.language}</p></div>{status !== "locked" && <Link to={`/tasks/${subject.slug}`} className="rounded-lg border border-border px-3 py-2 text-xs font-bold">{status === "completed" ? "Review" : status === "auditing" ? "Audit" : "Continue"}</Link>}</div>;
+          return <div key={subject.slug} className={`flex items-center gap-3 rounded-xl border p-3 ${status === "current" ? "border-violet-300 bg-violet-soft" : "border-border"}`}><span className="w-7 text-xs text-slate-400">{String(index + 1).padStart(2, "0")}</span>{status === "completed" ? <span className="grid h-6 w-6 place-items-center rounded-full bg-lime"><Check size={14}/></span> : status === "current" ? <span className="grid h-6 w-6 place-items-center rounded-full bg-violet-bright text-white"><Play size={11} fill="currentColor"/></span> : status === "auditing" ? <span className="grid h-6 w-6 place-items-center rounded-full bg-yellow"><Trophy size={13}/></span> : <Lock size={16} className="text-slate-400"/>}<div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{subject.title}</p><p className="text-[11px] text-slate-400">{subject.track} · {subject.language}</p></div>{status !== "locked" && <Link to={taskHref(subject.slug)} className="rounded-lg border border-border px-3 py-2 text-xs font-bold">{status === "completed" ? "Review" : status === "auditing" ? "Audit" : "Continue"}</Link>}</div>;
         })}</div>
       </section>
 
@@ -76,11 +77,9 @@ function CoreProgressDashboard() {
 
 export function ProgressDashboard() {
   const { activePath } = useLearningPaths();
-  return activePath === "python" ? (
-    <PythonProgress />
-  ) : activePath === "typescript" ? (
+  return activePath === "typescript" ? (
     <TypeScriptProgress />
   ) : (
-    <CoreProgressDashboard />
+    <CoreProgressDashboard key={activePath} />
   );
 }

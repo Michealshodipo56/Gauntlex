@@ -233,7 +233,7 @@ func (s *Server) handleGuide(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "task is locked", http.StatusForbidden)
 			return
 		}
-		trusted, err := s.curriculum.ReadContext(*subject)
+		trusted, err := s.trustedTaskContext(*subject)
 		if err != nil {
 			http.Error(w, "trusted task context unavailable", http.StatusInternalServerError)
 			return

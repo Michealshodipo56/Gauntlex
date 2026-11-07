@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -18,6 +19,7 @@ var (
 )
 
 type Submission struct {
+	CourseID        string           `json:"courseId,omitempty"`
 	ID              string           `json:"id"`
 	UserID          string           `json:"-"`
 	SubjectID       string           `json:"-"`
@@ -52,6 +54,9 @@ type AuditSession struct {
 }
 
 func (s *Store) SubjectBySlug(ctx context.Context, slug string) (*Subject, error) {
+	if strings.HasPrefix(slug, "python-") {
+		return s.PythonSubject(ctx, slug)
+	}
 	var subject Subject
 	err := s.pool.QueryRow(ctx, `SELECT id,phase_id,slug,title,order_index,readme_path,COALESCE(audit_path,''),has_automated_tests,optional,confidence FROM subjects WHERE slug=$1`, slug).
 		Scan(&subject.ID, &subject.PhaseID, &subject.Slug, &subject.Title, &subject.OrderIndex, &subject.ReadmePath, &subject.AuditPath, &subject.HasAutomatedTests, &subject.Optional, &subject.Confidence)
@@ -62,6 +67,9 @@ func (s *Store) SubjectBySlug(ctx context.Context, slug string) (*Subject, error
 }
 
 func (s *Store) CanAccessSubject(ctx context.Context, userID, subjectID string) (bool, error) {
+	if strings.HasPrefix(subjectID, "python-") {
+		return s.CanAccessPython(ctx, userID, subjectID)
+	}
 	if err := s.EnsureUserInitialized(ctx, userID); err != nil {
 		return false, err
 	}
@@ -71,6 +79,9 @@ func (s *Store) CanAccessSubject(ctx context.Context, userID, subjectID string) 
 }
 
 func (s *Store) CreateSubmission(ctx context.Context, userID string, subject Subject, language string, files json.RawMessage) (*Submission, error) {
+	if strings.HasPrefix(subject.Slug, "python-") {
+		return s.CreatePythonSubmission(ctx, userID, subject, files)
+	}
 	if err := s.EnsureProfile(ctx, userID); err != nil {
 		return nil, err
 	}
@@ -143,10 +154,13 @@ func (s *Store) TransitionSubmission(ctx context.Context, userID, id string, fro
 
 func (s *Store) SubmissionForUser(ctx context.Context, userID, id string) (*Submission, error) {
 	var submission Submission
-	err := s.pool.QueryRow(ctx, `SELECT su.id,su.user_id,su.subject_id,sub.slug,su.attempt_number,su.language,su.source_files,su.status,su.learner_feedback,su.created_at,su.updated_at FROM submissions su JOIN subjects sub ON sub.id=su.subject_id WHERE su.id=$1 AND su.user_id=$2`, id, userID).
+	err := s.pool.QueryRow(ctx, `SELECT su.id,su.user_id,COALESCE(su.subject_id::text,''),COALESCE(sub.slug,su.unit_slug),su.attempt_number,su.language,su.source_files,su.status,su.learner_feedback,su.created_at,su.updated_at FROM submissions su LEFT JOIN subjects sub ON sub.id=su.subject_id WHERE su.id=$1 AND su.user_id=$2`, id, userID).
 		Scan(&submission.ID, &submission.UserID, &submission.SubjectID, &submission.SubjectSlug, &submission.AttemptNumber, &submission.Language, &submission.SourceFiles, &submission.Status, &submission.LearnerFeedback, &submission.CreatedAt, &submission.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrSubmissionNotFound
+	}
+	if err == nil && submission.SubjectID == "" {
+		submission.CourseID = "python"
 	}
 	return &submission, err
 }
@@ -164,6 +178,11 @@ func (s *Store) AuditForSubmission(ctx context.Context, userID, submissionID str
 }
 
 func (s *Store) AttemptsForSubject(ctx context.Context, userID, subjectID string) int {
+	if strings.HasPrefix(subjectID, "python-") {
+		var count int
+		_ = s.pool.QueryRow(ctx, `SELECT attempts FROM user_course_progress WHERE user_id=$1 AND course_id='python' AND unit_slug=$2`, userID, subjectID).Scan(&count)
+		return count
+	}
 	var attempts int
 	_ = s.pool.QueryRow(ctx, `SELECT COALESCE(attempts,0)+COALESCE(failed_audits,0) FROM user_progress WHERE user_id=$1 AND subject_id=$2`, userID, subjectID).Scan(&attempts)
 	return attempts
@@ -191,6 +210,9 @@ func (s *Store) RecordFormalResult(ctx context.Context, userID string, submissio
 	}
 	if _, err = tx.Exec(ctx, `INSERT INTO test_results(submission_id,passed,exit_code,timed_out,duration_ms,learner_feedback,internal_result) VALUES($1,$2,$3,$4,$5,$6,$7)`, submission.ID, passed, exitCode, timedOut, durationMS, learnerFeedback, internal); err != nil {
 		return err
+	}
+	if submission.CourseID == "python" {
+		return tx.Commit(ctx)
 	}
 	progress := StatusTestFailed
 	if passed {
@@ -241,16 +263,15 @@ func (s *Store) SubmissionAuditContext(ctx context.Context, userID, sessionID st
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	var submission Submission
-	var subject Subject
-	err = s.pool.QueryRow(ctx, `SELECT su.id,su.user_id,su.subject_id,sub.slug,su.attempt_number,su.language,su.source_files,su.status,su.learner_feedback,su.created_at,su.updated_at,sub.phase_id,sub.title,sub.order_index,sub.readme_path,COALESCE(sub.audit_path,''),sub.has_automated_tests,sub.optional,sub.confidence FROM submissions su JOIN subjects sub ON sub.id=su.subject_id WHERE su.id=$1 AND su.user_id=$2`, session.SubmissionID, userID).
-		Scan(&submission.ID, &submission.UserID, &submission.SubjectID, &submission.SubjectSlug, &submission.AttemptNumber, &submission.Language, &submission.SourceFiles, &submission.Status, &submission.LearnerFeedback, &submission.CreatedAt, &submission.UpdatedAt, &subject.PhaseID, &subject.Title, &subject.OrderIndex, &subject.ReadmePath, &subject.AuditPath, &subject.HasAutomatedTests, &subject.Optional, &subject.Confidence)
+	submission, err := s.SubmissionForUser(ctx, userID, session.SubmissionID)
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	subject.ID = submission.SubjectID
-	subject.Slug = submission.SubjectSlug
-	return &submission, &subject, session, nil
+	subject, err := s.SubjectBySlug(ctx, submission.SubjectSlug)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	return submission, subject, session, nil
 }
 
 func (s *Store) SaveAuditAnswer(ctx context.Context, userID, sessionID string, answer AuditAnswer, final bool, overallPassed bool, feedback string) (*AuditSession, error) {
@@ -261,7 +282,7 @@ func (s *Store) SaveAuditAnswer(ctx context.Context, userID, sessionID string, a
 	defer tx.Rollback(ctx)
 	var submissionID, subjectID, status string
 	var answersJSON json.RawMessage
-	err = tx.QueryRow(ctx, `SELECT a.submission_id,s.subject_id,a.status,a.answers FROM audit_sessions a JOIN submissions s ON s.id=a.submission_id WHERE a.id=$1 AND a.user_id=$2 FOR UPDATE`, sessionID, userID).Scan(&submissionID, &subjectID, &status, &answersJSON)
+	err = tx.QueryRow(ctx, `SELECT a.submission_id,COALESCE(s.subject_id::text,''),a.status,a.answers FROM audit_sessions a JOIN submissions s ON s.id=a.submission_id WHERE a.id=$1 AND a.user_id=$2 FOR UPDATE`, sessionID, userID).Scan(&submissionID, &subjectID, &status, &answersJSON)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrAuditNotFound
 	}
@@ -298,7 +319,9 @@ func (s *Store) SaveAuditAnswer(ctx context.Context, userID, sessionID string, a
 		return nil, err
 	}
 	_, _ = tx.Exec(ctx, `UPDATE submissions SET status='audit_in_progress',updated_at=now() WHERE id=$1 AND status='awaiting_audit'`, submissionID)
-	_, _ = tx.Exec(ctx, `UPDATE user_progress SET status='audit_in_progress',updated_at=now() WHERE user_id=$1 AND subject_id=$2 AND status='awaiting_audit'`, userID, subjectID)
+	if subjectID != "" {
+		_, _ = tx.Exec(ctx, `UPDATE user_progress SET status='audit_in_progress',updated_at=now() WHERE user_id=$1 AND subject_id=$2 AND status='awaiting_audit'`, userID, subjectID)
+	}
 	if final {
 		if err = completeAuditTx(ctx, tx, userID, sessionID, submissionID, subjectID, overallPassed, feedback); err != nil {
 			return nil, err
@@ -311,6 +334,9 @@ func (s *Store) SaveAuditAnswer(ctx context.Context, userID, sessionID string, a
 }
 
 func completeAuditTx(ctx context.Context, tx pgx.Tx, userID, sessionID, submissionID, subjectID string, passed bool, feedback string) error {
+	if subjectID == "" {
+		return completePythonAuditTx(ctx, tx, userID, submissionID, passed, feedback)
+	}
 	status := SubmissionAuditFailed
 	progress := StatusAuditFailed
 	if passed {

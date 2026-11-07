@@ -98,7 +98,7 @@ func (s *Store) ProgressForUser(ctx context.Context, userID string) (*ProgressSn
 		return nil, err
 	}
 	_ = s.pool.QueryRow(ctx, `SELECT COALESCE(sum(duration_ms),0)/1000 FROM execution_runs WHERE user_id=$1`, userID).Scan(&snapshot.CodingSeconds)
-	_ = s.pool.QueryRow(ctx, `SELECT COALESCE(sum(amount),0) FROM xp_events WHERE user_id=$1`, userID).Scan(&snapshot.XP)
+	_ = s.pool.QueryRow(ctx, `SELECT COALESCE(sum(amount),0) FROM xp_events WHERE user_id=$1 AND source<>'course-unit'`, userID).Scan(&snapshot.XP)
 	_ = s.pool.QueryRow(ctx, `SELECT count(*) FROM subjects WHERE optional=false AND has_automated_tests=true`).Scan(&snapshot.Total)
 	var activeDays []time.Time
 	dayRows, dayErr := s.pool.Query(ctx, `SELECT DISTINCT date_trunc('day',passed_at) FROM user_progress WHERE user_id=$1 AND passed_at IS NOT NULL ORDER BY 1 DESC`, userID)

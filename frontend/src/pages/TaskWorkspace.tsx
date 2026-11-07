@@ -7,7 +7,11 @@ import {
   Send, Settings, Sparkles, Trash2, X,
 } from "lucide-react";
 import { Logo } from "../components/landing/Logo";
-import { curriculum, getSubject, loadSubjectDetails, specialTasks, subjectStatus } from "../lib/curriculum";
+import { getSubject, loadSubjectDetails, subjectStatus } from "../lib/curriculum";
+import { useCourseCurriculum, pythonSubjects, taskHref } from "../lib/useCourseCurriculum";
+import { getPythonUnit } from "../lib/pythonCourse";
+import { loadPythonUnitContent } from "../lib/pythonCourseContent";
+import { challengeBriefSections, parsePythonCommand, type ChallengeTab } from "../lib/challengeBrief";
 import { useApi } from "../lib/useApi";
 import Editor from "@monaco-editor/react";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
@@ -71,7 +75,8 @@ function terminalRunCommands(language: ProgrammingLanguage) {
   return commands[language];
 }
 
-function commandHint(language: ProgrammingLanguage) {
+function commandHint(language: ProgrammingLanguage, filename?: string) {
+  if (language === "python" && filename) return `python3 ${filename}`;
   return terminalRunCommands(language)[0];
 }
 
@@ -88,7 +93,7 @@ function initialWorkspace(subject: ReturnType<typeof getSubject>) {
     }
   } catch { /* fall back to the legacy single-file workspace */ }
   const savedCode = localStorage.getItem(`gauntlex-code-${subject.slug}`) || "";
-  const file = { id: "main", name: mainFileName(language), content: savedCode === starterFor(language) ? "" : savedCode };
+  const file = { id: "main", name: getPythonUnit(subject.slug)?.filename || mainFileName(language), content: savedCode === starterFor(language) ? "" : savedCode };
   return { language, files: [file], activeFileId: file.id };
 }
 
@@ -125,8 +130,11 @@ function Confetti() {
 export function TaskWorkspace() {
   const api = useApi();
   const authoritativeProgress = useCurriculumProgress();
-  const { taskSlug } = useParams();
-  const subject = getSubject(taskSlug);
+  const { taskSlug, unitSlug } = useParams();
+  const { curriculum, specialTasks } = useCourseCurriculum();
+  const pythonUnit = getPythonUnit(unitSlug || taskSlug);
+  const subject = pythonUnit ? pythonSubjects.find(item => item.slug === pythonUnit.slug)! : getSubject(taskSlug);
+  const [stdin, setStdin] = useState("");
   const isSpecialTask = specialTasks.some(item => item.slug === subject.slug);
   const taskPool = isSpecialTask ? specialTasks : curriculum;
   const subjectIndex = taskPool.findIndex(item => item.slug === subject.slug);
@@ -155,7 +163,7 @@ export function TaskWorkspace() {
     window.addEventListener("resize", closeOnWideScreen);
     return () => { document.body.style.overflow = overflow; document.removeEventListener("keydown", keydown); window.removeEventListener("resize", closeOnWideScreen); previous?.focus(); };
   }, [mobileNav]);
-  const [activeInfo, setActiveInfo] = useState("Description");
+  const [activeInfo, setActiveInfo] = useState<ChallengeTab>("Description");
   const [rightTab, setRightTab] = useState<"guide" | "notes">("guide");
   const initialEditor = useMemo(() => initialWorkspace(subject), [subject]);
   const [workspaceLanguage, setWorkspaceLanguage] = useState<ProgrammingLanguage>(initialEditor.language);
@@ -261,7 +269,17 @@ export function TaskWorkspace() {
     let active = true;
     // The route reuses this workspace component; reset its task-scoped UI when the subject changes.
     setDetails({ content: "" });
-    void loadSubjectDetails(subject).then(value => { if (active) setDetails(value); });
+    if (pythonUnit) {
+      void loadPythonUnitContent(pythonUnit).then(value => {
+        if (!active) return;
+        setDetails({ content: value.instructions });
+        if (!localStorage.getItem(`gauntlex-files-${subject.slug}`)) {
+          const saved = localStorage.getItem(`gauntlex:python:${subject.slug}:${pythonUnit.filename}`);
+          setFiles([{ id: "main", name: pythonUnit.filename, content: saved ?? value.starterCode }]);
+        }
+      }).catch(error => { if (active) setSubmitError(String(error)); });
+    } else void loadSubjectDetails(subject).then(value => { if (active) setDetails(value); });
+    setStdin("");
     const workspace = initialWorkspace(subject);
     setWorkspaceLanguage(workspace.language);
     setFiles(workspace.files);
@@ -285,7 +303,7 @@ export function TaskWorkspace() {
     setAuditFeedback("");
     setSubmitError("");
     return () => { active = false; };
-  }, [subject]);
+  }, [subject, pythonUnit]);
 
   useEffect(() => {
     let active=true;setAccessState("checking");
@@ -311,7 +329,8 @@ export function TaskWorkspace() {
 
   const executionLanguage = workspaceLanguage;
   const runCode = async (enteredCommand: string) => {
-    const command = normalizeTerminalCommand(enteredCommand);
+    const command = pythonUnit ? enteredCommand.trim() : normalizeTerminalCommand(enteredCommand);
+    let pythonCommand: ReturnType<typeof parsePythonCommand> | null = null;
     if (!command || running) return false;
     if (command === "clear") {
       setTerminal([]); setProgramOutput([]); setTerminalCommand("");
@@ -332,14 +351,26 @@ export function TaskWorkspace() {
       setTerminalCommand("");
       return true;
     }
-    if (!terminalRunCommands(executionLanguage).some(allowed => normalizeTerminalCommand(allowed) === command)) {
-      setTerminal(items => [...items, `gauntlex@workspace$ ${command}`, `Command not available in this secure workspace. Use: ${commandHint(executionLanguage)}`]);
+    if (pythonUnit) {
+      try { pythonCommand = parsePythonCommand(command, pythonUnit.filename); }
+      catch (error) { setTerminal(items => [...items, String(error)]); setTerminalCommand(""); return false; }
+      if (pythonCommand.check) {
+        setRunning(true);
+        try {
+          const result = await api<{passed:boolean;stdout:string}>(`/api/courses/python/units/${subject.slug}/check`, { method:"POST", body:JSON.stringify({files:Object.fromEntries(files.map(file=>[file.name,file.content]))}) });
+          setTerminal(items=>[...items,result.stdout]); return result.passed;
+        } catch(error) { setTerminal(items=>[...items,String(error)]); return false; }
+        finally { setRunning(false); }
+      }
+    }
+    if (pythonUnit ? !pythonCommand : !terminalRunCommands(executionLanguage).some(allowed => normalizeTerminalCommand(allowed) === command)) {
+      setTerminal(items => [...items, `gauntlex@workspace$ ${command}`, `Command not available in this secure workspace. Use: ${commandHint(executionLanguage, pythonUnit?.filename)}`]);
       setTerminalCommand("");
       return false;
     }
     setRunning(true); setSubmitError(""); setTerminalTab("terminal"); setProgramOutput([]); setTerminal(items => [...items, `gauntlex@workspace$ ${command}`]); setTerminalCommand("");
     try {
-      const result = await api<{stdout:string;stderr:string;exitCode:number;timedOut:boolean;durationMS:number}>("/api/execute", { method: "POST", body: JSON.stringify({ language: executionLanguage, files: Object.fromEntries(files.map(file => [file.name, file.content])) }) });
+      const result = await api<{stdout:string;stderr:string;exitCode:number;timedOut:boolean;durationMS:number}>("/api/execute", { method: "POST", body: JSON.stringify({ language: executionLanguage, files: Object.fromEntries(files.map(file => [file.name, file.content])), ...(pythonUnit ? { runFile: pythonUnit.filename, args: pythonCommand?.args || [], stdin } : {}) }) });
       const output = [result.stdout, result.stderr].filter(Boolean).join("\n").split("\n").filter(Boolean);
       setProgramOutput(output.length ? output : ["Program finished with no output."]);
       setTerminal(items => [...items, ...(output.length ? output : ["Program finished with no output."]), `Process finished with exit code ${result.exitCode} (${result.durationMS}ms)`]);
@@ -357,7 +388,7 @@ export function TaskWorkspace() {
       setTerminal([result.submission.learnerFeedback]);setProgramOutput([result.submission.learnerFeedback]);
       if(result.submission.status==="test_failed"){setFailureFeedback(result.submission.learnerFeedback);window.dispatchEvent(new CustomEvent("gauntlex-progress"));return;}
       setSuccessfulSubmissionId(result.submission.id);
-      if(result.audit){loadAuditSessionState(result.audit);}
+      if(result.audit){loadAuditSessionState(result.audit);}else{setAuditSession(null);}
       setShowSuccess(true);
       window.dispatchEvent(new CustomEvent("gauntlex-progress"));
     }catch(error){setSubmitError(error instanceof Error?error.message:"Formal evaluation is unavailable. Please retry.");}
@@ -434,23 +465,26 @@ export function TaskWorkspace() {
       <aside ref={taskNav} role={mobileNav ? "dialog" : undefined} aria-modal={mobileNav || undefined} aria-label="Task navigation" className={`${mobileNav ? "fixed inset-y-0 left-0 z-[60] flex w-[min(300px,88vw)] flex-col" : "hidden"} border-r border-white/10 bg-[#0d0f1a] p-5 lg:row-span-2 lg:sticky lg:top-[58px] lg:flex lg:h-[calc(100vh-58px)] lg:flex-col`}>
         <button aria-label="Close task list" onClick={() => setMobileNav(false)} className="absolute right-4 top-4 lg:hidden"><X/></button>
         <Link to="/curriculum" className="flex items-center gap-3 text-sm text-slate-300"><ArrowLeft size={17}/> Back to curriculum</Link>
-        <p className="mt-8 text-sm text-violet-300">{isSpecialTask ? "Special Task" : "01 Curriculum"}</p><h2 className="mt-2 text-xl font-black">{subject.track}</h2>
+        <p className="mt-8 text-sm text-violet-300">{isSpecialTask ? "Special Task" : pythonUnit ? "Python Curriculum" : "01 Curriculum"}</p><h2 className="mt-2 text-xl font-black">{subject.track}</h2>
         <div className="mt-5 flex items-center gap-3 text-xs"><span>{authoritativeProgress.completed.length} completed</span><div className="h-2 flex-1 rounded-full bg-white/10"><div className="h-full rounded-full bg-lime" style={{width: `${authoritativeProgress.total ? authoritativeProgress.completed.length / authoritativeProgress.total * 100 : 0}%`}}/></div></div>
-        <div className="mt-7 min-h-0 flex-1 space-y-1 overflow-y-auto pr-1">{trackTasks.map((task, index) => { const status = subjectStatus(task,authoritativeProgress); return <Link to={status === "locked" ? "#" : `/tasks/${task.slug}`} key={task.slug} aria-disabled={status === "locked"} tabIndex={status === "locked" ? -1 : undefined} onClick={event => { if (status === "locked") event.preventDefault(); else setMobileNav(false); }} className={`flex items-center gap-3 rounded-lg px-2 py-2.5 text-xs ${task.slug === subject.slug ? "border-l-2 border-violet-400 bg-violet-500/15 pl-3 text-white" : "text-slate-400"}`}>{status === "completed" ? <span className="grid h-5 w-5 place-items-center rounded-full bg-emerald-400 text-[#08120c]"><Check size={12}/></span> : task.slug === subject.slug ? <span className="grid h-5 w-5 place-items-center rounded-full bg-violet-bright"><Circle size={7} fill="white"/></span> : <Circle size={20}/>}<span className="w-6 text-[10px] text-slate-600">{String(index + 1).padStart(2, "0")}</span><span className="truncate">{task.title}</span></Link>;})}</div>
+        <div className="mt-7 min-h-0 flex-1 space-y-1 overflow-y-auto pr-1">{trackTasks.map((task, index) => { const status = subjectStatus(task,authoritativeProgress); return <Link to={status === "locked" ? "#" : taskHref(task.slug)} key={task.slug} aria-disabled={status === "locked"} tabIndex={status === "locked" ? -1 : undefined} onClick={event => { if (status === "locked") event.preventDefault(); else setMobileNav(false); }} className={`flex items-center gap-3 rounded-lg px-2 py-2.5 text-xs ${task.slug === subject.slug ? "border-l-2 border-violet-400 bg-violet-500/15 pl-3 text-white" : "text-slate-400"}`}>{status === "completed" ? <span className="grid h-5 w-5 place-items-center rounded-full bg-emerald-400 text-[#08120c]"><Check size={12}/></span> : task.slug === subject.slug ? <span className="grid h-5 w-5 place-items-center rounded-full bg-violet-bright"><Circle size={7} fill="white"/></span> : <Circle size={20}/>}<span className="w-6 text-[10px] text-slate-600">{String(index + 1).padStart(2, "0")}</span><span className="truncate">{task.title}</span></Link>;})}</div>
         <div className="mt-4 shrink-0 rounded-xl border border-white/10 bg-white/[.03] p-4"><p className="font-bold">Keep going!</p><p className="mt-1 text-xs text-slate-500">You’re making great progress.</p></div>
       </aside>
 
       <main className="min-w-0 p-4 lg:p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4"><div><div className="flex items-center gap-3"><h1 className="text-2xl font-black text-white">{subject.title}</h1><span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs uppercase text-emerald-300">{workspaceLanguage}</span></div><p className="mt-3 max-w-2xl text-sm text-slate-400">{subject.description}</p></div><div className="flex gap-2">{subjectIndex > 0 && <Link to={`/tasks/${curriculum[subjectIndex - 1].slug}`} className="rounded-lg border border-white/20 px-4 py-2 text-sm"><ArrowLeft className="mr-2 inline" size={14}/>Previous</Link>}{auditPassed && nextSubject ? <Link to={`/tasks/${nextSubject.slug}`} className="rounded-lg bg-violet-bright px-4 py-2 text-sm font-bold">Next <ArrowRight className="ml-2 inline" size={14}/></Link> : <button disabled title="Pass the audit to unlock the next task" className="rounded-lg bg-white/10 px-4 py-2 text-sm font-bold text-slate-500">Next <ArrowRight className="ml-2 inline" size={14}/></button>}</div></div>
+        <div className="flex flex-wrap items-start justify-between gap-4"><div><div className="flex items-center gap-3"><h1 className="text-2xl font-black text-white">{subject.title}</h1><span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs uppercase text-emerald-300">{workspaceLanguage}</span></div><p className="mt-3 max-w-2xl text-sm text-slate-400">{subject.description}</p></div><div className="flex gap-2">{subjectIndex > 0 && <Link to={taskHref(taskPool[subjectIndex - 1].slug)} className="rounded-lg border border-white/20 px-4 py-2 text-sm"><ArrowLeft className="mr-2 inline" size={14}/>Previous</Link>}{auditPassed && nextSubject ? <Link to={taskHref(nextSubject.slug)} className="rounded-lg bg-violet-bright px-4 py-2 text-sm font-bold">Next <ArrowRight className="ml-2 inline" size={14}/></Link> : <button disabled title="Pass the audit to unlock the next task" className="rounded-lg bg-white/10 px-4 py-2 text-sm font-bold text-slate-500">Next <ArrowRight className="ml-2 inline" size={14}/></button>}</div></div>
 
-        <div className="mt-6 flex overflow-x-auto border-b border-white/10" aria-label="Task information">{["Description", "Examples", "Requirements", "Tips"].map(tab => <button key={tab} aria-pressed={activeInfo === tab} onClick={() => setActiveInfo(tab)} className={`shrink-0 px-4 py-3 text-sm ${activeInfo === tab ? "border-b-2 border-violet-400 bg-violet-500/10 text-white" : "text-slate-400"}`}>{tab}</button>)}</div>
+        <div className="mt-6 flex overflow-x-auto border-b border-white/10" aria-label="Task information">{["Description", "Examples", "Requirements", "Tips"].map(tab => <button key={tab} aria-pressed={activeInfo === tab} onClick={() => setActiveInfo(tab as ChallengeTab)} className={`shrink-0 px-4 py-3 text-sm ${activeInfo === tab ? "border-b-2 border-violet-400 bg-violet-500/10 text-white" : "text-slate-400"}`}>{tab}</button>)}</div>
         <section className="min-h-44 px-1 py-5 text-sm leading-6 text-slate-300">
+          {pythonUnit ? <CurriculumBrief markdown={challengeBriefSections(details.content)[activeInfo]} taskTitle={subject.title} fallback="Loading challenge information…"/> : <>
           {activeInfo === "Description" && <><h2 className="text-base font-bold text-white">{subject.title}</h2><CurriculumBrief markdown={details.content} taskTitle={subject.title} fallback={subject.description}/>{expected && <><h3 className="mt-4 font-bold text-white">Expected output</h3><div className="mt-2 flex items-center justify-between rounded-lg border border-white/15 bg-black/20 px-4 py-3 font-mono"><span>{expected}</span><button onClick={() => navigator.clipboard.writeText(expected)} className="flex items-center gap-2 rounded-md border border-white/10 px-3 py-1 text-xs"><Clipboard size={13}/>Copy</button></div></>}</>}
           {activeInfo === "Examples" && <><h2 className="font-bold text-white">Project information</h2><p className="mt-3">Language: {subject.language}</p><p>Track: {subject.track}</p><p>Automated tests: {subject.hasAutomatedTests ? "Available" : "AI and audit evaluation"}</p></>}
           {activeInfo === "Requirements" && <p>Complete the subject brief, pass the server-owned formal tests, and demonstrate your understanding during the private AI audit.</p>}
           {activeInfo === "Tips" && <p><Lightbulb className="mr-2 inline text-yellow" size={17}/>Break the problem into smaller pieces, test each piece independently, and ask the AI Guide for a Socratic hint when you are stuck.</p>}
+          </>}
         </section>
 
+        {pythonUnit && <label className="mb-3 block text-xs text-slate-400">Program input (stdin)<textarea value={stdin} onChange={event => setStdin(event.target.value)} className="mt-2 block w-full rounded-lg border border-white/15 bg-black/20 p-3 font-mono text-white" rows={2}/></label>}
         <section className="overflow-visible rounded-xl border border-white/15 bg-[#0c0f18]">
           <div className="relative z-40 flex min-h-12 items-center justify-between gap-3 border-b border-white/10 bg-white/[.025] px-3 py-1.5">
             <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-0.5">
@@ -461,7 +495,7 @@ export function TaskWorkspace() {
               <button type="button" onClick={openNewFileDialog} title="Add source file" aria-label="Add source file" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-white/10 hover:text-white"><Plus size={15}/></button>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              <SelectMenu value={workspaceLanguage} options={LANGUAGE_OPTIONS} onChange={changeLanguage} ariaLabel="Execution language" dark align="right" className="w-36" />
+              <SelectMenu value={workspaceLanguage} options={pythonUnit ? LANGUAGE_OPTIONS.filter(option => option.value === "python") : LANGUAGE_OPTIONS} onChange={changeLanguage} ariaLabel="Execution language" dark align="right" className="w-36" />
             </div>
           </div>
           <div className="relative z-0 h-[360px] overflow-hidden rounded-b-xl bg-[#0a0d15]">

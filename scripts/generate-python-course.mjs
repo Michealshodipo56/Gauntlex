@@ -46,7 +46,7 @@ for (const section of fs.readdirSync(authoredRoot).sort()) {
       instructionUrl: `https://github.com/Michealshodipo56/python-curriculum/blob/${revision}/${prefix}/README.md`,
       external: false,
     });
-    challenges[slug] = { entrypoint: meta.entrypoint, tests };
+    challenges[slug] = { entrypoint: meta.entrypoint, brief: instructions.replaceAll("\r\n", "\n"), tests };
   }
   modules.push({ number, title, entry_requirements: `Practice ${[...concepts].join(", ")}. Follow each challenge's requirements and examples in numeric order.` });
 }

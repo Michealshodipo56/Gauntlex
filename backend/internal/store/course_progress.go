@@ -12,7 +12,7 @@ import (
 var (
 	ErrCourseNotEnrolled   = errors.New("course is not enrolled")
 	ErrCourseUnitLocked    = errors.New("course unit is locked")
-	ErrCourseUnitUnchecked = errors.New("pass the challenge checks before completing it")
+	ErrCourseUnitUnchecked = errors.New("pass formal evaluation and the audit before completing this challenge")
 )
 
 func (s *Store) ActiveLearningPath(ctx context.Context, userID string) (string, error) {
@@ -96,6 +96,11 @@ func (s *Store) CourseProgressForUser(ctx context.Context, userID, courseID stri
 		}
 		dayRows.Close()
 	}
+	if courseID == "python" {
+		if err := s.addPythonAuditProgress(ctx, userID, snapshot); err != nil {
+			return nil, err
+		}
+	}
 	snapshot.Streak = consecutiveDayCount(activeDays, time.Now())
 	return snapshot, nil
 }
@@ -130,7 +135,7 @@ func (s *Store) CompleteCourseUnit(ctx context.Context, userID, courseID, slug s
 	if status != "current" {
 		return ErrCourseUnitLocked
 	}
-	if courseID == "python" && !checksPassed {
+	if courseID == "python" {
 		return ErrCourseUnitUnchecked
 	}
 	if _, err = tx.Exec(ctx, `UPDATE user_course_progress SET status='completed',attempts=attempts+CASE WHEN course_id='python' THEN 0 ELSE 1 END,completed_at=COALESCE(completed_at,now()),updated_at=now() WHERE user_id=$1 AND course_id=$2 AND unit_slug=$3`, userID, courseID, slug); err != nil {

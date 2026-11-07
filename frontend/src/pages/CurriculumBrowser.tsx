@@ -1,3 +1,4 @@
+import { useCourseCurriculum, taskHref } from "../lib/useCourseCurriculum";
 import {
   ArrowRight,
   Bell,
@@ -32,7 +33,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Logo } from "../components/landing/Logo";
-import { curriculum, curriculumTracks, getCurriculumStages, specialTasks, subjectStatus, type CurriculumSubject } from "../lib/curriculum";
+import { subjectStatus, type CurriculumSubject } from "../lib/curriculum";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
 import { useUser } from "../lib/auth";
 import { AccountMenu } from "../components/platform/AccountMenu";
@@ -40,7 +41,6 @@ import { SelectMenu } from "../components/platform/SelectMenu";
 import { ProgressState } from "../components/platform/ProgressState";
 import { useLearningPaths } from "../lib/useLearningPaths";
 import { TypeScriptCurriculum } from "./TypeScriptCurriculum";
-import { PythonCurriculum } from "./PythonCurriculum";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 type ModStatus = "completed" | "current" | "locked";
@@ -427,6 +427,7 @@ function TopBar() {
 
 // ── Main Page ──────────────────────────────────────────────────────────────
 function CoreCurriculumBrowser() {
+  const { curriculum, curriculumTracks, getCurriculumStages, specialTasks } = useCourseCurriculum();
   const navigate = useNavigate();
   const location = useLocation();
   const progress     = useCurriculumProgress();
@@ -446,7 +447,7 @@ function CoreCurriculumBrowser() {
       if (stage) setSelMod(stage.id);
     }
     initialized.current = true;
-  }, [location.search, progress]);
+  }, [location.search, progress, curriculum, getCurriculumStages]);
   const showModule = (id: number) => {
     setSelMod(id);
     if (window.matchMedia("(max-width: 1023px)").matches) detailRef.current?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
@@ -455,7 +456,7 @@ function CoreCurriculumBrowser() {
   const arrangedModules = useMemo(() => getCurriculumStages(track).map(stage => ({
     mod: { id: stage.id, title: stage.title, tasks: stage.tasks.length, description: stage.description },
     tasks: stage.tasks,
-  })), [track]);
+  })), [track, getCurriculumStages]);
   const courseTasks = useMemo(() => arrangedModules.flatMap(stage => stage.tasks), [arrangedModules]);
   const modules = arrangedModules.map(({ mod, tasks }) => {
     const statuses = tasks.map(task => subjectStatus(task, progress));
@@ -504,7 +505,7 @@ function CoreCurriculumBrowser() {
         <div className="flex items-center justify-between gap-4"><Link to="/dashboard" className="text-xs text-slate-400">← Dashboard</Link><span className="font-hand text-lg text-lime">Small steps. Real skills.</span></div>
         <div className="mt-4"><SelectMenu value={track} onChange={value => { setTrack(value); setSelMod(1); }} options={curriculumTracks.map(value => ({ value, label: value }))} ariaLabel="Curriculum track" dark/></div>
         <nav aria-label="Curriculum sections" className="mt-3 flex gap-2 overflow-x-auto pb-1">{NAV_ITEMS.map(({ key, label, Icon }) => <button key={key} aria-pressed={activeNav === key} onClick={() => setActiveNav(key)} className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold ${activeNav === key ? "bg-lime text-ink" : "bg-white/5 text-slate-400"}`}><Icon size={14}/>{label}</button>)}</nav>
-        <details className="mt-3 rounded-xl border border-white/10 p-3 text-xs"><summary className="cursor-pointer font-bold text-violet-200">Special tasks · Shell challenges</summary><p className="mt-2 text-slate-400">Optional practice, separate from your main path.</p><div className="mt-3 max-h-56 space-y-1 overflow-y-auto">{specialTasks.map(task => <Link key={task.slug} to={`/tasks/${task.slug}`} className="block rounded-lg bg-white/5 px-3 py-2.5 text-slate-300">{task.title}</Link>)}</div></details>
+        <details className="mt-3 rounded-xl border border-white/10 p-3 text-xs"><summary className="cursor-pointer font-bold text-violet-200">Special tasks · Shell challenges</summary><p className="mt-2 text-slate-400">Optional practice, separate from your main path.</p><div className="mt-3 max-h-56 space-y-1 overflow-y-auto">{specialTasks.map(task => <Link key={task.slug} to={taskHref(task.slug)} className="block rounded-lg bg-white/5 px-3 py-2.5 text-slate-300">{task.title}</Link>)}</div></details>
       </div>
 
       {/* 3-col body */}
@@ -588,7 +589,7 @@ function CoreCurriculumBrowser() {
               <p className="mt-1 text-[10px] leading-4 text-slate-500">Optional command-line practice. These tasks do not block your Go path.</p>
               <div className="mt-2 max-h-56 space-y-1 overflow-y-auto pr-0.5">
                 {specialTasks.map(task => (
-                  <Link key={task.slug} to={`/tasks/${task.slug}`} className="flex items-center gap-2 rounded-lg bg-white/[.04] px-2.5 py-2 text-[10px] text-slate-300 hover:bg-white/[.08]">
+                  <Link key={task.slug} to={taskHref(task.slug)} className="flex items-center gap-2 rounded-lg bg-white/[.04] px-2.5 py-2 text-[10px] text-slate-300 hover:bg-white/[.08]">
                     <Zap size={11} className="shrink-0 text-violet-300"/>
                     <span className="truncate">{task.title}</span>
                   </Link>
@@ -743,7 +744,7 @@ function CoreCurriculumBrowser() {
             </div>
             <button
               disabled={!nextTask || subjectStatus(nextTask, progress) === "locked"}
-              onClick={() => nextTask && navigate(`/tasks/${nextTask.slug}`)}
+              onClick={() => nextTask && navigate(taskHref(nextTask.slug))}
               className="mt-4 w-full flex items-center justify-center gap-2 rounded-xl bg-[#6A30FF] py-2.5 text-xs font-extrabold text-white hover:bg-[#7c42ff] transition-all disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-slate-500"
             >
               Continue Module <ArrowRight size={13} />
@@ -759,7 +760,7 @@ function CoreCurriculumBrowser() {
                 const taskLabel = `${String(i + 1).padStart(2, "0")} · ${task.title}`;
                 return available ? (
                 <Link
-                  to={`/tasks/${task.slug}`}
+                  to={taskHref(task.slug)}
                   key={task.slug}
                   className={`flex items-center gap-2.5 rounded-xl px-3 py-2 border text-[11px] font-medium transition-all ${
                     status === "current" || status === "auditing" || status === "submitted"
@@ -842,7 +843,7 @@ function CoreCurriculumBrowser() {
                   const available = status !== "locked";
                   const item = <>{status === "completed" ? <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#BDFB47] text-[10px] font-black text-[#11121B]">✓</span> : available ? <Play size={12} fill="#A47FFF" className="shrink-0 text-[#A47FFF]" /> : <Lock size={12} className="shrink-0 text-slate-600" />}<span className="min-w-0 flex-1"><span className="block truncate">{String(index + 1).padStart(2, "0")} · {task.title}</span><span className="mt-0.5 block text-[9px] font-normal text-slate-600">{status === "completed" ? "Completed · open to review" : available ? "Current task · open workspace" : "Complete earlier tasks to unlock"}</span></span></>;
                   return available
-                    ? <Link key={task.slug} to={`/tasks/${task.slug}`} className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-[11px] font-semibold ${status === "completed" ? "border-[#BDFB47]/15 bg-[#BDFB47]/[.04] text-slate-300 hover:border-[#BDFB47]/35" : "border-[#6A30FF]/40 bg-[#6A30FF]/10 text-white hover:bg-[#6A30FF]/20"}`}>{item}</Link>
+                    ? <Link key={task.slug} to={taskHref(task.slug)} className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-[11px] font-semibold ${status === "completed" ? "border-[#BDFB47]/15 bg-[#BDFB47]/[.04] text-slate-300 hover:border-[#BDFB47]/35" : "border-[#6A30FF]/40 bg-[#6A30FF]/10 text-white hover:bg-[#6A30FF]/20"}`}>{item}</Link>
                     : <div key={task.slug} aria-disabled="true" className="flex cursor-not-allowed items-center gap-2.5 rounded-xl border border-white/[.05] bg-white/[.02] px-3 py-2.5 text-[11px] font-semibold text-slate-600">{item}</div>;
                 })}
               </div>
@@ -877,11 +878,9 @@ function CoreCurriculumBrowser() {
 
 export function CurriculumBrowser() {
   const { activePath } = useLearningPaths();
-  return activePath === "python" ? (
-    <PythonCurriculum />
-  ) : activePath === "typescript" ? (
+  return activePath === "typescript" ? (
     <TypeScriptCurriculum />
   ) : (
-    <CoreCurriculumBrowser />
+    <CoreCurriculumBrowser key={activePath} />
   );
 }

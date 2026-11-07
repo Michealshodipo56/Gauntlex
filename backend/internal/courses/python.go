@@ -14,6 +14,7 @@ import (
 var pythonChallengeJSON []byte
 
 type pythonChallenge struct {
+	Brief      string            `json:"brief"`
 	Entrypoint string            `json:"entrypoint"`
 	Tests      map[string]string `json:"tests"`
 }
@@ -25,6 +26,14 @@ var pythonChallenges = func() map[string]pythonChallenge {
 	}
 	return challenges
 }()
+
+func PythonBrief(slug string) (string, error) {
+	challenge, ok := pythonChallenges[slug]
+	if !ok || challenge.Brief == "" {
+		return "", fmt.Errorf("unknown Python brief")
+	}
+	return challenge.Brief, nil
+}
 
 // PreparePythonCheck supplies the pinned package's checks, never learner-owned
 // pytest configuration or test files. Preserve starter/ and tests/ layout so

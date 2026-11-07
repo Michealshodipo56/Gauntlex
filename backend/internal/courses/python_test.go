@@ -23,6 +23,10 @@ func TestEveryPythonChallengeHasTrustedPackageChecks(t *testing.T) {
 			t.Fatalf("out-of-order slug %q", slug)
 		}
 		challenge := pythonChallenges[slug]
+		brief, err := PythonBrief(slug)
+		if err != nil || brief == "" || brief != challenge.Brief {
+			t.Fatalf("missing trusted audit brief: %s", slug)
+		}
 		request, err := PreparePythonCheck(slug, map[string]string{path.Base(challenge.Entrypoint): "# learner source"})
 		if err != nil {
 			t.Fatalf("%s: %v", slug, err)

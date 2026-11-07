@@ -38,17 +38,31 @@ replacement assignment. Old task bookmarks offer a route to the updated curricul
 
 Python workspaces accept standard input and quoted command arguments. Terminal
 commands select a submitted Python file; they are not arbitrary shell commands.
-Use **Run challenge checks** or `python -m pytest tests -q` to check an assignment.
+Use `python -m pytest tests -q` for an informal check, or **Submit for Evaluation** for formal evaluation.
 
 `POST /api/courses/python/units/{unitSlug}/check` verifies the active course and
 unlocked task, adds the server-owned test package, and sends it to the isolated
 execution worker. Learners cannot provide test files or pytest configuration.
 Responses contain a safe result summary, without hidden assertion source.
 
-A successful ordinary run does not complete a Python challenge. The backend
-records a passing check before permitting completion, then awards XP once and
-unlocks the next challenge. Editing code invalidates the workspace's completion
-button; stale responses from an older edit or task cannot enable it again.
+Python uses the same dashboard, curriculum map, progress screen, task workspace,
+submission results, and private audit dialog as Core. Only the course content
+and progress change. The authored starter filename and README sections are
+preserved; examples render as compact blocks without newline-generated gaps.
+
+**Submit for Evaluation** creates an immutable attempt, runs the server-owned
+tests, and opens a three-question audit after they pass. Pending audits and
+answers survive reloads. Failed tests or audits allow a fresh attempt. Passing
+all audit questions completes the challenge, awards 150 XP once, and unlocks
+the next Python challenge. Runs and informal checks cannot bypass the audit,
+including through the older direct-completion endpoint. If the Python auditor
+is unavailable, the answer remains ungraded and can be retried.
+
+Migration 0012 gives shared submission records an explicit Python course/task
+identity, while preserving Core subject records and independent course progress.
+Existing Python completions remain reviewable; they are not relabeled as passed
+audits. Audit questions use the pinned, server-owned README and the submitted
+source snapshot; hidden tests and private criteria are never sent to the Guide.
 
 The Python Docker image and E2B runtime template include pytest. Rebuild the
 Python image or E2B template as part of this rollout; a running old template is
@@ -75,7 +89,8 @@ build. Run `go test ./...` in `backend` and `npm test` in `e2b-worker`.
 
 Database tests use `TEST_DATABASE_URL` and create isolated schemas. They cover
 archiving legacy Python progress, leaving TypeScript intact, refusing unchecked
-or locked completions, and unlocking the next assignment after passing checks.
+or locked completions, submission/audit ownership, failed and partial audits,
+pending-audit reloads, idempotent rewards, and unlocking only after a passed audit.
 Backend CI already provides an ephemeral PostgreSQL service for these tests.
 
 The supplied challenge checks are used as authored. This integration does not

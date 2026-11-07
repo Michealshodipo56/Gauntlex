@@ -21,6 +21,15 @@ const { loadLearningSelection, saveLearningSelection } = await load("../src/lib/
 const typeScriptSequence = JSON.parse(await readFile(new URL("../../typescript-curriculum/curriculum/sequence.json", import.meta.url), "utf8"));
 const { pythonModules, pythonUnits } = await load("../src/generated/pythonCurriculum.ts");
 const { challengeBriefSections, parsePythonCommand } = await load("../src/lib/challengeBrief.ts");
+const { parseBrief } = await load("../src/lib/curriculumBrief.ts");
+
+test("example blocks ignore blank-line spacing while preserving code", () => {
+  const blocks = parseBrief("### Example Output\n\n\n\n```text\nHello, world!\n  indented line\n\nlast line\n```\n\n", "First Signal");
+  assert.deepEqual(blocks, [
+    { type: "heading", level: 3, text: "Example Output" },
+    { type: "code", text: "Hello, world!\n  indented line\n\nlast line" },
+  ]);
+});
 
 test("TypeScript curriculum preserves its authored sequence", () => {
   assert.equal(typeScriptSequence.modules.length, 22);
@@ -67,6 +76,9 @@ test("Python uses all 409 authored challenges in numeric prerequisite order", as
     await access(new URL(`../../python-curriculum/${unit.editablePath}`, import.meta.url));
     const sections = challengeBriefSections(brief);
     for (const tab of ["Description", "Examples", "Requirements", "Tips"]) assert.ok(sections[tab], `${unit.slug}: empty ${tab}`);
+    const examples = parseBrief(sections.Examples, unit.title);
+    assert.ok(examples.length, `${unit.slug}: examples render no blocks`);
+    assert.ok(examples.every(block => block.type !== "paragraph" || block.text.trim()), `${unit.slug}: blank spacing block`);
   }
   assert.equal(pythonUnits[314].slug, "python-315-safe-relative-path");
   assert.equal(pythonUnits[314].prerequisites[0], "python-314-http-api-server");
