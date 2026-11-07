@@ -134,7 +134,6 @@ export function TaskWorkspace() {
   const { curriculum, specialTasks } = useCourseCurriculum();
   const pythonUnit = getPythonUnit(unitSlug || taskSlug);
   const subject = pythonUnit ? pythonSubjects.find(item => item.slug === pythonUnit.slug)! : getSubject(taskSlug);
-  const [stdin, setStdin] = useState("");
   const isSpecialTask = specialTasks.some(item => item.slug === subject.slug);
   const taskPool = isSpecialTask ? specialTasks : curriculum;
   const subjectIndex = taskPool.findIndex(item => item.slug === subject.slug);
@@ -280,7 +279,6 @@ export function TaskWorkspace() {
         }
       }).catch(error => { if (active) setSubmitError(String(error)); });
     } else void loadSubjectDetails(subject).then(value => { if (active) setDetails(value); });
-    setStdin("");
     const workspace = initialWorkspace(subject);
     setWorkspaceLanguage(workspace.language);
     setFiles(workspace.files);
@@ -377,7 +375,7 @@ export function TaskWorkspace() {
     }
     setRunning(true); setSubmitError(""); setTerminalTab("terminal"); setProgramOutput([]); setTerminal(items => [...items, `gauntlex@workspace$ ${command}`]); setTerminalCommand("");
     try {
-      const result = await api<{stdout:string;stderr:string;exitCode:number;timedOut:boolean;durationMS:number}>("/api/execute", { method: "POST", body: JSON.stringify({ language: executionLanguage, files: Object.fromEntries(files.map(file => [file.name, file.content])), ...(pythonUnit ? { runFile: pythonUnit.filename, args: pythonCommand?.args || [], stdin } : {}) }) });
+      const result = await api<{stdout:string;stderr:string;exitCode:number;timedOut:boolean;durationMS:number}>("/api/execute", { method: "POST", body: JSON.stringify({ language: executionLanguage, files: Object.fromEntries(files.map(file => [file.name, file.content])), ...(pythonUnit ? { runFile: pythonUnit.filename, args: pythonCommand?.args || [] } : {}) }) });
       const output = [result.stdout, result.stderr].filter(Boolean).join("\n").split("\n").filter(Boolean);
       setProgramOutput(output.length ? output : ["Program finished with no output."]);
       setTerminal(items => [...items, ...(output.length ? output : ["Program finished with no output."]), `Process finished with exit code ${result.exitCode} (${result.durationMS}ms)`]);
@@ -491,7 +489,6 @@ export function TaskWorkspace() {
           </>}
         </section>
 
-        {pythonUnit && <label className="mb-3 block text-xs text-slate-400">Program input (stdin)<textarea value={stdin} onChange={event => setStdin(event.target.value)} className="mt-2 block w-full rounded-lg border border-white/15 bg-black/20 p-3 font-mono text-white" rows={2}/></label>}
         <section className="overflow-visible rounded-xl border border-white/15 bg-[#0c0f18]">
           <div className="relative z-40 flex min-h-12 items-center justify-between gap-3 border-b border-white/10 bg-white/[.025] px-3 py-1.5">
             <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-0.5">

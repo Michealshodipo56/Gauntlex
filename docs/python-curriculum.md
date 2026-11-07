@@ -36,7 +36,7 @@ replacement assignment. Old task bookmarks offer a route to the updated curricul
 
 ## Running and checking work
 
-Python workspaces accept standard input and quoted command arguments. Terminal
+Python workspaces accept quoted command arguments. Terminal
 commands select a submitted Python file; they are not arbitrary shell commands.
 Use `python -m pytest tests -q` for an informal check, or **Submit for Evaluation** for formal evaluation.
 
