@@ -470,7 +470,7 @@ export function TaskWorkspace() {
         <div className="flex justify-end gap-2 border-t border-white/[.07] bg-black/10 px-6 py-4"><button type="button" onClick={() => setShowNewFile(false)} className="rounded-xl border border-white/10 px-4 py-2.5 text-xs font-bold text-slate-300 hover:bg-white/[.06]">Cancel</button><button type="submit" className="rounded-xl bg-violet-bright px-5 py-2.5 text-xs font-black text-white shadow-[0_10px_30px_rgba(106,48,255,.25)] hover:bg-violet-500"><Plus size={14} className="mr-1.5 inline"/>Create file</button></div>
       </form>
     </Dialog>}
-    <header className="sticky top-0 z-40 flex h-[58px] items-center border-b border-white/10 bg-[#0b0d16]/95 px-4 backdrop-blur-xl lg:px-8">
+    <header className="sticky top-0 z-50 flex h-[58px] items-center border-b border-white/10 bg-[#0b0d16]/95 px-4 backdrop-blur-xl lg:px-8">
       <button aria-label="Open task navigation" onClick={() => setMobileNav(true)} className="mr-3 lg:hidden"><Menu /></button>
       <Link to="/dashboard"><Logo size={30} showWordmark dark /></Link>
       <nav className="ml-10 hidden gap-5 text-sm font-semibold lg:flex"><Link to="/dashboard">Learn</Link><Link to="/curriculum">Curriculum</Link><Link to="/playground">Playground</Link><Link to="/progress">Progress</Link><Link to="/community">Community</Link></nav>
@@ -502,7 +502,7 @@ export function TaskWorkspace() {
         </section>
 
         <section className="overflow-visible rounded-xl border border-white/15 bg-[#0c0f18]">
-          <div className="relative z-40 flex min-h-12 items-center justify-between gap-3 border-b border-white/10 bg-white/[.025] px-3 py-1.5">
+          <div className="relative z-10 flex min-h-12 items-center justify-between gap-3 border-b border-white/10 bg-white/[.025] px-3 py-1.5">
             <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-0.5">
               {files.map(file => <div key={file.id} className={`group flex shrink-0 items-center rounded-lg border text-xs font-bold ${file.id === activeFileId ? "border-violet-500/30 bg-violet-500/10 text-white" : "border-transparent text-slate-500 hover:bg-white/5 hover:text-slate-300"}`}>
                 <button type="button" onClick={() => setActiveFileId(file.id)} className="flex items-center gap-2 py-2 pl-3"><FileText size={14} className={file.id === activeFileId ? "text-violet-300" : "text-slate-600"}/><span>{file.name}</span></button>

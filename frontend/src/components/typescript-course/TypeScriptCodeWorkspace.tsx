@@ -137,7 +137,7 @@ export function FocusedCodeWorkspace({
   return (
     <>
       <section className="overflow-visible rounded-xl border border-white/15 bg-[#0c0f18]">
-        <div className="relative z-40 flex min-h-12 items-center justify-between gap-3 border-b border-white/10 bg-white/[.025] px-3 py-1.5">
+        <div className="relative z-10 flex min-h-12 items-center justify-between gap-3 border-b border-white/10 bg-white/[.025] px-3 py-1.5">
           <div className="flex items-center gap-2 rounded-lg border border-violet-500/30 bg-violet-500/10 px-3 py-2 text-xs font-bold text-white">
             <span className="h-2 w-2 rounded-full bg-[#3178C6]" /> {filename}
           </div>

@@ -122,7 +122,7 @@ export const pythonUnits = [
     "id": "001",
     "slug": "python-001-hello",
     "title": "First Signal",
-    "objective": "Every program begins with an observable result. In this challenge, create a Python script that sends a welcome message to the terminal. The goal is to understand what happens when the interpreter runs a source file and how a program communicates through standard output.",
+    "objective": "Your task is to edit main.py and write a Python program that prints exactly Hello, world! in the terminal. The output must appear once, with the same capitalization, comma, exclamation mark, and final newline shown below. Do not ask for input or print anything else.",
     "module": 1,
     "moduleTitle": "Foundations",
     "order": 1,
@@ -136,7 +136,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/01-foundations/001-hello/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/01-foundations/001-hello/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/01-foundations/001-hello/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/01-foundations/001-hello/README.md",
     "external": false
   },
   {
@@ -159,7 +159,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/01-foundations/002-displaynumber/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/01-foundations/002-displaynumber/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/01-foundations/002-displaynumber/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/01-foundations/002-displaynumber/README.md",
     "external": false
   },
   {
@@ -182,7 +182,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/01-foundations/003-two-lines/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/01-foundations/003-two-lines/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/01-foundations/003-two-lines/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/01-foundations/003-two-lines/README.md",
     "external": false
   },
   {
@@ -205,7 +205,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/01-foundations/004-addition/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/01-foundations/004-addition/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/01-foundations/004-addition/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/01-foundations/004-addition/README.md",
     "external": false
   },
   {
@@ -228,7 +228,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/01-foundations/005-greeting/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/01-foundations/005-greeting/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/01-foundations/005-greeting/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/01-foundations/005-greeting/README.md",
     "external": false
   },
   {
@@ -251,7 +251,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/01-foundations/006-name-card/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/01-foundations/006-name-card/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/01-foundations/006-name-card/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/01-foundations/006-name-card/README.md",
     "external": false
   },
   {
@@ -274,7 +274,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/01-foundations/007-rectangle/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/01-foundations/007-rectangle/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/01-foundations/007-rectangle/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/01-foundations/007-rectangle/README.md",
     "external": false
   },
   {
@@ -297,7 +297,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/01-foundations/008-remainder/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/01-foundations/008-remainder/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/01-foundations/008-remainder/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/01-foundations/008-remainder/README.md",
     "external": false
   },
   {
@@ -320,7 +320,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/01-foundations/009-initials/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/01-foundations/009-initials/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/01-foundations/009-initials/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/01-foundations/009-initials/README.md",
     "external": false
   },
   {
@@ -343,7 +343,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/01-foundations/010-shout/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/01-foundations/010-shout/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/01-foundations/010-shout/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/01-foundations/010-shout/README.md",
     "external": false
   },
   {
@@ -366,7 +366,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/01-foundations/011-next-year/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/01-foundations/011-next-year/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/01-foundations/011-next-year/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/01-foundations/011-next-year/README.md",
     "external": false
   },
   {
@@ -389,7 +389,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/01-foundations/012-even-or-odd/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/01-foundations/012-even-or-odd/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/01-foundations/012-even-or-odd/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/01-foundations/012-even-or-odd/README.md",
     "external": false
   },
   {
@@ -412,7 +412,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/01-foundations/013-larger/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/01-foundations/013-larger/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/01-foundations/013-larger/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/01-foundations/013-larger/README.md",
     "external": false
   },
   {
@@ -435,7 +435,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/02-control-flow/014-grade/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/02-control-flow/014-grade/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/02-control-flow/014-grade/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/02-control-flow/014-grade/README.md",
     "external": false
   },
   {
@@ -458,7 +458,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/02-control-flow/015-access/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/02-control-flow/015-access/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/02-control-flow/015-access/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/02-control-flow/015-access/README.md",
     "external": false
   },
   {
@@ -481,7 +481,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/02-control-flow/016-count/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/02-control-flow/016-count/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/02-control-flow/016-count/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/02-control-flow/016-count/README.md",
     "external": false
   },
   {
@@ -504,7 +504,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/02-control-flow/017-sum-range/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/02-control-flow/017-sum-range/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/02-control-flow/017-sum-range/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/02-control-flow/017-sum-range/README.md",
     "external": false
   },
   {
@@ -527,7 +527,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/02-control-flow/018-countdown/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/02-control-flow/018-countdown/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/02-control-flow/018-countdown/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/02-control-flow/018-countdown/README.md",
     "external": false
   },
   {
@@ -550,7 +550,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/02-control-flow/019-even-sum/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/02-control-flow/019-even-sum/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/02-control-flow/019-even-sum/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/02-control-flow/019-even-sum/README.md",
     "external": false
   },
   {
@@ -573,7 +573,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/02-control-flow/020-multiplication-table/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/02-control-flow/020-multiplication-table/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/02-control-flow/020-multiplication-table/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/02-control-flow/020-multiplication-table/README.md",
     "external": false
   },
   {
@@ -596,7 +596,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/02-control-flow/021-digit-count/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/02-control-flow/021-digit-count/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/02-control-flow/021-digit-count/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/02-control-flow/021-digit-count/README.md",
     "external": false
   },
   {
@@ -619,7 +619,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/02-control-flow/022-number-guess/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/02-control-flow/022-number-guess/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/02-control-flow/022-number-guess/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/02-control-flow/022-number-guess/README.md",
     "external": false
   },
   {
@@ -642,7 +642,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/03-collections/023-list-length/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/03-collections/023-list-length/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/03-collections/023-list-length/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/03-collections/023-list-length/README.md",
     "external": false
   },
   {
@@ -665,7 +665,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/03-collections/024-list-ends/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/03-collections/024-list-ends/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/03-collections/024-list-ends/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/03-collections/024-list-ends/README.md",
     "external": false
   },
   {
@@ -688,7 +688,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/03-collections/025-list-total/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/03-collections/025-list-total/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/03-collections/025-list-total/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/03-collections/025-list-total/README.md",
     "external": false
   },
   {
@@ -711,7 +711,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/03-collections/026-list-maximum/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/03-collections/026-list-maximum/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/03-collections/026-list-maximum/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/03-collections/026-list-maximum/README.md",
     "external": false
   },
   {
@@ -734,7 +734,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/03-collections/027-reverse-words/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/03-collections/027-reverse-words/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/03-collections/027-reverse-words/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/03-collections/027-reverse-words/README.md",
     "external": false
   },
   {
@@ -757,7 +757,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/03-collections/028-filter-even/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/03-collections/028-filter-even/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/03-collections/028-filter-even/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/03-collections/028-filter-even/README.md",
     "external": false
   },
   {
@@ -780,7 +780,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/03-collections/029-unique-order/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/03-collections/029-unique-order/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/03-collections/029-unique-order/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/03-collections/029-unique-order/README.md",
     "external": false
   },
   {
@@ -803,7 +803,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/03-collections/030-word-frequency/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/03-collections/030-word-frequency/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/03-collections/030-word-frequency/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/03-collections/030-word-frequency/README.md",
     "external": false
   },
   {
@@ -826,7 +826,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/03-collections/031-sort-numbers/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/03-collections/031-sort-numbers/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/03-collections/031-sort-numbers/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/03-collections/031-sort-numbers/README.md",
     "external": false
   },
   {
@@ -849,7 +849,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/03-collections/032-middle-slice/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/03-collections/032-middle-slice/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/03-collections/032-middle-slice/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/03-collections/032-middle-slice/README.md",
     "external": false
   },
   {
@@ -872,7 +872,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/03-collections/033-set-overlap/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/03-collections/033-set-overlap/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/03-collections/033-set-overlap/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/03-collections/033-set-overlap/README.md",
     "external": false
   },
   {
@@ -895,7 +895,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/03-collections/034-pair-count/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/03-collections/034-pair-count/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/03-collections/034-pair-count/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/03-collections/034-pair-count/README.md",
     "external": false
   },
   {
@@ -918,7 +918,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/04-functions/035-sum-function/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/04-functions/035-sum-function/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/04-functions/035-sum-function/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/04-functions/035-sum-function/README.md",
     "external": false
   },
   {
@@ -941,7 +941,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/04-functions/036-absolute-function/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/04-functions/036-absolute-function/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/04-functions/036-absolute-function/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/04-functions/036-absolute-function/README.md",
     "external": false
   },
   {
@@ -964,7 +964,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/04-functions/037-factorial/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/04-functions/037-factorial/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/04-functions/037-factorial/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/04-functions/037-factorial/README.md",
     "external": false
   },
   {
@@ -987,7 +987,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/04-functions/038-palindrome/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/04-functions/038-palindrome/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/04-functions/038-palindrome/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/04-functions/038-palindrome/README.md",
     "external": false
   },
   {
@@ -1010,7 +1010,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/04-functions/039-vowel-count/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/04-functions/039-vowel-count/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/04-functions/039-vowel-count/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/04-functions/039-vowel-count/README.md",
     "external": false
   },
   {
@@ -1033,7 +1033,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/04-functions/040-prime-check/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/04-functions/040-prime-check/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/04-functions/040-prime-check/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/04-functions/040-prime-check/README.md",
     "external": false
   },
   {
@@ -1056,7 +1056,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/04-functions/041-fibonacci/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/04-functions/041-fibonacci/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/04-functions/041-fibonacci/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/04-functions/041-fibonacci/README.md",
     "external": false
   },
   {
@@ -1079,7 +1079,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/04-functions/042-anagram/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/04-functions/042-anagram/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/04-functions/042-anagram/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/04-functions/042-anagram/README.md",
     "external": false
   },
   {
@@ -1102,7 +1102,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/04-functions/043-flatten-once/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/04-functions/043-flatten-once/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/04-functions/043-flatten-once/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/04-functions/043-flatten-once/README.md",
     "external": false
   },
   {
@@ -1125,7 +1125,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/04-functions/044-first-unique/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/04-functions/044-first-unique/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/04-functions/044-first-unique/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/04-functions/044-first-unique/README.md",
     "external": false
   },
   {
@@ -1148,7 +1148,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/04-functions/045-chunk-list/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/04-functions/045-chunk-list/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/04-functions/045-chunk-list/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/04-functions/045-chunk-list/README.md",
     "external": false
   },
   {
@@ -1171,7 +1171,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/04-functions/046-gcd/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/04-functions/046-gcd/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/04-functions/046-gcd/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/04-functions/046-gcd/README.md",
     "external": false
   },
   {
@@ -1194,7 +1194,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/05-algorithms/047-word-count/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/05-algorithms/047-word-count/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/05-algorithms/047-word-count/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/05-algorithms/047-word-count/README.md",
     "external": false
   },
   {
@@ -1217,7 +1217,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/05-algorithms/048-longest-word/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/05-algorithms/048-longest-word/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/05-algorithms/048-longest-word/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/05-algorithms/048-longest-word/README.md",
     "external": false
   },
   {
@@ -1240,7 +1240,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/05-algorithms/049-rotate-list/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/05-algorithms/049-rotate-list/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/05-algorithms/049-rotate-list/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/05-algorithms/049-rotate-list/README.md",
     "external": false
   },
   {
@@ -1263,7 +1263,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/05-algorithms/050-merge-sorted/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/05-algorithms/050-merge-sorted/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/05-algorithms/050-merge-sorted/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/05-algorithms/050-merge-sorted/README.md",
     "external": false
   },
   {
@@ -1286,7 +1286,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/05-algorithms/051-balanced-brackets/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/05-algorithms/051-balanced-brackets/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/05-algorithms/051-balanced-brackets/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/05-algorithms/051-balanced-brackets/README.md",
     "external": false
   },
   {
@@ -1309,7 +1309,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/05-algorithms/052-run-length/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/05-algorithms/052-run-length/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/05-algorithms/052-run-length/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/05-algorithms/052-run-length/README.md",
     "external": false
   },
   {
@@ -1332,7 +1332,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/05-algorithms/053-caesar/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/05-algorithms/053-caesar/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/05-algorithms/053-caesar/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/05-algorithms/053-caesar/README.md",
     "external": false
   },
   {
@@ -1355,7 +1355,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/05-algorithms/054-common-prefix/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/05-algorithms/054-common-prefix/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/05-algorithms/054-common-prefix/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/05-algorithms/054-common-prefix/README.md",
     "external": false
   },
   {
@@ -1378,7 +1378,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/05-algorithms/055-matrix-transpose/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/05-algorithms/055-matrix-transpose/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/05-algorithms/055-matrix-transpose/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/05-algorithms/055-matrix-transpose/README.md",
     "external": false
   },
   {
@@ -1401,7 +1401,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/05-algorithms/056-binary-search/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/05-algorithms/056-binary-search/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/05-algorithms/056-binary-search/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/05-algorithms/056-binary-search/README.md",
     "external": false
   },
   {
@@ -1424,7 +1424,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/05-algorithms/057-second-largest/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/05-algorithms/057-second-largest/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/05-algorithms/057-second-largest/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/05-algorithms/057-second-largest/README.md",
     "external": false
   },
   {
@@ -1447,7 +1447,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/05-algorithms/058-group-by-length/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/05-algorithms/058-group-by-length/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/05-algorithms/058-group-by-length/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/05-algorithms/058-group-by-length/README.md",
     "external": false
   },
   {
@@ -1470,7 +1470,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/05-algorithms/059-valid-parentheses/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/05-algorithms/059-valid-parentheses/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/05-algorithms/059-valid-parentheses/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/05-algorithms/059-valid-parentheses/README.md",
     "external": false
   },
   {
@@ -1493,7 +1493,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/05-algorithms/060-move-zeros/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/05-algorithms/060-move-zeros/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/05-algorithms/060-move-zeros/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/05-algorithms/060-move-zeros/README.md",
     "external": false
   },
   {
@@ -1516,7 +1516,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/05-algorithms/061-pascal-row/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/05-algorithms/061-pascal-row/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/05-algorithms/061-pascal-row/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/05-algorithms/061-pascal-row/README.md",
     "external": false
   },
   {
@@ -1539,7 +1539,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/05-algorithms/062-flatten-recursive/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/05-algorithms/062-flatten-recursive/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/05-algorithms/062-flatten-recursive/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/05-algorithms/062-flatten-recursive/README.md",
     "external": false
   },
   {
@@ -1562,7 +1562,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/06-text-files/063-normalize-spaces/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/06-text-files/063-normalize-spaces/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/06-text-files/063-normalize-spaces/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/06-text-files/063-normalize-spaces/README.md",
     "external": false
   },
   {
@@ -1585,7 +1585,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/06-text-files/064-line-count/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/06-text-files/064-line-count/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/06-text-files/064-line-count/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/06-text-files/064-line-count/README.md",
     "external": false
   },
   {
@@ -1608,7 +1608,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/06-text-files/065-safe-integer/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/06-text-files/065-safe-integer/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/06-text-files/065-safe-integer/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/06-text-files/065-safe-integer/README.md",
     "external": false
   },
   {
@@ -1631,7 +1631,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/06-text-files/066-extract-numbers/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/06-text-files/066-extract-numbers/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/06-text-files/066-extract-numbers/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/06-text-files/066-extract-numbers/README.md",
     "external": false
   },
   {
@@ -1654,7 +1654,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/06-text-files/067-mask-email/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/06-text-files/067-mask-email/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/06-text-files/067-mask-email/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/06-text-files/067-mask-email/README.md",
     "external": false
   },
   {
@@ -1677,7 +1677,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/06-text-files/068-slugify/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/06-text-files/068-slugify/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/06-text-files/068-slugify/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/06-text-files/068-slugify/README.md",
     "external": false
   },
   {
@@ -1700,7 +1700,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/06-text-files/069-csv-row/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/06-text-files/069-csv-row/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/06-text-files/069-csv-row/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/06-text-files/069-csv-row/README.md",
     "external": false
   },
   {
@@ -1723,7 +1723,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/06-text-files/070-json-value/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/06-text-files/070-json-value/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/06-text-files/070-json-value/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/06-text-files/070-json-value/README.md",
     "external": false
   },
   {
@@ -1746,7 +1746,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/06-text-files/071-json-compact/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/06-text-files/071-json-compact/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/06-text-files/071-json-compact/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/06-text-files/071-json-compact/README.md",
     "external": false
   },
   {
@@ -1769,7 +1769,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/06-text-files/072-path-extension/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/06-text-files/072-path-extension/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/06-text-files/072-path-extension/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/06-text-files/072-path-extension/README.md",
     "external": false
   },
   {
@@ -1792,7 +1792,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/06-text-files/073-safe-divide/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/06-text-files/073-safe-divide/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/06-text-files/073-safe-divide/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/06-text-files/073-safe-divide/README.md",
     "external": false
   },
   {
@@ -1815,7 +1815,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/06-text-files/074-parse-date/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/06-text-files/074-parse-date/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/06-text-files/074-parse-date/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/06-text-files/074-parse-date/README.md",
     "external": false
   },
   {
@@ -1838,7 +1838,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/06-text-files/075-days-between/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/06-text-files/075-days-between/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/06-text-files/075-days-between/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/06-text-files/075-days-between/README.md",
     "external": false
   },
   {
@@ -1861,7 +1861,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/06-text-files/076-iso-weekday/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/06-text-files/076-iso-weekday/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/06-text-files/076-iso-weekday/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/06-text-files/076-iso-weekday/README.md",
     "external": false
   },
   {
@@ -1884,7 +1884,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/06-text-files/077-clean-records/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/06-text-files/077-clean-records/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/06-text-files/077-clean-records/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/06-text-files/077-clean-records/README.md",
     "external": false
   },
   {
@@ -1907,7 +1907,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/06-text-files/078-count-file-lines/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/06-text-files/078-count-file-lines/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/06-text-files/078-count-file-lines/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/06-text-files/078-count-file-lines/README.md",
     "external": false
   },
   {
@@ -1930,7 +1930,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/06-text-files/079-read-json-file/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/06-text-files/079-read-json-file/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/06-text-files/079-read-json-file/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/06-text-files/079-read-json-file/README.md",
     "external": false
   },
   {
@@ -1953,7 +1953,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/06-text-files/080-csv-column-total/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/06-text-files/080-csv-column-total/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/06-text-files/080-csv-column-total/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/06-text-files/080-csv-column-total/README.md",
     "external": false
   },
   {
@@ -1976,7 +1976,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/07-objects/081-stack/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/07-objects/081-stack/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/07-objects/081-stack/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/07-objects/081-stack/README.md",
     "external": false
   },
   {
@@ -1999,7 +1999,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/07-objects/082-queue/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/07-objects/082-queue/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/07-objects/082-queue/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/07-objects/082-queue/README.md",
     "external": false
   },
   {
@@ -2022,7 +2022,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/07-objects/083-counter/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/07-objects/083-counter/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/07-objects/083-counter/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/07-objects/083-counter/README.md",
     "external": false
   },
   {
@@ -2045,7 +2045,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/07-objects/084-bank-account/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/07-objects/084-bank-account/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/07-objects/084-bank-account/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/07-objects/084-bank-account/README.md",
     "external": false
   },
   {
@@ -2068,7 +2068,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/07-objects/085-temperature/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/07-objects/085-temperature/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/07-objects/085-temperature/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/07-objects/085-temperature/README.md",
     "external": false
   },
   {
@@ -2091,7 +2091,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/07-objects/086-rectangle-class/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/07-objects/086-rectangle-class/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/07-objects/086-rectangle-class/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/07-objects/086-rectangle-class/README.md",
     "external": false
   },
   {
@@ -2114,7 +2114,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/07-objects/087-todo-list/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/07-objects/087-todo-list/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/07-objects/087-todo-list/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/07-objects/087-todo-list/README.md",
     "external": false
   },
   {
@@ -2137,7 +2137,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/07-objects/088-point/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/07-objects/088-point/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/07-objects/088-point/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/07-objects/088-point/README.md",
     "external": false
   },
   {
@@ -2160,7 +2160,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/07-objects/089-inventory/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/07-objects/089-inventory/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/07-objects/089-inventory/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/07-objects/089-inventory/README.md",
     "external": false
   },
   {
@@ -2183,7 +2183,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/07-objects/090-gradebook/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/07-objects/090-gradebook/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/07-objects/090-gradebook/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/07-objects/090-gradebook/README.md",
     "external": false
   },
   {
@@ -2206,7 +2206,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/07-objects/091-event-emitter/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/07-objects/091-event-emitter/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/07-objects/091-event-emitter/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/07-objects/091-event-emitter/README.md",
     "external": false
   },
   {
@@ -2229,7 +2229,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/07-objects/092-lru-cache/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/07-objects/092-lru-cache/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/07-objects/092-lru-cache/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/07-objects/092-lru-cache/README.md",
     "external": false
   },
   {
@@ -2252,7 +2252,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/07-objects/093-undo-history/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/07-objects/093-undo-history/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/07-objects/093-undo-history/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/07-objects/093-undo-history/README.md",
     "external": false
   },
   {
@@ -2275,7 +2275,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/07-objects/094-shopping-cart/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/07-objects/094-shopping-cart/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/07-objects/094-shopping-cart/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/07-objects/094-shopping-cart/README.md",
     "external": false
   },
   {
@@ -2298,7 +2298,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/07-objects/095-task-priority/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/07-objects/095-task-priority/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/07-objects/095-task-priority/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/07-objects/095-task-priority/README.md",
     "external": false
   },
   {
@@ -2321,7 +2321,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/08-problem-solving/096-two-sum/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/08-problem-solving/096-two-sum/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/08-problem-solving/096-two-sum/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/08-problem-solving/096-two-sum/README.md",
     "external": false
   },
   {
@@ -2344,7 +2344,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/08-problem-solving/097-prefix-sums/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/08-problem-solving/097-prefix-sums/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/08-problem-solving/097-prefix-sums/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/08-problem-solving/097-prefix-sums/README.md",
     "external": false
   },
   {
@@ -2367,7 +2367,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/08-problem-solving/098-max-subarray/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/08-problem-solving/098-max-subarray/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/08-problem-solving/098-max-subarray/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/08-problem-solving/098-max-subarray/README.md",
     "external": false
   },
   {
@@ -2390,7 +2390,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/08-problem-solving/099-product-except-self/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/08-problem-solving/099-product-except-self/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/08-problem-solving/099-product-except-self/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/08-problem-solving/099-product-except-self/README.md",
     "external": false
   },
   {
@@ -2413,7 +2413,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/08-problem-solving/100-rotate-matrix/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/08-problem-solving/100-rotate-matrix/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/08-problem-solving/100-rotate-matrix/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/08-problem-solving/100-rotate-matrix/README.md",
     "external": false
   },
   {
@@ -2436,7 +2436,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/08-problem-solving/101-spiral-order/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/08-problem-solving/101-spiral-order/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/08-problem-solving/101-spiral-order/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/08-problem-solving/101-spiral-order/README.md",
     "external": false
   },
   {
@@ -2459,7 +2459,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/08-problem-solving/102-binary-conversion/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/08-problem-solving/102-binary-conversion/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/08-problem-solving/102-binary-conversion/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/08-problem-solving/102-binary-conversion/README.md",
     "external": false
   },
   {
@@ -2482,7 +2482,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/08-problem-solving/103-roman-numerals/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/08-problem-solving/103-roman-numerals/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/08-problem-solving/103-roman-numerals/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/08-problem-solving/103-roman-numerals/README.md",
     "external": false
   },
   {
@@ -2505,7 +2505,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/08-problem-solving/104-roman-to-int/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/08-problem-solving/104-roman-to-int/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/08-problem-solving/104-roman-to-int/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/08-problem-solving/104-roman-to-int/README.md",
     "external": false
   },
   {
@@ -2528,7 +2528,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/08-problem-solving/105-longest-unique-substring/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/08-problem-solving/105-longest-unique-substring/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/08-problem-solving/105-longest-unique-substring/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/08-problem-solving/105-longest-unique-substring/README.md",
     "external": false
   },
   {
@@ -2551,7 +2551,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/08-problem-solving/106-min-window-sum/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/08-problem-solving/106-min-window-sum/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/08-problem-solving/106-min-window-sum/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/08-problem-solving/106-min-window-sum/README.md",
     "external": false
   },
   {
@@ -2574,7 +2574,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/08-problem-solving/107-group-anagrams/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/08-problem-solving/107-group-anagrams/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/08-problem-solving/107-group-anagrams/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/08-problem-solving/107-group-anagrams/README.md",
     "external": false
   },
   {
@@ -2597,7 +2597,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/08-problem-solving/108-top-k-frequent/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/08-problem-solving/108-top-k-frequent/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/08-problem-solving/108-top-k-frequent/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/08-problem-solving/108-top-k-frequent/README.md",
     "external": false
   },
   {
@@ -2620,7 +2620,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/08-problem-solving/109-interval-merge/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/08-problem-solving/109-interval-merge/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/08-problem-solving/109-interval-merge/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/08-problem-solving/109-interval-merge/README.md",
     "external": false
   },
   {
@@ -2643,7 +2643,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/08-problem-solving/110-interval-insert/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/08-problem-solving/110-interval-insert/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/08-problem-solving/110-interval-insert/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/08-problem-solving/110-interval-insert/README.md",
     "external": false
   },
   {
@@ -2666,7 +2666,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/08-problem-solving/111-valid-sudoku/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/08-problem-solving/111-valid-sudoku/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/08-problem-solving/111-valid-sudoku/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/08-problem-solving/111-valid-sudoku/README.md",
     "external": false
   },
   {
@@ -2689,7 +2689,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/08-problem-solving/112-flood-fill/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/08-problem-solving/112-flood-fill/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/08-problem-solving/112-flood-fill/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/08-problem-solving/112-flood-fill/README.md",
     "external": false
   },
   {
@@ -2712,7 +2712,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/08-problem-solving/113-islands/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/08-problem-solving/113-islands/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/08-problem-solving/113-islands/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/08-problem-solving/113-islands/README.md",
     "external": false
   },
   {
@@ -2735,7 +2735,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/08-problem-solving/114-bfs-shortest-path/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/08-problem-solving/114-bfs-shortest-path/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/08-problem-solving/114-bfs-shortest-path/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/08-problem-solving/114-bfs-shortest-path/README.md",
     "external": false
   },
   {
@@ -2758,7 +2758,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/08-problem-solving/115-cycle-detection/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/08-problem-solving/115-cycle-detection/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/08-problem-solving/115-cycle-detection/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/08-problem-solving/115-cycle-detection/README.md",
     "external": false
   },
   {
@@ -2781,7 +2781,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/09-validation/116-dedupe-normalized/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/09-validation/116-dedupe-normalized/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/09-validation/116-dedupe-normalized/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/09-validation/116-dedupe-normalized/README.md",
     "external": false
   },
   {
@@ -2804,7 +2804,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/09-validation/117-parse-boolean/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/09-validation/117-parse-boolean/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/09-validation/117-parse-boolean/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/09-validation/117-parse-boolean/README.md",
     "external": false
   },
   {
@@ -2827,7 +2827,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/09-validation/118-clamp/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/09-validation/118-clamp/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/09-validation/118-clamp/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/09-validation/118-clamp/README.md",
     "external": false
   },
   {
@@ -2850,7 +2850,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/09-validation/119-normalize-phone/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/09-validation/119-normalize-phone/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/09-validation/119-normalize-phone/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/09-validation/119-normalize-phone/README.md",
     "external": false
   },
   {
@@ -2873,7 +2873,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/09-validation/120-validate-password/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/09-validation/120-validate-password/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/09-validation/120-validate-password/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/09-validation/120-validate-password/README.md",
     "external": false
   },
   {
@@ -2896,7 +2896,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/09-validation/121-parse-query/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/09-validation/121-parse-query/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/09-validation/121-parse-query/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/09-validation/121-parse-query/README.md",
     "external": false
   },
   {
@@ -2919,7 +2919,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/09-validation/122-build-query/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/09-validation/122-build-query/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/09-validation/122-build-query/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/09-validation/122-build-query/README.md",
     "external": false
   },
   {
@@ -2942,7 +2942,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/09-validation/123-validate-ipv4/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/09-validation/123-validate-ipv4/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/09-validation/123-validate-ipv4/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/09-validation/123-validate-ipv4/README.md",
     "external": false
   },
   {
@@ -2965,7 +2965,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/09-validation/124-parse-log-line/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/09-validation/124-parse-log-line/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/09-validation/124-parse-log-line/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/09-validation/124-parse-log-line/README.md",
     "external": false
   },
   {
@@ -2988,7 +2988,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/09-validation/125-count-log-levels/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/09-validation/125-count-log-levels/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/09-validation/125-count-log-levels/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/09-validation/125-count-log-levels/README.md",
     "external": false
   },
   {
@@ -3011,7 +3011,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/09-validation/126-chunk-text/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/09-validation/126-chunk-text/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/09-validation/126-chunk-text/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/09-validation/126-chunk-text/README.md",
     "external": false
   },
   {
@@ -3034,7 +3034,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/09-validation/127-parse-env/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/09-validation/127-parse-env/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/09-validation/127-parse-env/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/09-validation/127-parse-env/README.md",
     "external": false
   },
   {
@@ -3057,7 +3057,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/09-validation/128-redact-secrets/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/09-validation/128-redact-secrets/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/09-validation/128-redact-secrets/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/09-validation/128-redact-secrets/README.md",
     "external": false
   },
   {
@@ -3080,7 +3080,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/09-validation/129-normalize-url-path/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/09-validation/129-normalize-url-path/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/09-validation/129-normalize-url-path/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/09-validation/129-normalize-url-path/README.md",
     "external": false
   },
   {
@@ -3103,7 +3103,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/09-validation/130-safe-filename/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/09-validation/130-safe-filename/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/09-validation/130-safe-filename/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/09-validation/130-safe-filename/README.md",
     "external": false
   },
   {
@@ -3126,7 +3126,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/09-validation/131-parse-duration/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/09-validation/131-parse-duration/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/09-validation/131-parse-duration/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/09-validation/131-parse-duration/README.md",
     "external": false
   },
   {
@@ -3149,7 +3149,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/09-validation/132-format-duration/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/09-validation/132-format-duration/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/09-validation/132-format-duration/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/09-validation/132-format-duration/README.md",
     "external": false
   },
   {
@@ -3172,7 +3172,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/09-validation/133-parse-hex-color/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/09-validation/133-parse-hex-color/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/09-validation/133-parse-hex-color/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/09-validation/133-parse-hex-color/README.md",
     "external": false
   },
   {
@@ -3195,7 +3195,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/09-validation/134-format-hex-color/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/09-validation/134-format-hex-color/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/09-validation/134-format-hex-color/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/09-validation/134-format-hex-color/README.md",
     "external": false
   },
   {
@@ -3218,7 +3218,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/09-validation/135-normalize-tags/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/09-validation/135-normalize-tags/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/09-validation/135-normalize-tags/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/09-validation/135-normalize-tags/README.md",
     "external": false
   },
   {
@@ -3241,7 +3241,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/09-validation/136-email-domain/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/09-validation/136-email-domain/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/09-validation/136-email-domain/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/09-validation/136-email-domain/README.md",
     "external": false
   },
   {
@@ -3264,7 +3264,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/09-validation/137-common-keys/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/09-validation/137-common-keys/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/09-validation/137-common-keys/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/09-validation/137-common-keys/README.md",
     "external": false
   },
   {
@@ -3287,7 +3287,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/09-validation/138-invert-mapping/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/09-validation/138-invert-mapping/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/09-validation/138-invert-mapping/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/09-validation/138-invert-mapping/README.md",
     "external": false
   },
   {
@@ -3310,7 +3310,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/09-validation/139-diff-sets/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/09-validation/139-diff-sets/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/09-validation/139-diff-sets/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/09-validation/139-diff-sets/README.md",
     "external": false
   },
   {
@@ -3333,7 +3333,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/09-validation/140-top-words/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/09-validation/140-top-words/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/09-validation/140-top-words/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/09-validation/140-top-words/README.md",
     "external": false
   },
   {
@@ -3356,7 +3356,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/10-cli-tools/141-echo-lines/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/10-cli-tools/141-echo-lines/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/10-cli-tools/141-echo-lines/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/10-cli-tools/141-echo-lines/README.md",
     "external": false
   },
   {
@@ -3379,7 +3379,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/10-cli-tools/142-number-lines/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/10-cli-tools/142-number-lines/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/10-cli-tools/142-number-lines/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/10-cli-tools/142-number-lines/README.md",
     "external": false
   },
   {
@@ -3402,7 +3402,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/10-cli-tools/143-grep-literal/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/10-cli-tools/143-grep-literal/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/10-cli-tools/143-grep-literal/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/10-cli-tools/143-grep-literal/README.md",
     "external": false
   },
   {
@@ -3425,7 +3425,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/10-cli-tools/144-head-lines/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/10-cli-tools/144-head-lines/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/10-cli-tools/144-head-lines/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/10-cli-tools/144-head-lines/README.md",
     "external": false
   },
   {
@@ -3448,7 +3448,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/10-cli-tools/145-tail-lines/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/10-cli-tools/145-tail-lines/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/10-cli-tools/145-tail-lines/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/10-cli-tools/145-tail-lines/README.md",
     "external": false
   },
   {
@@ -3471,7 +3471,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/10-cli-tools/146-sort-lines/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/10-cli-tools/146-sort-lines/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/10-cli-tools/146-sort-lines/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/10-cli-tools/146-sort-lines/README.md",
     "external": false
   },
   {
@@ -3494,7 +3494,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/10-cli-tools/147-unique-adjacent/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/10-cli-tools/147-unique-adjacent/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/10-cli-tools/147-unique-adjacent/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/10-cli-tools/147-unique-adjacent/README.md",
     "external": false
   },
   {
@@ -3517,7 +3517,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/10-cli-tools/148-count-occurrences/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/10-cli-tools/148-count-occurrences/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/10-cli-tools/148-count-occurrences/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/10-cli-tools/148-count-occurrences/README.md",
     "external": false
   },
   {
@@ -3540,7 +3540,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/10-cli-tools/149-sum-columns/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/10-cli-tools/149-sum-columns/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/10-cli-tools/149-sum-columns/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/10-cli-tools/149-sum-columns/README.md",
     "external": false
   },
   {
@@ -3563,7 +3563,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/10-cli-tools/150-csv-to-tsv/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/10-cli-tools/150-csv-to-tsv/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/10-cli-tools/150-csv-to-tsv/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/10-cli-tools/150-csv-to-tsv/README.md",
     "external": false
   },
   {
@@ -3586,7 +3586,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/10-cli-tools/151-json-pretty/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/10-cli-tools/151-json-pretty/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/10-cli-tools/151-json-pretty/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/10-cli-tools/151-json-pretty/README.md",
     "external": false
   },
   {
@@ -3609,7 +3609,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/10-cli-tools/152-json-lines/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/10-cli-tools/152-json-lines/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/10-cli-tools/152-json-lines/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/10-cli-tools/152-json-lines/README.md",
     "external": false
   },
   {
@@ -3632,7 +3632,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/10-cli-tools/153-jsonl-count/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/10-cli-tools/153-jsonl-count/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/10-cli-tools/153-jsonl-count/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/10-cli-tools/153-jsonl-count/README.md",
     "external": false
   },
   {
@@ -3655,7 +3655,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/10-cli-tools/154-jsonl-select/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/10-cli-tools/154-jsonl-select/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/10-cli-tools/154-jsonl-select/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/10-cli-tools/154-jsonl-select/README.md",
     "external": false
   },
   {
@@ -3678,7 +3678,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/10-cli-tools/155-csv-row-count/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/10-cli-tools/155-csv-row-count/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/10-cli-tools/155-csv-row-count/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/10-cli-tools/155-csv-row-count/README.md",
     "external": false
   },
   {
@@ -3701,7 +3701,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/10-cli-tools/156-csv-select-column/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/10-cli-tools/156-csv-select-column/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/10-cli-tools/156-csv-select-column/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/10-cli-tools/156-csv-select-column/README.md",
     "external": false
   },
   {
@@ -3724,7 +3724,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/10-cli-tools/157-csv-filter-equal/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/10-cli-tools/157-csv-filter-equal/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/10-cli-tools/157-csv-filter-equal/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/10-cli-tools/157-csv-filter-equal/README.md",
     "external": false
   },
   {
@@ -3747,7 +3747,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/10-cli-tools/158-word-count-cli/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/10-cli-tools/158-word-count-cli/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/10-cli-tools/158-word-count-cli/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/10-cli-tools/158-word-count-cli/README.md",
     "external": false
   },
   {
@@ -3770,7 +3770,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/10-cli-tools/159-histogram/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/10-cli-tools/159-histogram/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/10-cli-tools/159-histogram/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/10-cli-tools/159-histogram/README.md",
     "external": false
   },
   {
@@ -3793,7 +3793,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/10-cli-tools/160-stats-cli/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/10-cli-tools/160-stats-cli/tests/test_main.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/10-cli-tools/160-stats-cli/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/10-cli-tools/160-stats-cli/README.md",
     "external": false
   },
   {
@@ -3816,7 +3816,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/11-data-analysis/161-median/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/11-data-analysis/161-median/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/11-data-analysis/161-median/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/11-data-analysis/161-median/README.md",
     "external": false
   },
   {
@@ -3839,7 +3839,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/11-data-analysis/162-mode/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/11-data-analysis/162-mode/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/11-data-analysis/162-mode/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/11-data-analysis/162-mode/README.md",
     "external": false
   },
   {
@@ -3862,7 +3862,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/11-data-analysis/163-variance/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/11-data-analysis/163-variance/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/11-data-analysis/163-variance/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/11-data-analysis/163-variance/README.md",
     "external": false
   },
   {
@@ -3885,7 +3885,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/11-data-analysis/164-standard-deviation/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/11-data-analysis/164-standard-deviation/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/11-data-analysis/164-standard-deviation/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/11-data-analysis/164-standard-deviation/README.md",
     "external": false
   },
   {
@@ -3908,7 +3908,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/11-data-analysis/165-percentile-nearest/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/11-data-analysis/165-percentile-nearest/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/11-data-analysis/165-percentile-nearest/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/11-data-analysis/165-percentile-nearest/README.md",
     "external": false
   },
   {
@@ -3931,7 +3931,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/11-data-analysis/166-moving-average/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/11-data-analysis/166-moving-average/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/11-data-analysis/166-moving-average/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/11-data-analysis/166-moving-average/README.md",
     "external": false
   },
   {
@@ -3954,7 +3954,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/11-data-analysis/167-normalize-minmax/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/11-data-analysis/167-normalize-minmax/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/11-data-analysis/167-normalize-minmax/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/11-data-analysis/167-normalize-minmax/README.md",
     "external": false
   },
   {
@@ -3977,7 +3977,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/11-data-analysis/168-dot-product/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/11-data-analysis/168-dot-product/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/11-data-analysis/168-dot-product/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/11-data-analysis/168-dot-product/README.md",
     "external": false
   },
   {
@@ -4000,7 +4000,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/11-data-analysis/169-euclidean-distance/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/11-data-analysis/169-euclidean-distance/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/11-data-analysis/169-euclidean-distance/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/11-data-analysis/169-euclidean-distance/README.md",
     "external": false
   },
   {
@@ -4023,7 +4023,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/11-data-analysis/170-matrix-add/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/11-data-analysis/170-matrix-add/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/11-data-analysis/170-matrix-add/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/11-data-analysis/170-matrix-add/README.md",
     "external": false
   },
   {
@@ -4046,7 +4046,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/11-data-analysis/171-matrix-multiply/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/11-data-analysis/171-matrix-multiply/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/11-data-analysis/171-matrix-multiply/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/11-data-analysis/171-matrix-multiply/README.md",
     "external": false
   },
   {
@@ -4069,7 +4069,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/11-data-analysis/172-bucket-count/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/11-data-analysis/172-bucket-count/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/11-data-analysis/172-bucket-count/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/11-data-analysis/172-bucket-count/README.md",
     "external": false
   },
   {
@@ -4092,7 +4092,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/11-data-analysis/173-pearson-correlation/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/11-data-analysis/173-pearson-correlation/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/11-data-analysis/173-pearson-correlation/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/11-data-analysis/173-pearson-correlation/README.md",
     "external": false
   },
   {
@@ -4115,7 +4115,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/11-data-analysis/174-cumulative-product/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/11-data-analysis/174-cumulative-product/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/11-data-analysis/174-cumulative-product/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/11-data-analysis/174-cumulative-product/README.md",
     "external": false
   },
   {
@@ -4138,7 +4138,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/11-data-analysis/175-frequency-table/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/11-data-analysis/175-frequency-table/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/11-data-analysis/175-frequency-table/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/11-data-analysis/175-frequency-table/README.md",
     "external": false
   },
   {
@@ -4161,7 +4161,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/11-data-analysis/176-weighted-mean/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/11-data-analysis/176-weighted-mean/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/11-data-analysis/176-weighted-mean/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/11-data-analysis/176-weighted-mean/README.md",
     "external": false
   },
   {
@@ -4184,7 +4184,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/11-data-analysis/177-rank-values/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/11-data-analysis/177-rank-values/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/11-data-analysis/177-rank-values/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/11-data-analysis/177-rank-values/README.md",
     "external": false
   },
   {
@@ -4207,7 +4207,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/11-data-analysis/178-quantize/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/11-data-analysis/178-quantize/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/11-data-analysis/178-quantize/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/11-data-analysis/178-quantize/README.md",
     "external": false
   },
   {
@@ -4230,7 +4230,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/11-data-analysis/179-outlier-iqr/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/11-data-analysis/179-outlier-iqr/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/11-data-analysis/179-outlier-iqr/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/11-data-analysis/179-outlier-iqr/README.md",
     "external": false
   },
   {
@@ -4253,7 +4253,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/11-data-analysis/180-linear-regression/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/11-data-analysis/180-linear-regression/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/11-data-analysis/180-linear-regression/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/11-data-analysis/180-linear-regression/README.md",
     "external": false
   },
   {
@@ -4276,7 +4276,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/12-http-security/181-url-host/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/12-http-security/181-url-host/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/12-http-security/181-url-host/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/12-http-security/181-url-host/README.md",
     "external": false
   },
   {
@@ -4299,7 +4299,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/12-http-security/182-url-join/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/12-http-security/182-url-join/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/12-http-security/182-url-join/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/12-http-security/182-url-join/README.md",
     "external": false
   },
   {
@@ -4322,7 +4322,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/12-http-security/183-parse-http-status/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/12-http-security/183-parse-http-status/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/12-http-security/183-parse-http-status/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/12-http-security/183-parse-http-status/README.md",
     "external": false
   },
   {
@@ -4345,7 +4345,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/12-http-security/184-normalize-headers/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/12-http-security/184-normalize-headers/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/12-http-security/184-normalize-headers/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/12-http-security/184-normalize-headers/README.md",
     "external": false
   },
   {
@@ -4368,7 +4368,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/12-http-security/185-parse-cookie/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/12-http-security/185-parse-cookie/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/12-http-security/185-parse-cookie/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/12-http-security/185-parse-cookie/README.md",
     "external": false
   },
   {
@@ -4391,7 +4391,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/12-http-security/186-build-cookie/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/12-http-security/186-build-cookie/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/12-http-security/186-build-cookie/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/12-http-security/186-build-cookie/README.md",
     "external": false
   },
   {
@@ -4414,7 +4414,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/12-http-security/187-http-retry-delay/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/12-http-security/187-http-retry-delay/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/12-http-security/187-http-retry-delay/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/12-http-security/187-http-retry-delay/README.md",
     "external": false
   },
   {
@@ -4437,7 +4437,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/12-http-security/188-pagination-offset/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/12-http-security/188-pagination-offset/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/12-http-security/188-pagination-offset/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/12-http-security/188-pagination-offset/README.md",
     "external": false
   },
   {
@@ -4460,7 +4460,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/12-http-security/189-pagination-slice/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/12-http-security/189-pagination-slice/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/12-http-security/189-pagination-slice/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/12-http-security/189-pagination-slice/README.md",
     "external": false
   },
   {
@@ -4483,7 +4483,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/12-http-security/190-query-filter/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/12-http-security/190-query-filter/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/12-http-security/190-query-filter/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/12-http-security/190-query-filter/README.md",
     "external": false
   },
   {
@@ -4506,7 +4506,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/12-http-security/191-json-response/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/12-http-security/191-json-response/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/12-http-security/191-json-response/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/12-http-security/191-json-response/README.md",
     "external": false
   },
   {
@@ -4529,7 +4529,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/12-http-security/192-parse-bearer/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/12-http-security/192-parse-bearer/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/12-http-security/192-parse-bearer/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/12-http-security/192-parse-bearer/README.md",
     "external": false
   },
   {
@@ -4552,7 +4552,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/12-http-security/193-constant-time-compare/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/12-http-security/193-constant-time-compare/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/12-http-security/193-constant-time-compare/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/12-http-security/193-constant-time-compare/README.md",
     "external": false
   },
   {
@@ -4575,7 +4575,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/12-http-security/194-sha256-hex/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/12-http-security/194-sha256-hex/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/12-http-security/194-sha256-hex/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/12-http-security/194-sha256-hex/README.md",
     "external": false
   },
   {
@@ -4598,7 +4598,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/12-http-security/195-hmac-signature/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/12-http-security/195-hmac-signature/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/12-http-security/195-hmac-signature/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/12-http-security/195-hmac-signature/README.md",
     "external": false
   },
   {
@@ -4621,7 +4621,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/12-http-security/196-verify-hmac/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/12-http-security/196-verify-hmac/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/12-http-security/196-verify-hmac/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/12-http-security/196-verify-hmac/README.md",
     "external": false
   },
   {
@@ -4644,7 +4644,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/12-http-security/197-cors-origin/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/12-http-security/197-cors-origin/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/12-http-security/197-cors-origin/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/12-http-security/197-cors-origin/README.md",
     "external": false
   },
   {
@@ -4667,7 +4667,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/12-http-security/198-http-method/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/12-http-security/198-http-method/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/12-http-security/198-http-method/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/12-http-security/198-http-method/README.md",
     "external": false
   },
   {
@@ -4690,7 +4690,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/12-http-security/199-parse-content-type/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/12-http-security/199-parse-content-type/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/12-http-security/199-parse-content-type/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/12-http-security/199-parse-content-type/README.md",
     "external": false
   },
   {
@@ -4713,7 +4713,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/12-http-security/200-http-cache-key/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/12-http-security/200-http-cache-key/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/12-http-security/200-http-cache-key/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/12-http-security/200-http-cache-key/README.md",
     "external": false
   },
   {
@@ -4736,7 +4736,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/12-http-security/201-request-id/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/12-http-security/201-request-id/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/12-http-security/201-request-id/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/12-http-security/201-request-id/README.md",
     "external": false
   },
   {
@@ -4759,7 +4759,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/12-http-security/202-url-encode-component/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/12-http-security/202-url-encode-component/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/12-http-security/202-url-encode-component/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/12-http-security/202-url-encode-component/README.md",
     "external": false
   },
   {
@@ -4782,7 +4782,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/12-http-security/203-url-decode-component/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/12-http-security/203-url-decode-component/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/12-http-security/203-url-decode-component/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/12-http-security/203-url-decode-component/README.md",
     "external": false
   },
   {
@@ -4805,7 +4805,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/12-http-security/204-parse-basic-auth/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/12-http-security/204-parse-basic-auth/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/12-http-security/204-parse-basic-auth/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/12-http-security/204-parse-basic-auth/README.md",
     "external": false
   },
   {
@@ -4828,7 +4828,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/12-http-security/205-header-get/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/12-http-security/205-header-get/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/12-http-security/205-header-get/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/12-http-security/205-header-get/README.md",
     "external": false
   },
   {
@@ -4851,7 +4851,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/13-sqlite/206-create-users/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/13-sqlite/206-create-users/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/13-sqlite/206-create-users/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/13-sqlite/206-create-users/README.md",
     "external": false
   },
   {
@@ -4874,7 +4874,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/13-sqlite/207-insert-user/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/13-sqlite/207-insert-user/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/13-sqlite/207-insert-user/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/13-sqlite/207-insert-user/README.md",
     "external": false
   },
   {
@@ -4897,7 +4897,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/13-sqlite/208-find-user/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/13-sqlite/208-find-user/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/13-sqlite/208-find-user/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/13-sqlite/208-find-user/README.md",
     "external": false
   },
   {
@@ -4920,7 +4920,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/13-sqlite/209-list-users/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/13-sqlite/209-list-users/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/13-sqlite/209-list-users/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/13-sqlite/209-list-users/README.md",
     "external": false
   },
   {
@@ -4943,7 +4943,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/13-sqlite/210-update-email/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/13-sqlite/210-update-email/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/13-sqlite/210-update-email/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/13-sqlite/210-update-email/README.md",
     "external": false
   },
   {
@@ -4966,7 +4966,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/13-sqlite/211-delete-user/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/13-sqlite/211-delete-user/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/13-sqlite/211-delete-user/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/13-sqlite/211-delete-user/README.md",
     "external": false
   },
   {
@@ -4989,7 +4989,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/13-sqlite/212-search-users/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/13-sqlite/212-search-users/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/13-sqlite/212-search-users/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/13-sqlite/212-search-users/README.md",
     "external": false
   },
   {
@@ -5012,7 +5012,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/13-sqlite/213-count-users/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/13-sqlite/213-count-users/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/13-sqlite/213-count-users/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/13-sqlite/213-count-users/README.md",
     "external": false
   },
   {
@@ -5035,7 +5035,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/13-sqlite/214-users-page/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/13-sqlite/214-users-page/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/13-sqlite/214-users-page/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/13-sqlite/214-users-page/README.md",
     "external": false
   },
   {
@@ -5058,7 +5058,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/13-sqlite/215-create-orders/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/13-sqlite/215-create-orders/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/13-sqlite/215-create-orders/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/13-sqlite/215-create-orders/README.md",
     "external": false
   },
   {
@@ -5081,7 +5081,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/13-sqlite/216-order-total/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/13-sqlite/216-order-total/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/13-sqlite/216-order-total/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/13-sqlite/216-order-total/README.md",
     "external": false
   },
   {
@@ -5104,7 +5104,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/13-sqlite/217-top-customers/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/13-sqlite/217-top-customers/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/13-sqlite/217-top-customers/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/13-sqlite/217-top-customers/README.md",
     "external": false
   },
   {
@@ -5127,7 +5127,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/13-sqlite/218-join-orders/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/13-sqlite/218-join-orders/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/13-sqlite/218-join-orders/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/13-sqlite/218-join-orders/README.md",
     "external": false
   },
   {
@@ -5150,7 +5150,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/13-sqlite/219-insert-ignore/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/13-sqlite/219-insert-ignore/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/13-sqlite/219-insert-ignore/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/13-sqlite/219-insert-ignore/README.md",
     "external": false
   },
   {
@@ -5173,7 +5173,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/13-sqlite/220-upsert-score/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/13-sqlite/220-upsert-score/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/13-sqlite/220-upsert-score/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/13-sqlite/220-upsert-score/README.md",
     "external": false
   },
   {
@@ -5196,7 +5196,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/13-sqlite/221-transaction-transfer/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/13-sqlite/221-transaction-transfer/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/13-sqlite/221-transaction-transfer/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/13-sqlite/221-transaction-transfer/README.md",
     "external": false
   },
   {
@@ -5219,7 +5219,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/13-sqlite/222-transaction-batch/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/13-sqlite/222-transaction-batch/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/13-sqlite/222-transaction-batch/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/13-sqlite/222-transaction-batch/README.md",
     "external": false
   },
   {
@@ -5242,7 +5242,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/13-sqlite/223-safe-sort/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/13-sqlite/223-safe-sort/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/13-sqlite/223-safe-sort/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/13-sqlite/223-safe-sort/README.md",
     "external": false
   },
   {
@@ -5265,7 +5265,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/13-sqlite/224-group-counts/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/13-sqlite/224-group-counts/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/13-sqlite/224-group-counts/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/13-sqlite/224-group-counts/README.md",
     "external": false
   },
   {
@@ -5288,7 +5288,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/13-sqlite/225-date-filter/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/13-sqlite/225-date-filter/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/13-sqlite/225-date-filter/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/13-sqlite/225-date-filter/README.md",
     "external": false
   },
   {
@@ -5311,7 +5311,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/13-sqlite/226-db-schema-check/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/13-sqlite/226-db-schema-check/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/13-sqlite/226-db-schema-check/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/13-sqlite/226-db-schema-check/README.md",
     "external": false
   },
   {
@@ -5334,7 +5334,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/13-sqlite/227-db-index/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/13-sqlite/227-db-index/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/13-sqlite/227-db-index/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/13-sqlite/227-db-index/README.md",
     "external": false
   },
   {
@@ -5357,7 +5357,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/13-sqlite/228-db-json/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/13-sqlite/228-db-json/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/13-sqlite/228-db-json/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/13-sqlite/228-db-json/README.md",
     "external": false
   },
   {
@@ -5380,7 +5380,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/13-sqlite/229-db-json-read/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/13-sqlite/229-db-json-read/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/13-sqlite/229-db-json-read/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/13-sqlite/229-db-json-read/README.md",
     "external": false
   },
   {
@@ -5403,7 +5403,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/13-sqlite/230-db-report/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/13-sqlite/230-db-report/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/13-sqlite/230-db-report/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/13-sqlite/230-db-report/README.md",
     "external": false
   },
   {
@@ -5426,7 +5426,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/14-async/231-async-greeting/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/14-async/231-async-greeting/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/14-async/231-async-greeting/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/14-async/231-async-greeting/README.md",
     "external": false
   },
   {
@@ -5449,7 +5449,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/14-async/232-async-double/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/14-async/232-async-double/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/14-async/232-async-double/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/14-async/232-async-double/README.md",
     "external": false
   },
   {
@@ -5472,7 +5472,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/14-async/233-async-gather/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/14-async/233-async-gather/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/14-async/233-async-gather/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/14-async/233-async-gather/README.md",
     "external": false
   },
   {
@@ -5495,7 +5495,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/14-async/234-async-map/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/14-async/234-async-map/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/14-async/234-async-map/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/14-async/234-async-map/README.md",
     "external": false
   },
   {
@@ -5518,7 +5518,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/14-async/235-async-timeout/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/14-async/235-async-timeout/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/14-async/235-async-timeout/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/14-async/235-async-timeout/README.md",
     "external": false
   },
   {
@@ -5541,7 +5541,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/14-async/236-async-retry/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/14-async/236-async-retry/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/14-async/236-async-retry/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/14-async/236-async-retry/README.md",
     "external": false
   },
   {
@@ -5564,7 +5564,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/14-async/237-async-semaphore/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/14-async/237-async-semaphore/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/14-async/237-async-semaphore/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/14-async/237-async-semaphore/README.md",
     "external": false
   },
   {
@@ -5587,7 +5587,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/14-async/238-async-first/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/14-async/238-async-first/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/14-async/238-async-first/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/14-async/238-async-first/README.md",
     "external": false
   },
   {
@@ -5610,7 +5610,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/14-async/239-async-queue/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/14-async/239-async-queue/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/14-async/239-async-queue/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/14-async/239-async-queue/README.md",
     "external": false
   },
   {
@@ -5633,7 +5633,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/14-async/240-async-producer/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/14-async/240-async-producer/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/14-async/240-async-producer/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/14-async/240-async-producer/README.md",
     "external": false
   },
   {
@@ -5656,7 +5656,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/14-async/241-async-consumer/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/14-async/241-async-consumer/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/14-async/241-async-consumer/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/14-async/241-async-consumer/README.md",
     "external": false
   },
   {
@@ -5679,7 +5679,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/14-async/242-async-event/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/14-async/242-async-event/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/14-async/242-async-event/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/14-async/242-async-event/README.md",
     "external": false
   },
   {
@@ -5702,7 +5702,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/14-async/243-async-lock/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/14-async/243-async-lock/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/14-async/243-async-lock/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/14-async/243-async-lock/README.md",
     "external": false
   },
   {
@@ -5725,7 +5725,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/14-async/244-async-filter/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/14-async/244-async-filter/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/14-async/244-async-filter/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/14-async/244-async-filter/README.md",
     "external": false
   },
   {
@@ -5748,7 +5748,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/14-async/245-async-batch/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/14-async/245-async-batch/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/14-async/245-async-batch/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/14-async/245-async-batch/README.md",
     "external": false
   },
   {
@@ -5771,7 +5771,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/15-testing/246-assert-equal/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/15-testing/246-assert-equal/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/15-testing/246-assert-equal/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/15-testing/246-assert-equal/README.md",
     "external": false
   },
   {
@@ -5794,7 +5794,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/15-testing/247-assert-raises/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/15-testing/247-assert-raises/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/15-testing/247-assert-raises/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/15-testing/247-assert-raises/README.md",
     "external": false
   },
   {
@@ -5817,7 +5817,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/15-testing/248-approx-equal/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/15-testing/248-approx-equal/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/15-testing/248-approx-equal/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/15-testing/248-approx-equal/README.md",
     "external": false
   },
   {
@@ -5840,7 +5840,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/15-testing/249-first-difference/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/15-testing/249-first-difference/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/15-testing/249-first-difference/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/15-testing/249-first-difference/README.md",
     "external": false
   },
   {
@@ -5863,7 +5863,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/15-testing/250-diff-dicts/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/15-testing/250-diff-dicts/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/15-testing/250-diff-dicts/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/15-testing/250-diff-dicts/README.md",
     "external": false
   },
   {
@@ -5886,7 +5886,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/15-testing/251-run-cases/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/15-testing/251-run-cases/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/15-testing/251-run-cases/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/15-testing/251-run-cases/README.md",
     "external": false
   },
   {
@@ -5909,7 +5909,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/15-testing/252-capture-output/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/15-testing/252-capture-output/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/15-testing/252-capture-output/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/15-testing/252-capture-output/README.md",
     "external": false
   },
   {
@@ -5932,7 +5932,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/15-testing/253-is-sorted/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/15-testing/253-is-sorted/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/15-testing/253-is-sorted/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/15-testing/253-is-sorted/README.md",
     "external": false
   },
   {
@@ -5955,7 +5955,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/15-testing/254-validate-sorted/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/15-testing/254-validate-sorted/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/15-testing/254-validate-sorted/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/15-testing/254-validate-sorted/README.md",
     "external": false
   },
   {
@@ -5978,7 +5978,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/15-testing/255-check-permutation/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/15-testing/255-check-permutation/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/15-testing/255-check-permutation/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/15-testing/255-check-permutation/README.md",
     "external": false
   },
   {
@@ -6001,7 +6001,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/15-testing/256-invariant-check/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/15-testing/256-invariant-check/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/15-testing/256-invariant-check/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/15-testing/256-invariant-check/README.md",
     "external": false
   },
   {
@@ -6024,7 +6024,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/15-testing/257-parse-test-report/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/15-testing/257-parse-test-report/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/15-testing/257-parse-test-report/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/15-testing/257-parse-test-report/README.md",
     "external": false
   },
   {
@@ -6047,7 +6047,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/15-testing/258-flaky-detector/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/15-testing/258-flaky-detector/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/15-testing/258-flaky-detector/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/15-testing/258-flaky-detector/README.md",
     "external": false
   },
   {
@@ -6070,7 +6070,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/15-testing/259-test-selection/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/15-testing/259-test-selection/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/15-testing/259-test-selection/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/15-testing/259-test-selection/README.md",
     "external": false
   },
   {
@@ -6093,7 +6093,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/15-testing/260-test-summary/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/15-testing/260-test-summary/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/15-testing/260-test-summary/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/15-testing/260-test-summary/README.md",
     "external": false
   },
   {
@@ -6116,7 +6116,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/15-testing/261-pytest-nodeid/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/15-testing/261-pytest-nodeid/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/15-testing/261-pytest-nodeid/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/15-testing/261-pytest-nodeid/README.md",
     "external": false
   },
   {
@@ -6139,7 +6139,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/15-testing/262-test-name-normalize/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/15-testing/262-test-name-normalize/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/15-testing/262-test-name-normalize/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/15-testing/262-test-name-normalize/README.md",
     "external": false
   },
   {
@@ -6162,7 +6162,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/15-testing/263-coverage-percent/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/15-testing/263-coverage-percent/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/15-testing/263-coverage-percent/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/15-testing/263-coverage-percent/README.md",
     "external": false
   },
   {
@@ -6185,7 +6185,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/15-testing/264-regression-check/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/15-testing/264-regression-check/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/15-testing/264-regression-check/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/15-testing/264-regression-check/README.md",
     "external": false
   },
   {
@@ -6208,7 +6208,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/15-testing/265-test-matrix/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/15-testing/265-test-matrix/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/15-testing/265-test-matrix/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/15-testing/265-test-matrix/README.md",
     "external": false
   },
   {
@@ -6231,7 +6231,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/15-testing/266-mutation-survivors/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/15-testing/266-mutation-survivors/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/15-testing/266-mutation-survivors/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/15-testing/266-mutation-survivors/README.md",
     "external": false
   },
   {
@@ -6254,7 +6254,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/15-testing/267-test-case-ids/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/15-testing/267-test-case-ids/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/15-testing/267-test-case-ids/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/15-testing/267-test-case-ids/README.md",
     "external": false
   },
   {
@@ -6277,7 +6277,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/15-testing/268-snapshot-compare/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/15-testing/268-snapshot-compare/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/15-testing/268-snapshot-compare/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/15-testing/268-snapshot-compare/README.md",
     "external": false
   },
   {
@@ -6300,7 +6300,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/15-testing/269-test-duration/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/15-testing/269-test-duration/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/15-testing/269-test-duration/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/15-testing/269-test-duration/README.md",
     "external": false
   },
   {
@@ -6323,7 +6323,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/15-testing/270-assert-subset/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/15-testing/270-assert-subset/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/15-testing/270-assert-subset/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/15-testing/270-assert-subset/README.md",
     "external": false
   },
   {
@@ -6346,7 +6346,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/16-packaging/271-semver-parse/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/16-packaging/271-semver-parse/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/16-packaging/271-semver-parse/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/16-packaging/271-semver-parse/README.md",
     "external": false
   },
   {
@@ -6369,7 +6369,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/16-packaging/272-semver-compare/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/16-packaging/272-semver-compare/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/16-packaging/272-semver-compare/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/16-packaging/272-semver-compare/README.md",
     "external": false
   },
   {
@@ -6392,7 +6392,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/16-packaging/273-dependency-parse/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/16-packaging/273-dependency-parse/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/16-packaging/273-dependency-parse/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/16-packaging/273-dependency-parse/README.md",
     "external": false
   },
   {
@@ -6415,7 +6415,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/16-packaging/274-requirements-sort/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/16-packaging/274-requirements-sort/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/16-packaging/274-requirements-sort/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/16-packaging/274-requirements-sort/README.md",
     "external": false
   },
   {
@@ -6438,7 +6438,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/16-packaging/275-requirements-dedupe/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/16-packaging/275-requirements-dedupe/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/16-packaging/275-requirements-dedupe/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/16-packaging/275-requirements-dedupe/README.md",
     "external": false
   },
   {
@@ -6461,7 +6461,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/16-packaging/276-env-config/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/16-packaging/276-env-config/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/16-packaging/276-env-config/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/16-packaging/276-env-config/README.md",
     "external": false
   },
   {
@@ -6484,7 +6484,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/16-packaging/277-config-merge/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/16-packaging/277-config-merge/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/16-packaging/277-config-merge/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/16-packaging/277-config-merge/README.md",
     "external": false
   },
   {
@@ -6507,7 +6507,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/16-packaging/278-file-manifest/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/16-packaging/278-file-manifest/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/16-packaging/278-file-manifest/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/16-packaging/278-file-manifest/README.md",
     "external": false
   },
   {
@@ -6530,7 +6530,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/16-packaging/279-release-notes/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/16-packaging/279-release-notes/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/16-packaging/279-release-notes/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/16-packaging/279-release-notes/README.md",
     "external": false
   },
   {
@@ -6553,7 +6553,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/16-packaging/280-changelog-groups/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/16-packaging/280-changelog-groups/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/16-packaging/280-changelog-groups/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/16-packaging/280-changelog-groups/README.md",
     "external": false
   },
   {
@@ -6576,7 +6576,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/16-packaging/281-python-entrypoint/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/16-packaging/281-python-entrypoint/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/16-packaging/281-python-entrypoint/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/16-packaging/281-python-entrypoint/README.md",
     "external": false
   },
   {
@@ -6599,7 +6599,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/16-packaging/282-module-path/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/16-packaging/282-module-path/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/16-packaging/282-module-path/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/16-packaging/282-module-path/README.md",
     "external": false
   },
   {
@@ -6622,7 +6622,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/16-packaging/283-artifact-name/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/16-packaging/283-artifact-name/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/16-packaging/283-artifact-name/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/16-packaging/283-artifact-name/README.md",
     "external": false
   },
   {
@@ -6645,7 +6645,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/16-packaging/284-build-metadata/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/16-packaging/284-build-metadata/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/16-packaging/284-build-metadata/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/16-packaging/284-build-metadata/README.md",
     "external": false
   },
   {
@@ -6668,7 +6668,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/16-packaging/285-release-checklist/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/16-packaging/285-release-checklist/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/16-packaging/285-release-checklist/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/16-packaging/285-release-checklist/README.md",
     "external": false
   },
   {
@@ -6691,7 +6691,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/17-architecture/286-dependency-order/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/17-architecture/286-dependency-order/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/17-architecture/286-dependency-order/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/17-architecture/286-dependency-order/README.md",
     "external": false
   },
   {
@@ -6714,7 +6714,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/17-architecture/287-dependency-cycles/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/17-architecture/287-dependency-cycles/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/17-architecture/287-dependency-cycles/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/17-architecture/287-dependency-cycles/README.md",
     "external": false
   },
   {
@@ -6737,7 +6737,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/17-architecture/288-reachable-services/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/17-architecture/288-reachable-services/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/17-architecture/288-reachable-services/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/17-architecture/288-reachable-services/README.md",
     "external": false
   },
   {
@@ -6760,7 +6760,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/17-architecture/289-reverse-dependencies/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/17-architecture/289-reverse-dependencies/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/17-architecture/289-reverse-dependencies/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/17-architecture/289-reverse-dependencies/README.md",
     "external": false
   },
   {
@@ -6783,7 +6783,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/17-architecture/290-service-layers/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/17-architecture/290-service-layers/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/17-architecture/290-service-layers/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/17-architecture/290-service-layers/README.md",
     "external": false
   },
   {
@@ -6806,7 +6806,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/17-architecture/291-feature-flags/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/17-architecture/291-feature-flags/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/17-architecture/291-feature-flags/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/17-architecture/291-feature-flags/README.md",
     "external": false
   },
   {
@@ -6829,7 +6829,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/17-architecture/292-route-match/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/17-architecture/292-route-match/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/17-architecture/292-route-match/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/17-architecture/292-route-match/README.md",
     "external": false
   },
   {
@@ -6852,7 +6852,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/17-architecture/293-route-priority/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/17-architecture/293-route-priority/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/17-architecture/293-route-priority/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/17-architecture/293-route-priority/README.md",
     "external": false
   },
   {
@@ -6875,7 +6875,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/17-architecture/294-rate-limit-window/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/17-architecture/294-rate-limit-window/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/17-architecture/294-rate-limit-window/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/17-architecture/294-rate-limit-window/README.md",
     "external": false
   },
   {
@@ -6898,7 +6898,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/17-architecture/295-circuit-state/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/17-architecture/295-circuit-state/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/17-architecture/295-circuit-state/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/17-architecture/295-circuit-state/README.md",
     "external": false
   },
   {
@@ -6921,7 +6921,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/17-architecture/296-cache-expiry/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/17-architecture/296-cache-expiry/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/17-architecture/296-cache-expiry/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/17-architecture/296-cache-expiry/README.md",
     "external": false
   },
   {
@@ -6944,7 +6944,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/17-architecture/297-cache-eviction/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/17-architecture/297-cache-eviction/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/17-architecture/297-cache-eviction/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/17-architecture/297-cache-eviction/README.md",
     "external": false
   },
   {
@@ -6967,7 +6967,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/17-architecture/298-health-rollup/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/17-architecture/298-health-rollup/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/17-architecture/298-health-rollup/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/17-architecture/298-health-rollup/README.md",
     "external": false
   },
   {
@@ -6990,7 +6990,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/17-architecture/299-retry-budget/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/17-architecture/299-retry-budget/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/17-architecture/299-retry-budget/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/17-architecture/299-retry-budget/README.md",
     "external": false
   },
   {
@@ -7013,7 +7013,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/17-architecture/300-idempotency-key/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/17-architecture/300-idempotency-key/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/17-architecture/300-idempotency-key/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/17-architecture/300-idempotency-key/README.md",
     "external": false
   },
   {
@@ -7036,7 +7036,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/17-architecture/301-partition-key/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/17-architecture/301-partition-key/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/17-architecture/301-partition-key/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/17-architecture/301-partition-key/README.md",
     "external": false
   },
   {
@@ -7059,7 +7059,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/17-architecture/302-event-dedup/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/17-architecture/302-event-dedup/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/17-architecture/302-event-dedup/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/17-architecture/302-event-dedup/README.md",
     "external": false
   },
   {
@@ -7082,7 +7082,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/17-architecture/303-event-projection/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/17-architecture/303-event-projection/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/17-architecture/303-event-projection/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/17-architecture/303-event-projection/README.md",
     "external": false
   },
   {
@@ -7105,7 +7105,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/17-architecture/304-replay-dedup/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/17-architecture/304-replay-dedup/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/17-architecture/304-replay-dedup/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/17-architecture/304-replay-dedup/README.md",
     "external": false
   },
   {
@@ -7128,7 +7128,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/17-architecture/305-config-diff/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/17-architecture/305-config-diff/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/17-architecture/305-config-diff/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/17-architecture/305-config-diff/README.md",
     "external": false
   },
   {
@@ -7151,7 +7151,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/17-architecture/306-permission-check/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/17-architecture/306-permission-check/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/17-architecture/306-permission-check/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/17-architecture/306-permission-check/README.md",
     "external": false
   },
   {
@@ -7174,7 +7174,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/17-architecture/307-permission-inherit/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/17-architecture/307-permission-inherit/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/17-architecture/307-permission-inherit/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/17-architecture/307-permission-inherit/README.md",
     "external": false
   },
   {
@@ -7197,7 +7197,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/17-architecture/308-audit-record/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/17-architecture/308-audit-record/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/17-architecture/308-audit-record/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/17-architecture/308-audit-record/README.md",
     "external": false
   },
   {
@@ -7220,7 +7220,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/17-architecture/309-error-envelope/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/17-architecture/309-error-envelope/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/17-architecture/309-error-envelope/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/17-architecture/309-error-envelope/README.md",
     "external": false
   },
   {
@@ -7243,7 +7243,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/17-architecture/310-pagination-token/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/17-architecture/310-pagination-token/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/17-architecture/310-pagination-token/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/17-architecture/310-pagination-token/README.md",
     "external": false
   },
   {
@@ -7266,7 +7266,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/18-capstones/311-task-tracker/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/18-capstones/311-task-tracker/tests/test_acceptance.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/18-capstones/311-task-tracker/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/18-capstones/311-task-tracker/README.md",
     "external": false
   },
   {
@@ -7289,7 +7289,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/18-capstones/312-log-analyzer/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/18-capstones/312-log-analyzer/tests/test_acceptance.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/18-capstones/312-log-analyzer/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/18-capstones/312-log-analyzer/README.md",
     "external": false
   },
   {
@@ -7312,7 +7312,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/18-capstones/313-expense-ledger/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/18-capstones/313-expense-ledger/tests/test_acceptance.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/18-capstones/313-expense-ledger/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/18-capstones/313-expense-ledger/README.md",
     "external": false
   },
   {
@@ -7335,7 +7335,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/18-capstones/314-http-api-server/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/18-capstones/314-http-api-server/tests/test_acceptance.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/18-capstones/314-http-api-server/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/18-capstones/314-http-api-server/README.md",
     "external": false
   },
   {
@@ -7358,7 +7358,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/19-file-automation/315-safe-relative-path/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/19-file-automation/315-safe-relative-path/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/19-file-automation/315-safe-relative-path/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/19-file-automation/315-safe-relative-path/README.md",
     "external": false
   },
   {
@@ -7381,7 +7381,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/19-file-automation/316-file-extension/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/19-file-automation/316-file-extension/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/19-file-automation/316-file-extension/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/19-file-automation/316-file-extension/README.md",
     "external": false
   },
   {
@@ -7404,7 +7404,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/19-file-automation/317-line-ending-normalize/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/19-file-automation/317-line-ending-normalize/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/19-file-automation/317-line-ending-normalize/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/19-file-automation/317-line-ending-normalize/README.md",
     "external": false
   },
   {
@@ -7427,7 +7427,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/19-file-automation/318-parse-ini-section/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/19-file-automation/318-parse-ini-section/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/19-file-automation/318-parse-ini-section/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/19-file-automation/318-parse-ini-section/README.md",
     "external": false
   },
   {
@@ -7450,7 +7450,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/19-file-automation/319-json-path-get/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/19-file-automation/319-json-path-get/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/19-file-automation/319-json-path-get/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/19-file-automation/319-json-path-get/README.md",
     "external": false
   },
   {
@@ -7473,7 +7473,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/19-file-automation/320-flatten-json/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/19-file-automation/320-flatten-json/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/19-file-automation/320-flatten-json/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/19-file-automation/320-flatten-json/README.md",
     "external": false
   },
   {
@@ -7496,7 +7496,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/19-file-automation/321-unflatten-json/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/19-file-automation/321-unflatten-json/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/19-file-automation/321-unflatten-json/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/19-file-automation/321-unflatten-json/README.md",
     "external": false
   },
   {
@@ -7519,7 +7519,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/19-file-automation/322-file-checksum/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/19-file-automation/322-file-checksum/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/19-file-automation/322-file-checksum/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/19-file-automation/322-file-checksum/README.md",
     "external": false
   },
   {
@@ -7542,7 +7542,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/19-file-automation/323-count-file-lines/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/19-file-automation/323-count-file-lines/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/19-file-automation/323-count-file-lines/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/19-file-automation/323-count-file-lines/README.md",
     "external": false
   },
   {
@@ -7565,7 +7565,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/19-file-automation/324-append-jsonl/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/19-file-automation/324-append-jsonl/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/19-file-automation/324-append-jsonl/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/19-file-automation/324-append-jsonl/README.md",
     "external": false
   },
   {
@@ -7588,7 +7588,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/19-file-automation/325-read-jsonl/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/19-file-automation/325-read-jsonl/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/19-file-automation/325-read-jsonl/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/19-file-automation/325-read-jsonl/README.md",
     "external": false
   },
   {
@@ -7611,7 +7611,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/19-file-automation/326-write-atomic/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/19-file-automation/326-write-atomic/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/19-file-automation/326-write-atomic/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/19-file-automation/326-write-atomic/README.md",
     "external": false
   },
   {
@@ -7634,7 +7634,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/19-file-automation/327-find-duplicates/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/19-file-automation/327-find-duplicates/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/19-file-automation/327-find-duplicates/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/19-file-automation/327-find-duplicates/README.md",
     "external": false
   },
   {
@@ -7657,7 +7657,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/19-file-automation/328-csv-group-sum/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/19-file-automation/328-csv-group-sum/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/19-file-automation/328-csv-group-sum/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/19-file-automation/328-csv-group-sum/README.md",
     "external": false
   },
   {
@@ -7680,7 +7680,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/19-file-automation/329-csv-dedupe/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/19-file-automation/329-csv-dedupe/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/19-file-automation/329-csv-dedupe/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/19-file-automation/329-csv-dedupe/README.md",
     "external": false
   },
   {
@@ -7703,7 +7703,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/19-file-automation/330-directory-manifest/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/19-file-automation/330-directory-manifest/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/19-file-automation/330-directory-manifest/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/19-file-automation/330-directory-manifest/README.md",
     "external": false
   },
   {
@@ -7726,7 +7726,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/19-file-automation/331-filter-by-suffix/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/19-file-automation/331-filter-by-suffix/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/19-file-automation/331-filter-by-suffix/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/19-file-automation/331-filter-by-suffix/README.md",
     "external": false
   },
   {
@@ -7749,7 +7749,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/19-file-automation/332-safe-archive-name/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/19-file-automation/332-safe-archive-name/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/19-file-automation/332-safe-archive-name/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/19-file-automation/332-safe-archive-name/README.md",
     "external": false
   },
   {
@@ -7772,7 +7772,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/19-file-automation/333-rotate-logs/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/19-file-automation/333-rotate-logs/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/19-file-automation/333-rotate-logs/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/19-file-automation/333-rotate-logs/README.md",
     "external": false
   },
   {
@@ -7795,7 +7795,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/19-file-automation/334-config-fingerprint/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/19-file-automation/334-config-fingerprint/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/19-file-automation/334-config-fingerprint/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/19-file-automation/334-config-fingerprint/README.md",
     "external": false
   },
   {
@@ -7818,7 +7818,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/20-wsgi-web/335-wsgi-health/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/20-wsgi-web/335-wsgi-health/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/20-wsgi-web/335-wsgi-health/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/20-wsgi-web/335-wsgi-health/README.md",
     "external": false
   },
   {
@@ -7841,7 +7841,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/20-wsgi-web/336-wsgi-routing/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/20-wsgi-web/336-wsgi-routing/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/20-wsgi-web/336-wsgi-routing/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/20-wsgi-web/336-wsgi-routing/README.md",
     "external": false
   },
   {
@@ -7864,7 +7864,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/20-wsgi-web/337-wsgi-method/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/20-wsgi-web/337-wsgi-method/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/20-wsgi-web/337-wsgi-method/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/20-wsgi-web/337-wsgi-method/README.md",
     "external": false
   },
   {
@@ -7887,7 +7887,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/20-wsgi-web/338-wsgi-query/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/20-wsgi-web/338-wsgi-query/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/20-wsgi-web/338-wsgi-query/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/20-wsgi-web/338-wsgi-query/README.md",
     "external": false
   },
   {
@@ -7910,7 +7910,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/20-wsgi-web/339-wsgi-json/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/20-wsgi-web/339-wsgi-json/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/20-wsgi-web/339-wsgi-json/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/20-wsgi-web/339-wsgi-json/README.md",
     "external": false
   },
   {
@@ -7933,7 +7933,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/20-wsgi-web/340-wsgi-post-body/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/20-wsgi-web/340-wsgi-post-body/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/20-wsgi-web/340-wsgi-post-body/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/20-wsgi-web/340-wsgi-post-body/README.md",
     "external": false
   },
   {
@@ -7956,7 +7956,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/20-wsgi-web/341-wsgi-json-post/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/20-wsgi-web/341-wsgi-json-post/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/20-wsgi-web/341-wsgi-json-post/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/20-wsgi-web/341-wsgi-json-post/README.md",
     "external": false
   },
   {
@@ -7979,7 +7979,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/20-wsgi-web/342-wsgi-headers/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/20-wsgi-web/342-wsgi-headers/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/20-wsgi-web/342-wsgi-headers/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/20-wsgi-web/342-wsgi-headers/README.md",
     "external": false
   },
   {
@@ -8002,7 +8002,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/20-wsgi-web/343-wsgi-head/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/20-wsgi-web/343-wsgi-head/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/20-wsgi-web/343-wsgi-head/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/20-wsgi-web/343-wsgi-head/README.md",
     "external": false
   },
   {
@@ -8025,7 +8025,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/20-wsgi-web/344-wsgi-redirect/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/20-wsgi-web/344-wsgi-redirect/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/20-wsgi-web/344-wsgi-redirect/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/20-wsgi-web/344-wsgi-redirect/README.md",
     "external": false
   },
   {
@@ -8048,7 +8048,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/20-wsgi-web/345-wsgi-cookie/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/20-wsgi-web/345-wsgi-cookie/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/20-wsgi-web/345-wsgi-cookie/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/20-wsgi-web/345-wsgi-cookie/README.md",
     "external": false
   },
   {
@@ -8071,7 +8071,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/20-wsgi-web/346-wsgi-auth/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/20-wsgi-web/346-wsgi-auth/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/20-wsgi-web/346-wsgi-auth/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/20-wsgi-web/346-wsgi-auth/README.md",
     "external": false
   },
   {
@@ -8094,7 +8094,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/20-wsgi-web/347-wsgi-cors/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/20-wsgi-web/347-wsgi-cors/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/20-wsgi-web/347-wsgi-cors/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/20-wsgi-web/347-wsgi-cors/README.md",
     "external": false
   },
   {
@@ -8117,7 +8117,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/20-wsgi-web/348-wsgi-conditional/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/20-wsgi-web/348-wsgi-conditional/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/20-wsgi-web/348-wsgi-conditional/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/20-wsgi-web/348-wsgi-conditional/README.md",
     "external": false
   },
   {
@@ -8140,7 +8140,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/20-wsgi-web/349-wsgi-error-handler/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/20-wsgi-web/349-wsgi-error-handler/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/20-wsgi-web/349-wsgi-error-handler/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/20-wsgi-web/349-wsgi-error-handler/README.md",
     "external": false
   },
   {
@@ -8163,7 +8163,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/20-wsgi-web/350-wsgi-request-id/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/20-wsgi-web/350-wsgi-request-id/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/20-wsgi-web/350-wsgi-request-id/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/20-wsgi-web/350-wsgi-request-id/README.md",
     "external": false
   },
   {
@@ -8186,7 +8186,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/20-wsgi-web/351-wsgi-content-length/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/20-wsgi-web/351-wsgi-content-length/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/20-wsgi-web/351-wsgi-content-length/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/20-wsgi-web/351-wsgi-content-length/README.md",
     "external": false
   },
   {
@@ -8209,7 +8209,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/20-wsgi-web/352-wsgi-form/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/20-wsgi-web/352-wsgi-form/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/20-wsgi-web/352-wsgi-form/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/20-wsgi-web/352-wsgi-form/README.md",
     "external": false
   },
   {
@@ -8232,7 +8232,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/20-wsgi-web/353-wsgi-not-found-json/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/20-wsgi-web/353-wsgi-not-found-json/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/20-wsgi-web/353-wsgi-not-found-json/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/20-wsgi-web/353-wsgi-not-found-json/README.md",
     "external": false
   },
   {
@@ -8255,7 +8255,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/20-wsgi-web/354-wsgi-middleware/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/20-wsgi-web/354-wsgi-middleware/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/20-wsgi-web/354-wsgi-middleware/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/20-wsgi-web/354-wsgi-middleware/README.md",
     "external": false
   },
   {
@@ -8278,7 +8278,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/21-data-science/355-min-max-scale/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/21-data-science/355-min-max-scale/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/21-data-science/355-min-max-scale/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/21-data-science/355-min-max-scale/README.md",
     "external": false
   },
   {
@@ -8301,7 +8301,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/21-data-science/356-z-score-scale/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/21-data-science/356-z-score-scale/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/21-data-science/356-z-score-scale/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/21-data-science/356-z-score-scale/README.md",
     "external": false
   },
   {
@@ -8324,7 +8324,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/21-data-science/357-moving-average/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/21-data-science/357-moving-average/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/21-data-science/357-moving-average/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/21-data-science/357-moving-average/README.md",
     "external": false
   },
   {
@@ -8347,7 +8347,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/21-data-science/358-exponential-smoothing/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/21-data-science/358-exponential-smoothing/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/21-data-science/358-exponential-smoothing/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/21-data-science/358-exponential-smoothing/README.md",
     "external": false
   },
   {
@@ -8370,7 +8370,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/21-data-science/359-weighted-mean/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/21-data-science/359-weighted-mean/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/21-data-science/359-weighted-mean/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/21-data-science/359-weighted-mean/README.md",
     "external": false
   },
   {
@@ -8393,7 +8393,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/21-data-science/360-covariance/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/21-data-science/360-covariance/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/21-data-science/360-covariance/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/21-data-science/360-covariance/README.md",
     "external": false
   },
   {
@@ -8416,7 +8416,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/21-data-science/361-quantile-linear/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/21-data-science/361-quantile-linear/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/21-data-science/361-quantile-linear/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/21-data-science/361-quantile-linear/README.md",
     "external": false
   },
   {
@@ -8439,7 +8439,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/21-data-science/362-confusion-matrix/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/21-data-science/362-confusion-matrix/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/21-data-science/362-confusion-matrix/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/21-data-science/362-confusion-matrix/README.md",
     "external": false
   },
   {
@@ -8462,7 +8462,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/21-data-science/363-classification-metrics/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/21-data-science/363-classification-metrics/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/21-data-science/363-classification-metrics/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/21-data-science/363-classification-metrics/README.md",
     "external": false
   },
   {
@@ -8485,7 +8485,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/21-data-science/364-mean-absolute-error/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/21-data-science/364-mean-absolute-error/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/21-data-science/364-mean-absolute-error/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/21-data-science/364-mean-absolute-error/README.md",
     "external": false
   },
   {
@@ -8508,7 +8508,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/21-data-science/365-root-mean-square-error/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/21-data-science/365-root-mean-square-error/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/21-data-science/365-root-mean-square-error/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/21-data-science/365-root-mean-square-error/README.md",
     "external": false
   },
   {
@@ -8531,7 +8531,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/21-data-science/366-r-squared/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/21-data-science/366-r-squared/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/21-data-science/366-r-squared/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/21-data-science/366-r-squared/README.md",
     "external": false
   },
   {
@@ -8554,7 +8554,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/21-data-science/367-euclidean-distance/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/21-data-science/367-euclidean-distance/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/21-data-science/367-euclidean-distance/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/21-data-science/367-euclidean-distance/README.md",
     "external": false
   },
   {
@@ -8577,7 +8577,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/21-data-science/368-cosine-similarity/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/21-data-science/368-cosine-similarity/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/21-data-science/368-cosine-similarity/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/21-data-science/368-cosine-similarity/README.md",
     "external": false
   },
   {
@@ -8600,7 +8600,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/21-data-science/369-manhattan-distance/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/21-data-science/369-manhattan-distance/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/21-data-science/369-manhattan-distance/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/21-data-science/369-manhattan-distance/README.md",
     "external": false
   },
   {
@@ -8623,7 +8623,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/21-data-science/370-k-nearest-neighbors/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/21-data-science/370-k-nearest-neighbors/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/21-data-science/370-k-nearest-neighbors/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/21-data-science/370-k-nearest-neighbors/README.md",
     "external": false
   },
   {
@@ -8646,7 +8646,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/21-data-science/371-train-test-split/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/21-data-science/371-train-test-split/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/21-data-science/371-train-test-split/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/21-data-science/371-train-test-split/README.md",
     "external": false
   },
   {
@@ -8669,7 +8669,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/21-data-science/372-minibatches/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/21-data-science/372-minibatches/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/21-data-science/372-minibatches/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/21-data-science/372-minibatches/README.md",
     "external": false
   },
   {
@@ -8692,7 +8692,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/21-data-science/373-one-hot-encode/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/21-data-science/373-one-hot-encode/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/21-data-science/373-one-hot-encode/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/21-data-science/373-one-hot-encode/README.md",
     "external": false
   },
   {
@@ -8715,7 +8715,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/21-data-science/374-standardize-columns/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/21-data-science/374-standardize-columns/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/21-data-science/374-standardize-columns/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/21-data-science/374-standardize-columns/README.md",
     "external": false
   },
   {
@@ -8738,7 +8738,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/22-advanced-algorithms/375-binary-search-bound/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/22-advanced-algorithms/375-binary-search-bound/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/22-advanced-algorithms/375-binary-search-bound/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/22-advanced-algorithms/375-binary-search-bound/README.md",
     "external": false
   },
   {
@@ -8761,7 +8761,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/22-advanced-algorithms/376-upper-bound/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/22-advanced-algorithms/376-upper-bound/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/22-advanced-algorithms/376-upper-bound/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/22-advanced-algorithms/376-upper-bound/README.md",
     "external": false
   },
   {
@@ -8784,7 +8784,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/22-advanced-algorithms/377-merge-intervals/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/22-advanced-algorithms/377-merge-intervals/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/22-advanced-algorithms/377-merge-intervals/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/22-advanced-algorithms/377-merge-intervals/README.md",
     "external": false
   },
   {
@@ -8807,7 +8807,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/22-advanced-algorithms/378-interval-intersection/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/22-advanced-algorithms/378-interval-intersection/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/22-advanced-algorithms/378-interval-intersection/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/22-advanced-algorithms/378-interval-intersection/README.md",
     "external": false
   },
   {
@@ -8830,7 +8830,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/22-advanced-algorithms/379-longest-unique-substring/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/22-advanced-algorithms/379-longest-unique-substring/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/22-advanced-algorithms/379-longest-unique-substring/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/22-advanced-algorithms/379-longest-unique-substring/README.md",
     "external": false
   },
   {
@@ -8853,7 +8853,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/22-advanced-algorithms/380-minimum-window/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/22-advanced-algorithms/380-minimum-window/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/22-advanced-algorithms/380-minimum-window/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/22-advanced-algorithms/380-minimum-window/README.md",
     "external": false
   },
   {
@@ -8876,7 +8876,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/22-advanced-algorithms/381-top-k-frequent/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/22-advanced-algorithms/381-top-k-frequent/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/22-advanced-algorithms/381-top-k-frequent/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/22-advanced-algorithms/381-top-k-frequent/README.md",
     "external": false
   },
   {
@@ -8899,7 +8899,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/22-advanced-algorithms/382-shortest-path-grid/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/22-advanced-algorithms/382-shortest-path-grid/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/22-advanced-algorithms/382-shortest-path-grid/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/22-advanced-algorithms/382-shortest-path-grid/README.md",
     "external": false
   },
   {
@@ -8922,7 +8922,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/22-advanced-algorithms/383-dijkstra-distances/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/22-advanced-algorithms/383-dijkstra-distances/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/22-advanced-algorithms/383-dijkstra-distances/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/22-advanced-algorithms/383-dijkstra-distances/README.md",
     "external": false
   },
   {
@@ -8945,7 +8945,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/22-advanced-algorithms/384-longest-increasing-subsequence/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/22-advanced-algorithms/384-longest-increasing-subsequence/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/22-advanced-algorithms/384-longest-increasing-subsequence/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/22-advanced-algorithms/384-longest-increasing-subsequence/README.md",
     "external": false
   },
   {
@@ -8968,7 +8968,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/23-security-crypto/385-caesar-cipher/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/23-security-crypto/385-caesar-cipher/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/23-security-crypto/385-caesar-cipher/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/23-security-crypto/385-caesar-cipher/README.md",
     "external": false
   },
   {
@@ -8991,7 +8991,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/23-security-crypto/386-rot13/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/23-security-crypto/386-rot13/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/23-security-crypto/386-rot13/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/23-security-crypto/386-rot13/README.md",
     "external": false
   },
   {
@@ -9014,7 +9014,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/23-security-crypto/387-hex-encode/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/23-security-crypto/387-hex-encode/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/23-security-crypto/387-hex-encode/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/23-security-crypto/387-hex-encode/README.md",
     "external": false
   },
   {
@@ -9037,7 +9037,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/23-security-crypto/388-hex-decode/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/23-security-crypto/388-hex-decode/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/23-security-crypto/388-hex-decode/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/23-security-crypto/388-hex-decode/README.md",
     "external": false
   },
   {
@@ -9060,7 +9060,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/23-security-crypto/389-base64-encode/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/23-security-crypto/389-base64-encode/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/23-security-crypto/389-base64-encode/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/23-security-crypto/389-base64-encode/README.md",
     "external": false
   },
   {
@@ -9083,7 +9083,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/23-security-crypto/390-base64-decode/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/23-security-crypto/390-base64-decode/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/23-security-crypto/390-base64-decode/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/23-security-crypto/390-base64-decode/README.md",
     "external": false
   },
   {
@@ -9106,7 +9106,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/23-security-crypto/391-hmac-sign/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/23-security-crypto/391-hmac-sign/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/23-security-crypto/391-hmac-sign/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/23-security-crypto/391-hmac-sign/README.md",
     "external": false
   },
   {
@@ -9129,7 +9129,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/23-security-crypto/392-hmac-verify/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/23-security-crypto/392-hmac-verify/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/23-security-crypto/392-hmac-verify/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/23-security-crypto/392-hmac-verify/README.md",
     "external": false
   },
   {
@@ -9152,7 +9152,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/23-security-crypto/393-pbkdf2-key/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/23-security-crypto/393-pbkdf2-key/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/23-security-crypto/393-pbkdf2-key/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/23-security-crypto/393-pbkdf2-key/README.md",
     "external": false
   },
   {
@@ -9175,7 +9175,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/23-security-crypto/394-random-token/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/23-security-crypto/394-random-token/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/23-security-crypto/394-random-token/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/23-security-crypto/394-random-token/README.md",
     "external": false
   },
   {
@@ -9198,7 +9198,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/23-security-crypto/395-password-strength/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/23-security-crypto/395-password-strength/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/23-security-crypto/395-password-strength/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/23-security-crypto/395-password-strength/README.md",
     "external": false
   },
   {
@@ -9221,7 +9221,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/23-security-crypto/396-mask-secret/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/23-security-crypto/396-mask-secret/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/23-security-crypto/396-mask-secret/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/23-security-crypto/396-mask-secret/README.md",
     "external": false
   },
   {
@@ -9244,7 +9244,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/23-security-crypto/397-validate-ipv4/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/23-security-crypto/397-validate-ipv4/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/23-security-crypto/397-validate-ipv4/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/23-security-crypto/397-validate-ipv4/README.md",
     "external": false
   },
   {
@@ -9267,7 +9267,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/23-security-crypto/398-cidr-network/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/23-security-crypto/398-cidr-network/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/23-security-crypto/398-cidr-network/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/23-security-crypto/398-cidr-network/README.md",
     "external": false
   },
   {
@@ -9290,7 +9290,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/23-security-crypto/399-cidr-contains/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/23-security-crypto/399-cidr-contains/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/23-security-crypto/399-cidr-contains/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/23-security-crypto/399-cidr-contains/README.md",
     "external": false
   },
   {
@@ -9313,7 +9313,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/23-security-crypto/400-safe-url-host/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/23-security-crypto/400-safe-url-host/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/23-security-crypto/400-safe-url-host/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/23-security-crypto/400-safe-url-host/README.md",
     "external": false
   },
   {
@@ -9336,7 +9336,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/23-security-crypto/401-redact-headers/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/23-security-crypto/401-redact-headers/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/23-security-crypto/401-redact-headers/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/23-security-crypto/401-redact-headers/README.md",
     "external": false
   },
   {
@@ -9359,7 +9359,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/23-security-crypto/402-query-param-filter/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/23-security-crypto/402-query-param-filter/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/23-security-crypto/402-query-param-filter/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/23-security-crypto/402-query-param-filter/README.md",
     "external": false
   },
   {
@@ -9382,7 +9382,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/23-security-crypto/403-security-event-counts/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/23-security-crypto/403-security-event-counts/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/23-security-crypto/403-security-event-counts/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/23-security-crypto/403-security-event-counts/README.md",
     "external": false
   },
   {
@@ -9405,7 +9405,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/23-security-crypto/404-constant-time-match/starter/solution.py",
     "filename": "solution.py",
     "testPath": "gauntlex/23-security-crypto/404-constant-time-match/tests/test_solution.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/23-security-crypto/404-constant-time-match/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/23-security-crypto/404-constant-time-match/README.md",
     "external": false
   },
   {
@@ -9428,7 +9428,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/18-capstones/405-inventory-manager/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/18-capstones/405-inventory-manager/tests/test_acceptance.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/18-capstones/405-inventory-manager/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/18-capstones/405-inventory-manager/README.md",
     "external": false
   },
   {
@@ -9451,7 +9451,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/18-capstones/406-contact-book/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/18-capstones/406-contact-book/tests/test_acceptance.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/18-capstones/406-contact-book/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/18-capstones/406-contact-book/README.md",
     "external": false
   },
   {
@@ -9474,7 +9474,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/18-capstones/407-csv-etl-pipeline/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/18-capstones/407-csv-etl-pipeline/tests/test_acceptance.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/18-capstones/407-csv-etl-pipeline/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/18-capstones/407-csv-etl-pipeline/README.md",
     "external": false
   },
   {
@@ -9497,7 +9497,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/18-capstones/408-event-sourced-wallet/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/18-capstones/408-event-sourced-wallet/tests/test_acceptance.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/18-capstones/408-event-sourced-wallet/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/18-capstones/408-event-sourced-wallet/README.md",
     "external": false
   },
   {
@@ -9520,7 +9520,7 @@ export const pythonUnits = [
     "editablePath": "gauntlex/18-capstones/409-markdown-link-checker/starter/main.py",
     "filename": "main.py",
     "testPath": "gauntlex/18-capstones/409-markdown-link-checker/tests/test_acceptance.py",
-    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/dcb26d1695981c3118717cefbeed0e1ead91b8f4/gauntlex/18-capstones/409-markdown-link-checker/README.md",
+    "instructionUrl": "https://github.com/Michealshodipo56/python-curriculum/blob/b5f6e153244226f21ad79b206f8f13e4db567cb3/gauntlex/18-capstones/409-markdown-link-checker/README.md",
     "external": false
   }
 ] as const;

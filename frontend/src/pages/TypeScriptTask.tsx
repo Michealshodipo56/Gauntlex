@@ -281,7 +281,7 @@ function FocusedTask() {
       className="task-workspace min-h-screen bg-[#080a12] font-sans text-slate-200"
       style={{ colorScheme: "dark" }}
     >
-      <header className="sticky top-0 z-40 flex h-[58px] items-center border-b border-white/10 bg-[#0b0d16]/95 px-4 backdrop-blur-xl lg:px-8">
+      <header className="sticky top-0 z-50 flex h-[58px] items-center border-b border-white/10 bg-[#0b0d16]/95 px-4 backdrop-blur-xl lg:px-8">
         <button
           aria-label="Open task navigation"
           onClick={() => setMobileNav(true)}
