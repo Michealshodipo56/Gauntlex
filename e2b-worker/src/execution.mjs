@@ -1,4 +1,9 @@
+import { readdir, readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { CommandExitError, Sandbox, TimeoutError } from "e2b";
+
+const pytestWheelDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "../wheels");
 
 export const limits = Object.freeze({
   maxFiles: 20,
@@ -72,6 +77,46 @@ function truncate(value) {
   return `${data.subarray(0, limits.maxOutputBytes).toString("utf8")}\n[output truncated]`;
 }
 
+async function runCommand(sandbox, command, options) {
+  try {
+    return await sandbox.commands.run(command, options);
+  } catch (error) {
+    if (error instanceof CommandExitError) return error;
+    throw error;
+  }
+}
+
+// Older gauntlex-runtime images have Python but not pytest. Install the pinned
+// wheels into the sandbox so formal checks can run without outbound network.
+async function ensurePytest(sandbox) {
+  const probe = await runCommand(sandbox, "python3 -m pytest --version", { cwd: "/tmp", timeoutMs: 8_000 });
+  if (probe.exitCode === 0) return {};
+  let names = [];
+  try {
+    names = (await readdir(pytestWheelDir)).filter((name) => name.endsWith(".whl"));
+  } catch {
+    names = [];
+  }
+  if (names.length === 0) throw new Error("pytest is not available in the execution runtime");
+  const files = await Promise.all(names.map(async (name) => {
+    const data = await readFile(path.join(pytestWheelDir, name));
+    return {
+      path: `/tmp/gauntlex-wheels/${name}`,
+      data: data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength),
+    };
+  }));
+  await sandbox.files.write(files);
+  const install = await runCommand(
+    sandbox,
+    "python3 -m pip install --disable-pip-version-check --no-index --find-links /tmp/gauntlex-wheels --target /tmp/gauntlex-py pytest==8.4.2",
+    { cwd: "/tmp", timeoutMs: 20_000 },
+  );
+  if (install.exitCode !== 0) {
+    throw new Error(`could not install pytest: ${String(install.stderr || install.stdout || "").slice(0, 500)}`);
+  }
+  return { PYTHONPATH: "/tmp/gauntlex-py" };
+}
+
 export function createExecutor({
   apiKey,
   template = "base",
@@ -114,6 +159,7 @@ export function createExecutor({
       if (input.language === "python" && input.mode === "run" && input.stdin) {
         await sandbox.files.write([{ path: "/tmp/gauntlex-stdin.data", data: input.stdin }]);
       }
+      const pythonEnvs = input.language === "python" && input.mode === "test" ? await ensurePytest(sandbox) : {};
 
       try {
         const result = await sandbox.commands.run(executionCommand, {
@@ -125,6 +171,7 @@ export function createExecutor({
             CARGO_TARGET_DIR: "/tmp/cargo-target",
             PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1",
             PYTHONIOENCODING: "utf-8",
+            ...pythonEnvs,
             ...(input.language === "go" && !isModuleBasedGo ? { GO111MODULE: "off" } : {}),
           },
         });

@@ -6,6 +6,19 @@ import (
 	"testing"
 )
 
+func TestGuideWorkspaceRulesMatchTheProduct(t *testing.T) {
+	for _, phrase := range []string{
+		"no Save button",
+		"python main.py",
+		"Submit for Evaluation",
+		"Run challenge checks",
+	} {
+		if !strings.Contains(guideWorkspaceRules, phrase) {
+			t.Fatalf("workspace rules missing %q", phrase)
+		}
+	}
+}
+
 func TestPythonAuditUsesPinnedBrief(t *testing.T) {
 	server := &Server{}
 	trusted, err := server.trustedTaskContext(store.Subject{Slug: "python-001-hello"})

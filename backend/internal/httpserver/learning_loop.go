@@ -126,6 +126,7 @@ func (s *Server) handleSubmit(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	result, runErr := s.runner.Run(ctx, formal)
 	if runErr != nil {
+		log.Printf("formal evaluation failed for subject %q: %v", subject.Slug, runErr)
 		result = &sandbox.Result{Passed: false, ExitCode: -1, Stderr: runErr.Error(), TimedOut: errors.Is(ctx.Err(), context.DeadlineExceeded)}
 	}
 	passed := result.Passed && result.ExitCode == 0 && !result.TimedOut

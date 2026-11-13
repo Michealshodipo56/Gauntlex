@@ -183,6 +183,14 @@ func (s *Server) handleSavePlatformState(w http.ResponseWriter, r *http.Request)
 	w.WriteHeader(http.StatusNoContent)
 }
 
+const guideWorkspaceRules = `
+Gauntlex workspace rules. These describe the product the learner is using. Never invent a different editor, save step, or button:
+- Code is edited in the workspace. There is no Save button and no separate save step. The editor already holds the current files. Never tell the learner to save a file.
+- In the standard task workspace, including Python tasks, the learner tries a program by typing the real command in the terminal and pressing Enter. Examples: python main.py, python3 main.py, node main.js, go run . Use the filename open in the editor. Do not tell them to click a Run button, a Test button, or a Run/Test button on this screen.
+- The Playground is a different screen and has a Run button. A few focused course screens may instead show a button labeled "Run challenge checks". Mention a button only for the screen the learner is actually on.
+- When a task is finished, the learner clicks "Submit for Evaluation". That submits the current editor contents for the hidden tests. Do not tell them to save, download, or commit first.
+- After those tests pass, the learner completes the audit.`
+
 type guideRequest struct {
 	Message     string `json:"message"`
 	SubjectSlug string `json:"subjectSlug"`
@@ -217,7 +225,7 @@ func (s *Server) handleGuide(w http.ResponseWriter, r *http.Request) {
 	var contextPrompt string
 	switch input.Mode {
 	case "playground":
-		contextPrompt = "You are Gauntlex AI Guide in the Playground. The learner is experimenting freely and is NOT working on a curriculum task. Answer only about the code, question, and terminal output they provide. Never mention curriculum assignments, task briefs, expected outputs from a learning path, or what an assignment asks for. Be concise, Socratic, encouraging, and ask a useful follow-up question. Do not paste the learner's full source back. Quote at most a few short lines. Always finish your last sentence."
+		contextPrompt = "You are Gauntlex AI Guide in the Playground. The learner is experimenting freely and is NOT working on a curriculum task. Answer only about the code, question, and terminal output they provide. Never mention curriculum assignments, task briefs, expected outputs from a learning path, or what an assignment asks for. Be concise, Socratic, encouraging, and ask a useful follow-up question. Do not paste the learner's full source back. Quote at most a few short lines. Always finish your last sentence.\n" + guideWorkspaceRules
 	default:
 		if input.SubjectSlug == "" {
 			http.Error(w, "subject slug is required", http.StatusBadRequest)
@@ -240,7 +248,10 @@ func (s *Server) handleGuide(w http.ResponseWriter, r *http.Request) {
 		}
 		attempts := s.store.AttemptsForSubject(r.Context(), userID, subject.ID)
 
-		contextPrompt = "You are Gauntlex AI Guide. Help learners reason about programming tasks without giving them a complete solution or runnable answer. Be concise, Socratic, encouraging, and ask a useful follow-up question. Do not paste the learner's full source back. Quote at most a few short lines. Always finish your last sentence."
+		contextPrompt = "You are Gauntlex AI Guide. Help learners reason about programming tasks without giving them a complete solution or runnable answer. Be concise, Socratic, encouraging, and ask a useful follow-up question. Do not paste the learner's full source back. Quote at most a few short lines. Always finish your last sentence.\n" + guideWorkspaceRules
+		if strings.HasPrefix(input.SubjectSlug, "python-") {
+			contextPrompt += "\nThis is a Python task in the standard task workspace. To try the program, the learner types a command such as `python main.py` or `python3 main.py` in the terminal, using the filename open in the editor. This screen has no Run button."
+		}
 		contextPrompt += "\n\nActive subject: " + input.SubjectSlug + "\nSubject brief:\n" + limitText(trusted.Brief, 12000)
 		if attempts > 0 {
 			contextPrompt += "\nThe learner has made failed attempts. Increase hint specificity while still withholding a complete runnable solution."

@@ -2,6 +2,40 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createExecutor, validateSubmission } from "../src/execution.mjs";
 
+test("Python tests install bundled pytest when the runtime lacks it", async () => {
+  const commands = [];
+  let envs;
+  const execute = createExecutor({ apiKey: "test-key", sandboxFactory: async () => ({
+    files: { write: async () => {} },
+    commands: { run: async (command, options) => {
+      commands.push(command);
+      envs = options?.envs || envs;
+      if (command.includes("pytest --version")) return { exitCode: 1, stdout: "", stderr: "No module named pytest" };
+      return { exitCode: 0, stdout: "1 passed", stderr: "" };
+    } },
+    kill: async () => {},
+  }) });
+  const result = await execute({ language: "python", mode: "test", files: { "starter/main.py": "print('Hello, world!')\n", "tests/test_main.py": "def test_ok():\n    assert True\n" } });
+  assert.equal(result.passed, true);
+  assert.ok(commands.some((command) => command.includes("pip install")));
+  assert.equal(commands.at(-1), "python3 -m pytest tests -q --tb=no -p no:cacheprovider");
+  assert.equal(envs.PYTHONPATH, "/tmp/gauntlex-py");
+});
+
+test("Python tests skip the wheel install when pytest is already present", async () => {
+  const commands = [];
+  const execute = createExecutor({ apiKey: "test-key", sandboxFactory: async () => ({
+    files: { write: async () => {} },
+    commands: { run: async (command) => {
+      commands.push(command);
+      return { exitCode: 0, stdout: "pytest 8.4.2", stderr: "" };
+    } },
+    kill: async () => {},
+  }) });
+  await execute({ language: "python", mode: "test", files: { "starter/main.py": "print('Hello, world!')\n", "tests/test_main.py": "def test_ok():\n    assert True\n" } });
+  assert.deepEqual(commands, ["python3 -m pytest --version", "python3 -m pytest tests -q --tb=no -p no:cacheprovider"]);
+});
+
 test("Python checks use pytest and preserve the authored directory layout", () => {
   const checked = validateSubmission({ language: "python", mode: "test", files: { "starter/solution.py": "# learner", "tests/test_solution.py": "# trusted" } });
   assert.match(checked.command, /python3 -m pytest tests -q --tb=no/);
