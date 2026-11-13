@@ -28,8 +28,8 @@ func NewOpenAIClient(apiKey string) Client {
 }
 
 func NewEvoMapClient(apiKey, model string) Client {
-	if model == "" {
-		model = "evomap-deepseek-v4-flash"
+	if model == "" || model == "evomap-deepseek-v4-flash" {
+		model = "deepseek-v4-flash"
 	}
 	return &openAIClient{apiKey: apiKey, apiURL: evoMapAPIURL, model: model, httpClient: providerHTTPClient()}
 }

@@ -71,8 +71,8 @@ func Load() (*Config, error) {
 		if cfg.EvoMapAPIKey == "" {
 			return nil, fmt.Errorf("AI_PROVIDER=evomap requires EVOMAP_API_KEY")
 		}
-		if cfg.AIModel == "" {
-			cfg.AIModel = "evomap-deepseek-v4-flash"
+		if cfg.AIModel == "" || cfg.AIModel == "evomap-deepseek-v4-flash" {
+			cfg.AIModel = "deepseek-v4-flash"
 		}
 	default:
 		return nil, fmt.Errorf("AI_PROVIDER must be \"anthropic\", \"openai\", or \"evomap\", got %q", cfg.AIProvider)

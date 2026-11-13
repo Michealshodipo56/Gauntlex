@@ -57,3 +57,15 @@ func TestOpenAICompatibleClientReturnsProviderError(t *testing.T) {
 		t.Fatalf("Complete() error = %v, want provider error", err)
 	}
 }
+
+func TestEvoMapClientUsesCurrentDeepSeekModelID(t *testing.T) {
+	for _, configured := range []string{"", "evomap-deepseek-v4-flash"} {
+		client, ok := NewEvoMapClient("test-key", configured).(*openAIClient)
+		if !ok {
+			t.Fatal("EvoMap client has unexpected implementation")
+		}
+		if client.model != "deepseek-v4-flash" {
+			t.Fatalf("model = %q, want deepseek-v4-flash", client.model)
+		}
+	}
+}

@@ -22,7 +22,7 @@ services:
       - key: AI_PROVIDER
         value: evomap
       - key: AI_MODEL
-        value: evomap-deepseek-v4-flash
+        value: deepseek-v4-flash
       - key: EVOMAP_API_KEY
         sync: false
       - key: ANTHROPIC_API_KEY

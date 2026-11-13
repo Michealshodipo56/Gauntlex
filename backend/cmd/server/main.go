@@ -9,6 +9,7 @@ import (
 
 	"github.com/Michealshodipo56/gauntlex/backend/internal/ai"
 	"github.com/Michealshodipo56/gauntlex/backend/internal/config"
+	"github.com/Michealshodipo56/gauntlex/backend/internal/courses"
 	"github.com/Michealshodipo56/gauntlex/backend/internal/curriculum"
 	"github.com/Michealshodipo56/gauntlex/backend/internal/httpserver"
 	"github.com/Michealshodipo56/gauntlex/backend/internal/sandbox"
@@ -36,6 +37,17 @@ func main() {
 	}
 	if err := st.ApplyMigrations(ctx, cfg.MigrationsPath); err != nil {
 		log.Fatalf("database migration error: %v", err)
+	}
+	pythonCatalog := make([]store.CourseUnitSeed, len(courses.PythonCatalog))
+	for index, unit := range courses.PythonCatalog {
+		pythonCatalog[index] = store.CourseUnitSeed{
+			Slug: unit.Slug, SourceID: unit.SourceID, Title: unit.Title,
+			ModuleNumber: unit.ModuleNumber, OrderIndex: unit.OrderIndex,
+			SourceKind: unit.SourceKind, SourceURL: unit.SourceURL,
+		}
+	}
+	if err := st.SyncCourseCatalog(ctx, "python", "python-authored-v1", pythonCatalog); err != nil {
+		log.Fatalf("python catalog synchronization error: %v", err)
 	}
 	resolver := curriculum.NewResolver(cfg.CurriculumRoot)
 	releasedSubjects, err := st.SyncFormalTestAvailability(ctx, resolver.SupportsFormalTests)
