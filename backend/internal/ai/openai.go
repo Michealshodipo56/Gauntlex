@@ -27,11 +27,22 @@ func NewOpenAIClient(apiKey string) Client {
 	return &openAIClient{apiKey: apiKey, apiURL: openAIAPIURL, model: "gpt-4o", httpClient: providerHTTPClient()}
 }
 
+const defaultEvoMapModel = "evomap-gpt-5.6-sol"
+
 func NewEvoMapClient(apiKey, model string) Client {
-	if model == "" || model == "evomap-deepseek-v4-flash" {
-		model = "deepseek-v4-flash"
+	return &openAIClient{apiKey: apiKey, apiURL: evoMapAPIURL, model: NormalizeEvoMapModel(model), httpClient: providerHTTPClient()}
+}
+
+// NormalizeEvoMapModel maps an unset or retired model id onto a model the
+// current EvoMap token can call. deepseek-v4-flash is rejected with
+// "token is not allowed to use model".
+func NormalizeEvoMapModel(model string) string {
+	switch model {
+	case "", "evomap-deepseek-v4-flash", "deepseek-v4-flash":
+		return defaultEvoMapModel
+	default:
+		return model
 	}
-	return &openAIClient{apiKey: apiKey, apiURL: evoMapAPIURL, model: model, httpClient: providerHTTPClient()}
 }
 
 func providerHTTPClient() *http.Client { return &http.Client{Timeout: 50 * time.Second} }

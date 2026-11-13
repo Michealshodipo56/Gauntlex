@@ -58,14 +58,22 @@ func TestOpenAICompatibleClientReturnsProviderError(t *testing.T) {
 	}
 }
 
-func TestEvoMapClientUsesCurrentDeepSeekModelID(t *testing.T) {
-	for _, configured := range []string{"", "evomap-deepseek-v4-flash"} {
+func TestEvoMapClientUsesAllowedModelID(t *testing.T) {
+	for _, configured := range []string{"", "evomap-deepseek-v4-flash", "deepseek-v4-flash"} {
 		client, ok := NewEvoMapClient("test-key", configured).(*openAIClient)
 		if !ok {
 			t.Fatal("EvoMap client has unexpected implementation")
 		}
-		if client.model != "deepseek-v4-flash" {
-			t.Fatalf("model = %q, want deepseek-v4-flash", client.model)
+		if client.model != "evomap-gpt-5.6-sol" {
+			t.Fatalf("model = %q, want evomap-gpt-5.6-sol", client.model)
 		}
+	}
+
+	client, ok := NewEvoMapClient("test-key", "evomap-gpt-5.6-terra").(*openAIClient)
+	if !ok {
+		t.Fatal("EvoMap client has unexpected implementation")
+	}
+	if client.model != "evomap-gpt-5.6-terra" {
+		t.Fatalf("explicit model = %q, want evomap-gpt-5.6-terra", client.model)
 	}
 }
