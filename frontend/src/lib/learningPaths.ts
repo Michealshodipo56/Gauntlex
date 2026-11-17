@@ -37,6 +37,15 @@ export const learningPaths: LearningPath[] = [
     available: false,
   },
   {
+    id: "shell",
+    name: "Shell",
+    subtitle: "Command line fundamentals",
+    description:
+      "Practice navigating files, composing commands, and automating everyday work in the terminal. A dedicated learning path is coming soon.",
+    color: "#4B5563",
+    available: false,
+  },
+  {
     id: "typescript",
     name: "TypeScript",
     subtitle: "427 ordered units across 22 modules",
