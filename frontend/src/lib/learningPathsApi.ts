@@ -41,7 +41,7 @@ export async function saveLearningSelection(
   path: string,
   profile?: SignupProfile | null,
 ): Promise<LearningSelection> {
-  if (path !== "full-stack" && path !== "typescript" && path !== "python")
+  if (!["full-stack", "typescript", "python", "shell"].includes(path))
     throw new Error("This curriculum is coming soon.");
   if (
     profile &&

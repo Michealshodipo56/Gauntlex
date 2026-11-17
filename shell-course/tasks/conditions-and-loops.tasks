@@ -1,0 +1,289 @@
+=== SH-032
+--- contract
+Write `solution.sh`. Running `bash solution.sh N` with an integer prints exactly `positive`, `negative` or `zero`. Anything that is not an integer is rejected with a message on standard error and a nonzero exit status.
+--- check
+case_new
+gx_run -- bash "$CASE/solution.sh" 5
+expect_out "5 is positive" positive
+gx_run -- bash "$CASE/solution.sh" -7
+expect_out "-7 is negative" negative
+gx_run -- bash "$CASE/solution.sh" 0
+expect_out "0 is zero" zero
+gx_run -- bash "$CASE/solution.sh" 120
+expect_out "120 is positive" positive
+gx_run -- bash "$CASE/solution.sh" abc
+expect_fail "rejects text that is not an integer"
+expect_err_nonempty "explains the rejection on standard error"
+gx_run -- bash "$CASE/solution.sh"
+expect_fail "rejects a missing argument"
+--- reference solution.sh
+#!/usr/bin/env bash
+if ! [[ ${1-} =~ ^-?[0-9]+$ ]]; then
+  echo "error: expected an integer" >&2
+  exit 1
+fi
+if [ "$1" -gt 0 ]; then
+  echo positive
+elif [ "$1" -lt 0 ]; then
+  echo negative
+else
+  echo zero
+fi
+
+=== SH-033
+--- contract
+Write `solution.sh`. Running `bash solution.sh PATH` prints `file` for a regular file, `directory` for a directory and `missing` for anything else (including a path that does not exist).
+--- check
+case_new
+mkdir -p "$CASE/area/a dir"
+printf 'x\n' >"$CASE/area/a file.txt"
+gx_run -d "$CASE/area" -- bash "$CASE/solution.sh" "a file.txt"
+expect_out "a regular file is reported as file" file "quote the argument and use [[ -f ]]"
+gx_run -d "$CASE/area" -- bash "$CASE/solution.sh" "a dir"
+expect_out "a directory is reported as directory" directory
+gx_run -d "$CASE/area" -- bash "$CASE/solution.sh" nothing-here
+expect_out "a missing path is reported as missing" missing
+gx_run -d "$CASE/area" -- bash "$CASE/solution.sh" .
+expect_out "the current directory is a directory" directory
+--- reference solution.sh
+#!/usr/bin/env bash
+if [[ -f $1 ]]; then
+  echo file
+elif [[ -d $1 ]]; then
+  echo directory
+else
+  echo missing
+fi
+
+=== SH-034
+--- contract
+Write `solution.sh`. Running `bash solution.sh OPERATION A B` with `add`, `subtract` or `multiply` and two integers prints only the result. An unknown operation or a wrong number of arguments prints a message on standard error and exits with a nonzero status.
+--- check
+case_new
+gx_run -- bash "$CASE/solution.sh" add 4 6
+expect_out "add 4 6 is 10" 10
+gx_run -- bash "$CASE/solution.sh" subtract 10 3
+expect_out "subtract 10 3 is 7" 7
+gx_run -- bash "$CASE/solution.sh" multiply 4 6
+expect_out "multiply 4 6 is 24" 24
+gx_run -- bash "$CASE/solution.sh" subtract 3 10
+expect_out "subtract can be negative" -7
+gx_run -- bash "$CASE/solution.sh" divide 8 2
+expect_fail "rejects an unknown operation" "use a default branch in case"
+expect_err_nonempty "explains the unknown operation on standard error"
+gx_run -- bash "$CASE/solution.sh" add 4
+expect_fail "rejects missing numbers"
+--- reference solution.sh
+#!/usr/bin/env bash
+if [ "$#" -ne 3 ]; then
+  echo "usage: solution.sh add|subtract|multiply A B" >&2
+  exit 1
+fi
+case $1 in
+  add) echo $(($2 + $3)) ;;
+  subtract) echo $(($2 - $3)) ;;
+  multiply) echo $(($2 * $3)) ;;
+  *) echo "error: unknown operation $1" >&2; exit 1 ;;
+esac
+
+=== SH-035
+--- contract
+Write `solution.sh`. Running `bash solution.sh LIMIT` prints the integers from 1 through `LIMIT`, one per line. A limit that is not a positive integer prints a message on standard error, prints nothing on standard output and exits with a nonzero status.
+--- check
+case_new
+gx_run -- bash "$CASE/solution.sh" 3
+expect_out "3 prints 1 2 3 on separate lines" $'1\n2\n3'
+gx_run -- bash "$CASE/solution.sh" 1
+expect_out "1 prints just 1" 1
+gx_run -- bash "$CASE/solution.sh" 12
+expect_out "12 counts all the way up" "$(seq 1 12)"
+for bad_limit in 0 -3 abc ""; do
+  gx_run -- bash "$CASE/solution.sh" "$bad_limit"
+  expect_fail "rejects the limit '$bad_limit'"
+  expect_out_empty "prints nothing for the limit '$bad_limit'"
+done
+--- reference solution.sh
+#!/usr/bin/env bash
+if ! [[ ${1-} =~ ^[0-9]+$ ]] || [ "$1" -lt 1 ]; then
+  echo "error: expected a positive integer" >&2
+  exit 1
+fi
+for ((i = 1; i <= $1; i++)); do
+  echo "$i"
+done
+
+=== SH-036
+--- contract
+Write `solution.sh`. Running `bash solution.sh MAX` prints every even number from 2 up to `MAX` (inclusive), separated by spaces or newlines. A `MAX` below 2 prints nothing and succeeds. A value that is not a nonnegative integer fails with a message on standard error.
+--- check
+case_new
+gx_run -- bash "$CASE/solution.sh" 7
+expect_out_words "7 gives 2 4 6" "2 4 6"
+gx_run -- bash "$CASE/solution.sh" 10
+expect_out_words "10 includes 10" "2 4 6 8 10"
+gx_run -- bash "$CASE/solution.sh" 1
+expect_ok "1 succeeds"
+expect_out_empty "1 prints nothing"
+gx_run -- bash "$CASE/solution.sh" 0
+expect_ok "0 succeeds"
+expect_out_empty "0 prints nothing"
+gx_run -- bash "$CASE/solution.sh" -4
+expect_fail "rejects a negative bound"
+gx_run -- bash "$CASE/solution.sh" xyz
+expect_fail "rejects a non-number"
+expect_err_nonempty "explains the rejection on standard error"
+--- reference solution.sh
+#!/usr/bin/env bash
+if ! [[ ${1-} =~ ^[0-9]+$ ]]; then
+  echo "error: expected a nonnegative integer" >&2
+  exit 1
+fi
+for ((i = 2; i <= $1; i += 2)); do
+  echo "$i"
+done
+
+=== SH-037
+--- contract
+Write `solution.sh`. It keeps prompting (printing a `Username: ` prompt) and reading lines from standard input until it gets a nonempty one, then prints `Accepted: <name>`. If the input ends before a nonempty name arrives it must stop (not loop forever) and exit with a nonzero status without printing `Accepted:`.
+--- check
+case_new
+gx_run -i $'ada\n' -- bash "$CASE/solution.sh"
+expect_ok "exits with status 0"
+expect_out_has "accepts a first nonempty answer" "Accepted: ada"
+gx_run -i $'\n\n\nlinus\nignored\n' -- bash "$CASE/solution.sh"
+expect_out_has "keeps asking until the answer is nonempty" "Accepted: linus"
+expect_out_lacks "stops at the first nonempty answer" "Accepted: ignored"
+gx_run -i $'\n\n' -t 3 -- bash "$CASE/solution.sh"
+expect_done "stops cleanly when the input ends without a name" "check the exit status of read (end of file)"
+expect_out_lacks "does not accept an empty name at end of file" "Accepted:"
+expect_fail "exits with a nonzero status at end of file"
+--- reference solution.sh
+#!/usr/bin/env bash
+name=""
+while [ -z "$name" ]; do
+  printf 'Username: '
+  read -r name || exit 1
+done
+echo "Accepted: $name"
+
+=== SH-038
+--- contract
+Write `solution.sh`. Running `bash solution.sh N` with a positive integer prints the sum of the integers from 1 through N, using a loop with an accumulator. Invalid input prints a message on standard error and exits with a nonzero status.
+--- check
+case_new
+gx_run -- bash "$CASE/solution.sh" 5
+expect_out "the sum for 5 is 15" 15
+gx_run -- bash "$CASE/solution.sh" 100
+expect_out "the sum for 100 is 5050" 5050
+gx_run -- bash "$CASE/solution.sh" 1
+expect_out "the sum for 1 is 1" 1
+gx_run -- bash "$CASE/solution.sh" 0
+expect_fail "rejects 0"
+gx_run -- bash "$CASE/solution.sh" ten
+expect_fail "rejects text"
+expect_err_nonempty "explains the rejection on standard error"
+expect_src "uses a loop" solution.sh '(^|[^A-Za-z_])(for|while|until)[[:space:](]' "the exercise asks for a loop with an accumulator"
+--- reference solution.sh
+#!/usr/bin/env bash
+if ! [[ ${1-} =~ ^[0-9]+$ ]] || [ "$1" -lt 1 ]; then
+  echo "error: expected a positive integer" >&2
+  exit 1
+fi
+total=0
+for ((i = 1; i <= $1; i++)); do
+  total=$((total + i))
+done
+echo "$total"
+
+=== SH-039
+--- contract
+Write `args.sh`. Running `bash args.sh ARG...` prints each argument on its own line as `<n>: <argument>`, counting from 1 and preserving spaces and special characters. No arguments prints nothing.
+--- check
+case_new
+gx_run -- bash "$CASE/args.sh" "red apple" pear
+expect_ok "exits with status 0"
+expect_out "numbers each argument and keeps the space in 'red apple'" $'1: red apple\n2: pear' 'loop over "$@" (quoted)'
+gx_run -- bash "$CASE/args.sh" "two  spaces" '*' "a b"
+expect_out "preserves repeated spaces and does not expand *" $'1: two  spaces\n2: *\n3: a b'
+gx_run -- bash "$CASE/args.sh"
+expect_ok "no arguments succeeds"
+expect_out_empty "no arguments prints nothing"
+--- reference args.sh
+#!/usr/bin/env bash
+n=0
+for arg in "$@"; do
+  n=$((n + 1))
+  printf '%d: %s\n' "$n" "$arg"
+done
+
+=== SH-040
+--- contract
+Write `solution.sh`. Running `bash solution.sh DIR` renames every `*.txt` file directly inside `DIR` to `*.bak`. Do not touch nested directories, do not overwrite a file that already exists, and do nothing (successfully) when no `.txt` file matches.
+--- check
+case_new
+mkdir -p "$CASE/box/nested" "$CASE/empty"
+printf 'a\n' >"$CASE/box/a.txt"
+printf 'b\n' >"$CASE/box/b c.txt"
+printf 'new c\n' >"$CASE/box/c.txt"
+printf 'old c\n' >"$CASE/box/c.bak"
+printf 'deep\n' >"$CASE/box/nested/d.txt"
+printf 'md\n' >"$CASE/box/e.md"
+gx_run -- bash "$CASE/solution.sh" "$CASE/box"
+expect_ok "exits with status 0"
+expect_content "a.txt becomes a.bak with its contents" "$CASE/box/a.bak" a
+expect_content "a name with a space is renamed too" "$CASE/box/b c.bak" b
+expect_missing "a.txt no longer exists" "$CASE/box/a.txt"
+expect_content "an existing .bak is never overwritten" "$CASE/box/c.bak" "old c" "check whether the target exists before renaming (mv -n)"
+expect_content "the colliding .txt is left in place" "$CASE/box/c.txt" "new c"
+expect_content "nested directories are not touched" "$CASE/box/nested/d.txt" deep
+expect_content "other extensions are not touched" "$CASE/box/e.md" md
+gx_run -d "$CASE/empty" -- bash "$CASE/solution.sh" "$CASE/empty"
+expect_ok "a directory with no .txt files succeeds"
+n=$(find "$CASE/empty" -mindepth 1 | wc -l)
+expect "no stray file such as '*.bak' is created" "$n" 0 "an unmatched glob stays literal unless nullglob is on"
+--- reference solution.sh
+#!/usr/bin/env bash
+shopt -s nullglob
+for f in "$1"/*.txt; do
+  target="${f%.txt}.bak"
+  if [ -e "$target" ]; then
+    echo "skipping $f: $target exists" >&2
+    continue
+  fi
+  mv -- "$f" "$target"
+done
+
+=== SH-041
+--- contract
+Write `solution.sh`. A menu loop: print `1) Date  2) Directory  3) Quit` and `Choice: `, read a choice from standard input, then show the current date (1), show the current directory (2), or print `Goodbye` and stop (3). Unknown choices print a message and the menu repeats. End of input must stop the script instead of looping forever.
+--- check
+case_new
+mkdir -p "$CASE/area"
+here=$(cd "$CASE/area" && pwd -P)
+year=$(date +%Y)
+gx_run -d "$CASE/area" -i $'3\n' -- bash "$CASE/solution.sh"
+expect_ok "quit with 3 exits with status 0"
+expect_out_has "prints Goodbye on quit" Goodbye
+gx_run -d "$CASE/area" -i $'1\n3\n' -- bash "$CASE/solution.sh"
+expect_out_has "choice 1 shows the date" "$year"
+gx_run -d "$CASE/area" -i $'2\n3\n' -- bash "$CASE/solution.sh"
+expect_out_has "choice 2 shows the current directory" "$here"
+gx_run -d "$CASE/area" -i $'9\nx\n3\n' -- bash "$CASE/solution.sh"
+expect_out_has "unknown choices do not end the program; the menu repeats and quits" Goodbye
+n=$(printf '%s\n' "$OUT" | grep -c 'Choice:')
+if [ "$n" -ge 3 ]; then ok "shows the prompt again after each choice"; else bad "shows the prompt again after each choice"; fi
+gx_run -d "$CASE/area" -i $'1\n' -t 3 -- bash "$CASE/solution.sh"
+expect_done "stops at end of input without a quit choice"
+--- reference solution.sh
+#!/usr/bin/env bash
+while true; do
+  echo "1) Date  2) Directory  3) Quit"
+  printf 'Choice: '
+  read -r choice || exit 0
+  case $choice in
+    1) date ;;
+    2) pwd ;;
+    3) echo Goodbye; exit 0 ;;
+    *) echo "Unknown choice: $choice" ;;
+  esac
+done

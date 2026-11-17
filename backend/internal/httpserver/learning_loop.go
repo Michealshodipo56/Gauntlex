@@ -22,6 +22,9 @@ import (
 type submitRequest struct {
 	SubjectSlug string            `json:"subjectSlug"`
 	Files       map[string]string `json:"files"`
+	// Modes carries file permission bits for Shell tasks that need an
+	// executable deliverable. It is validated server-side and ignored elsewhere.
+	Modes map[string]string `json:"modes,omitempty"`
 }
 
 type submissionResponse struct {
@@ -58,7 +61,7 @@ func (s *Server) handleSubmit(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "secure execution service is unavailable", http.StatusServiceUnavailable)
 		return
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, sandbox.MaxRequestBytes+32_000)
+	r.Body = http.MaxBytesReader(w, r.Body, sandbox.MaxShellRequestBytes+64_000)
 	decoder := json.NewDecoder(r.Body)
 	decoder.DisallowUnknownFields()
 	var input submitRequest
@@ -75,6 +78,10 @@ func (s *Server) handleSubmit(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "failed to load task", 500)
 		return
 	}
+	if subject.Gated {
+		http.Error(w, "this task is not available yet: "+subject.GateReason, http.StatusConflict)
+		return
+	}
 	allowed, err := s.store.CanAccessSubject(r.Context(), userID, subject.ID)
 	if err != nil {
 		http.Error(w, "failed to verify progression", 500)
@@ -85,13 +92,26 @@ func (s *Server) handleSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var formal sandbox.SubmitRequest
-	if strings.HasPrefix(subject.Slug, "python-") {
+	storedFiles := input.Files
+	switch {
+	case strings.HasPrefix(subject.Slug, "python-"):
 		formal, err = courses.PreparePythonCheck(subject.Slug, input.Files)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-	} else {
+	case strings.HasPrefix(subject.Slug, "shell-"):
+		formal, err = courses.PrepareShellCheck(subject.Slug, input.Files, input.Modes)
+		if errors.Is(err, courses.ErrShellUnitGated) {
+			http.Error(w, "this task is not available yet", http.StatusConflict)
+			return
+		}
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		storedFiles = courses.ShellDeliverables(subject.Slug, input.Files)
+	default:
 		formal, err = s.curriculum.PrepareFormalRequest(*subject, input.Files)
 	}
 	if errors.Is(err, trustedcurriculum.ErrTestsUnavailable) {
@@ -106,7 +126,7 @@ func (s *Server) handleSubmit(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), 400)
 		return
 	}
-	learnerFiles, _ := json.Marshal(input.Files)
+	learnerFiles, _ := json.Marshal(storedFiles)
 	submission, err := s.store.CreateSubmission(r.Context(), userID, *subject, string(formal.Language), learnerFiles)
 	if errors.Is(err, store.ErrSubjectLocked) {
 		http.Error(w, "task is locked or already being evaluated", 403)
@@ -130,7 +150,16 @@ func (s *Server) handleSubmit(w http.ResponseWriter, r *http.Request) {
 		result = &sandbox.Result{Passed: false, ExitCode: -1, Stderr: runErr.Error(), TimedOut: errors.Is(ctx.Err(), context.DeadlineExceeded)}
 	}
 	passed := result.Passed && result.ExitCode == 0 && !result.TimedOut
+	if strings.HasPrefix(subject.Slug, "shell-") {
+		// The harness's own verdict decides, never a bare successful exit.
+		passed = courses.ShellCheckPassed(result.Stdout, result.ExitCode, result.TimedOut)
+	}
 	feedback := safeTestFeedback(result, passed)
+	if strings.HasPrefix(subject.Slug, "shell-") && !passed && result.ExitCode >= 0 && !result.TimedOut {
+		if detail := courses.ShellCheckFeedback(result.Stdout); detail != "" {
+			feedback = "Not all checks passed.\n" + detail
+		}
+	}
 	internal, _ := json.Marshal(map[string]any{"stdout": result.Stdout, "stderr": result.Stderr, "exitCode": result.ExitCode, "timedOut": result.TimedOut, "durationMs": result.DurationMS})
 	if err = s.store.RecordFormalResult(r.Context(), userID, *submission, passed, result.ExitCode, result.TimedOut, result.DurationMS, feedback, internal); err != nil {
 		http.Error(w, "failed to store test result", 500)
@@ -274,6 +303,9 @@ func fallbackAuditQuestions(subject store.Subject, trusted trustedcurriculum.Tru
 	if strings.HasPrefix(subject.Slug, "python-") {
 		defaults[2] = fmt.Sprintf("Which Python concepts did you use in %s, and how do they produce the required behavior?", title)
 	}
+	if strings.HasPrefix(subject.Slug, "shell-") {
+		defaults[2] = fmt.Sprintf("Which commands or Bash features did you use in %s, and what would happen with spaces in a filename or a missing input?", title)
+	}
 	var questions []store.AuditQuestion
 	for i := 0; i < 3; i++ {
 		prompt := defaults[i]
@@ -387,7 +419,7 @@ func (s *Server) handleAuditAnswer(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if strings.TrimSpace(verdict.Feedback) == "" {
-		if submission.CourseID == "python" {
+		if store.IsAuthoredCourse(submission.CourseID) {
 			http.Error(w, "The auditor is temporarily unavailable. Your answer has not been graded; please retry.", http.StatusServiceUnavailable)
 			return
 		}

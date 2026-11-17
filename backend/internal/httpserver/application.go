@@ -253,6 +253,10 @@ func (s *Server) handleExecute(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if input.Language == sandbox.LanguageShellCourse {
+		http.Error(w, "the Shell course runs only through its task workspace", http.StatusBadRequest)
+		return
+	}
 	if input.RunFile != "" {
 		if _, ok := input.Files[input.RunFile]; !ok {
 			http.Error(w, "run file must be a submitted file", http.StatusBadRequest)

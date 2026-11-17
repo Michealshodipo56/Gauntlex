@@ -7,3 +7,6 @@
 [submodule "python-curriculum"]
 	path = python-curriculum
 	url = https://github.com/Michealshodipo56/python-curriculum.git
+[submodule "shell-curriculum"]
+	path = shell-curriculum
+	url = https://github.com/Michealshodipo56/shell-curriculum.git

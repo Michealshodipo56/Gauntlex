@@ -15,6 +15,7 @@ import {
   typeScriptTaskHref,
 } from "../../lib/typescriptCourse";
 import { pythonTaskHref, pythonUnits } from "../../lib/pythonCourse";
+import { shellTaskHref, shellUnits } from "../../lib/shellCourse";
 import { useLearningPaths } from "../../lib/useLearningPaths";
 
 type NoteSearch = {
@@ -139,6 +140,21 @@ export function AppShell({ children }: { children: ReactNode }) {
               to: typeScriptTaskHref(item),
               kind: "task" as const,
             }))
+        : learning.activePath === "shell"
+          ? shellUnits
+              .filter((item) =>
+                `${item.title} ${item.objective} ${item.moduleTitle}`
+                  .toLowerCase()
+                  .includes(value),
+              )
+              .slice(0, 6)
+              .map((item) => ({
+                id: `task-${item.slug}`,
+                title: item.title,
+                detail: `Shell · Module ${item.module}`,
+                to: shellTaskHref(item),
+                kind: "task" as const,
+              }))
         : learning.activePath === "python"
           ? pythonUnits
               .filter((item) =>

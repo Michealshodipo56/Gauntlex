@@ -1,0 +1,220 @@
+=== SH-042
+--- contract
+Write `solution.sh`. Define a function that prints a greeting for the name it receives, then call it once for every command-line argument. `bash solution.sh Ada Maya` prints `Hello, Ada!` and `Hello, Maya!` on separate lines. No arguments prints nothing.
+--- check
+case_new
+gx_run -- bash "$CASE/solution.sh" Ada Maya
+expect_ok "exits with status 0"
+expect_out "greets each name on its own line" $'Hello, Ada!\nHello, Maya!'
+gx_run -- bash "$CASE/solution.sh" "Mary Ann" Linus Grace
+expect_out "keeps a name with a space intact and handles three names" $'Hello, Mary Ann!\nHello, Linus!\nHello, Grace!'
+gx_run -- bash "$CASE/solution.sh"
+expect_out_empty "no names, no output"
+expect_src "defines a function" solution.sh '(^|[[:space:]])function[[:space:]]+[A-Za-z_]|[A-Za-z_][A-Za-z0-9_]*[[:space:]]*\([[:space:]]*\)[[:space:]]*\{?' "the exercise asks for a function"
+--- reference solution.sh
+#!/usr/bin/env bash
+greet() {
+  local name=$1
+  echo "Hello, $name!"
+}
+for who in "$@"; do
+  greet "$who"
+done
+
+=== SH-043
+--- contract
+Write `solution.sh`. Define a function that returns success when a path is readable. Running `bash solution.sh PATH` calls it and prints `readable` or `not readable` based on the function's exit status.
+--- check
+case_new
+printf 'x\n' >"$CASE/open file.txt"
+printf 'x\n' >"$CASE/locked.txt"
+chmod 000 "$CASE/locked.txt"
+gx_run -d "$CASE" -- bash "$CASE/solution.sh" "open file.txt"
+expect_out "a readable file is reported as readable" readable
+gx_run -d "$CASE" -- bash "$CASE/solution.sh" missing.txt
+expect_out "a missing path is reported as not readable" "not readable"
+gx_run -d "$CASE" -- bash "$CASE/solution.sh" locked.txt
+expect_out "a file without read permission is reported as not readable" "not readable" "test -r checks the permission bit"
+chmod 644 "$CASE/locked.txt"
+expect_src "uses a function" solution.sh '\(\)[[:space:]]*\{?|function[[:space:]]' "the exercise asks for a function whose exit status carries the result"
+--- reference solution.sh
+#!/usr/bin/env bash
+is_readable() {
+  [ -r "$1" ]
+}
+if is_readable "$1"; then
+  echo readable
+else
+  echo "not readable"
+fi
+
+=== SH-044
+--- contract
+Write `solution.sh`. Define a reusable function that checks whether its argument is an integer (optional leading `-`, digits only). Running `bash solution.sh VALUE` prints `valid: VALUE` for an integer. For an empty or non-integer value it prints `error: expected an integer` on standard error, prints nothing on standard output and exits with a nonzero status.
+--- check
+case_new
+gx_run -- bash "$CASE/solution.sh" 12
+expect_ok "an integer is accepted"
+expect_out "prints valid: 12" "valid: 12"
+gx_run -- bash "$CASE/solution.sh" -5
+expect_out "a negative integer is accepted" "valid: -5"
+for value in abc 3.5 12x "" "1 2"; do
+  gx_run -- bash "$CASE/solution.sh" "$value"
+  expect_fail "rejects '$value'"
+  expect_err_has "reports 'expected an integer' for '$value' on standard error" "expected an integer"
+  expect_out_empty "prints nothing on standard output for '$value'"
+done
+--- reference solution.sh
+#!/usr/bin/env bash
+is_integer() {
+  [[ ${1-} =~ ^-?[0-9]+$ ]]
+}
+if ! is_integer "${1-}"; then
+  echo "error: expected an integer" >&2
+  exit 1
+fi
+echo "valid: $1"
+
+=== SH-045
+--- contract
+Write `solution.sh`. Store the command-line arguments in a Bash indexed array. `bash solution.sh Ada Grace Linus` prints `3 names` and then each name on its own line. Zero arguments prints `0 names`.
+--- check
+case_new
+gx_run -- bash "$CASE/solution.sh" Ada Grace Linus
+expect_ok "exits with status 0"
+expect_out "prints the count and every name" $'3 names\nAda\nGrace\nLinus'
+gx_run -- bash "$CASE/solution.sh" "Mary Ann" Bob
+expect_out "keeps a name with a space as one element" $'2 names\nMary Ann\nBob' 'expand the array as "${names[@]}"'
+gx_run -- bash "$CASE/solution.sh"
+expect_out "an empty list prints 0 names" "0 names"
+expect_src "uses an array" solution.sh '=\(|\$\{[A-Za-z_]+\[' "store the names in an array"
+--- reference solution.sh
+#!/usr/bin/env bash
+names=("$@")
+echo "${#names[@]} names"
+for name in "${names[@]}"; do
+  echo "$name"
+done
+
+=== SH-046
+--- contract
+Write `solution.sh`. Keep these settings in an associative array: `theme` is `dark`, `editor` is `vim`, `lang` is `en`. `bash solution.sh KEY` prints the value for `KEY`. An unknown key prints a message on standard error and exits with a nonzero status.
+--- check
+case_new
+gx_run -- bash "$CASE/solution.sh" theme
+expect_ok "exits with status 0"
+expect_out "theme is dark" dark
+gx_run -- bash "$CASE/solution.sh" editor
+expect_out "editor is vim" vim
+gx_run -- bash "$CASE/solution.sh" lang
+expect_out "lang is en" en
+gx_run -- bash "$CASE/solution.sh" colour
+expect_fail "an unknown key fails"
+expect_err_nonempty "an unknown key is explained on standard error"
+expect_out_empty "an unknown key prints no value"
+expect_src "uses an associative array" solution.sh 'declare[[:space:]]+-A|typeset[[:space:]]+-A|local[[:space:]]+-A' "declare -A creates an associative array"
+--- reference solution.sh
+#!/usr/bin/env bash
+declare -A settings=([theme]=dark [editor]=vim [lang]=en)
+if [[ -v settings[${1-}] ]]; then
+  echo "${settings[$1]}"
+else
+  echo "error: unknown setting ${1-}" >&2
+  exit 1
+fi
+
+=== SH-047
+--- contract
+Write `lib.sh` and `main.sh`. `lib.sh` holds reusable functions and defines no output of its own. `main.sh` loads `lib.sh` (from the directory that contains `main.sh`, whatever the current directory is). `bash main.sh VALUE` prints `valid: VALUE` for an integer; otherwise it prints a message on standard error and exits with a nonzero status.
+--- check
+case_new
+mkdir -p "$CASE/elsewhere"
+gx_run -d "$CASE/elsewhere" -- bash "$CASE/main.sh" 12
+expect_ok "exits with status 0"
+expect_out "prints valid: 12 even when run from another directory" "valid: 12" "locate lib.sh relative to the script, e.g. \"\$(dirname \"\${BASH_SOURCE[0]}\")\""
+gx_run -d "$CASE" -- bash main.sh -3
+expect_out "works from the script's own directory" "valid: -3"
+gx_run -d "$CASE/elsewhere" -- bash "$CASE/main.sh" abc
+expect_fail "rejects a value that is not an integer"
+expect_err_nonempty "reports the problem on standard error"
+expect_src "main.sh loads the library" main.sh '(^|[[:space:];&|(])(source|\.)[[:space:]]+' "use source or ."
+gx_run -d "$CASE/elsewhere" -- bash "$CASE/lib.sh"
+expect_out_empty "lib.sh produces no output when it is only loaded"
+expect_src "lib.sh defines functions" lib.sh '\(\)|function[[:space:]]' "put the reusable functions in lib.sh"
+--- file lib.sh
+# lib.sh — reusable functions for SH-047.
+--- reference lib.sh
+# Reusable helpers.
+is_integer() {
+  [[ ${1-} =~ ^-?[0-9]+$ ]]
+}
+format_valid() {
+  printf 'valid: %s\n' "$1"
+}
+--- reference main.sh
+#!/usr/bin/env bash
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+source "$here/lib.sh"
+if is_integer "${1-}"; then
+  format_valid "$1"
+else
+  echo "error: ${1-} is not an integer" >&2
+  exit 1
+fi
+
+=== SH-048
+--- contract
+Write `solution.sh`. Running `bash solution.sh FILE` reads lines of the form `name,score` from `FILE` and prints an aligned report: a header `NAME` and `SCORE` followed by one row per line, with the name left-aligned in a 10-character column followed by one space and the score (`printf '%-10s %s\n'`). The last line of the file may have no trailing newline.
+--- file scores.csv
+Ada,95
+Maya,88
+--- check
+case_new
+printf 'Grace,100\nLinus,72\nKatherine,91' >"$CASE/scores.csv"
+gx_run -- bash "$CASE/solution.sh" "$CASE/scores.csv"
+expect_ok "exits with status 0"
+want=$(printf '%-10s %s\n' NAME SCORE; printf '%-10s %s\n' Grace 100 Linus 72 Katherine 91)
+expect_out "prints the aligned report, including the last line without a newline" "$want" "printf with a field width, and read -r with || [[ -n \$line ]]"
+printf 'Zed,5\n' >"$CASE/one.csv"
+gx_run -- bash "$CASE/solution.sh" "$CASE/one.csv"
+want=$(printf '%-10s %s\n' NAME SCORE; printf '%-10s %s\n' Zed 5)
+expect_out "a single row works too" "$want"
+--- reference solution.sh
+#!/usr/bin/env bash
+printf '%-10s %s\n' NAME SCORE
+while IFS=, read -r name score || [[ -n $name ]]; do
+  printf '%-10s %s\n' "$name" "$score"
+done < "$1"
+
+=== SH-049
+--- contract
+Write `tool.sh`. It accepts `-v` (prints `verbose enabled`) and `-o FILE` (prints `output: FILE`). Any other flag, or `-o` without a value, prints a usage message on standard error and exits with a nonzero status. No flags succeeds silently.
+--- check
+case_new
+gx_run -- bash "$CASE/tool.sh" -v -o out.txt
+expect_ok "exits with status 0 for valid flags"
+expect_out_has "reports verbose mode" "verbose enabled"
+expect_out_has "reports the output path" "output: out.txt"
+gx_run -- bash "$CASE/tool.sh" -o "my file.txt"
+expect_out "keeps an output path with a space intact" "output: my file.txt"
+expect_out_lacks "does not report verbose mode when -v is absent" "verbose enabled"
+gx_run -- bash "$CASE/tool.sh"
+expect_ok "no flags succeeds"
+expect_out_empty "no flags prints nothing"
+gx_run -- bash "$CASE/tool.sh" -x
+expect_fail "rejects an unknown flag"
+expect_err_nonempty "prints usage on standard error for an unknown flag"
+gx_run -- bash "$CASE/tool.sh" -o
+expect_fail "rejects -o without a value"
+expect_err_nonempty "explains the missing value on standard error"
+--- reference tool.sh
+#!/usr/bin/env bash
+usage() { echo "usage: tool.sh [-v] [-o FILE]" >&2; }
+while getopts ':vo:' opt; do
+  case $opt in
+    v) echo "verbose enabled" ;;
+    o) echo "output: $OPTARG" ;;
+    :) echo "error: -$OPTARG needs a value" >&2; usage; exit 1 ;;
+    *) echo "error: unknown option -$OPTARG" >&2; usage; exit 1 ;;
+  esac
+done

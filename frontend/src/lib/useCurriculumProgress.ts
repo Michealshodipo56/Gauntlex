@@ -46,6 +46,7 @@ function normalizeProgress(state: Partial<SavedProgress>): SavedProgress {
     completedAt: state.completedAt || {},
     unlocked: state.unlocked || [],
     locked: state.locked || [],
+    gated: state.gated || {},
     recentActivity: state.recentActivity || [],
     submissions: state.submissions || {},
     achievements: state.achievements || [],

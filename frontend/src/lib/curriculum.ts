@@ -324,6 +324,8 @@ export interface SavedProgress {
   codingSeconds: number;
   unlocked: string[];
   locked: string[];
+  /** Tasks the server withholds from everyone, keyed by slug with the reason. Never completable. */
+  gated?: Record<string, string>;
   current: string;
   xp: number;
   streak: number;
@@ -337,6 +339,7 @@ export interface SavedProgress {
 export function subjectStatus(subject: CurriculumSubject, progress: SavedProgress): CurriculumStatus {
   if (progress.completed.includes(subject.slug)) return "completed";
   if (progress.auditPassed.includes(subject.slug)) return "completed";
+  if (progress.gated?.[subject.slug] !== undefined) return "locked";
   if (progress.submitted.includes(subject.slug)) return "auditing";
   if (progress.unlocked.includes(subject.slug) || progress.current === subject.slug) return "current";
   return "locked";

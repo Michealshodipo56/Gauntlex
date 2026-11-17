@@ -95,6 +95,8 @@ func (s *Server) routes() {
 		r.Get("/me/progress", s.handleProgress)
 		r.Post("/courses/{courseID}/units/{unitSlug}/complete", s.handleCompleteCourseUnit)
 		r.With(s.limitExpensive(8)).Post("/courses/python/units/{unitSlug}/check", s.handleCheckPythonUnit)
+		r.With(s.limitExpensive(8)).Post("/courses/{courseID}/units/{unitSlug}/check", s.handleCheckCourseUnit)
+		r.With(s.limitExpensive(30)).Post("/courses/shell/units/{unitSlug}/terminal", s.handleShellTerminal)
 		r.Post("/me/progress/reset", s.handleResetProgress)
 		r.With(s.limitExpensive(20)).Post("/guide", s.handleGuide)
 		r.Get("/subjects/{subjectSlug}/access", s.handleSubjectAccess)
@@ -137,7 +139,7 @@ func (s *Server) handleProgress(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var progress *store.ProgressSnapshot
-	if activePath == "typescript" || activePath == "python" {
+	if activePath == "typescript" || store.IsAuthoredCourse(activePath) {
 		progress, err = s.store.CourseProgressForUser(r.Context(), userID, activePath)
 	} else {
 		progress, err = s.store.ProgressForUser(r.Context(), userID)
@@ -251,6 +253,9 @@ func (s *Server) handleGuide(w http.ResponseWriter, r *http.Request) {
 		contextPrompt = "You are Gauntlex AI Guide. Help learners reason about programming tasks without giving them a complete solution or runnable answer. Be concise, Socratic, encouraging, and ask a useful follow-up question. Do not paste the learner's full source back. Quote at most a few short lines. Always finish your last sentence.\n" + guideWorkspaceRules
 		if strings.HasPrefix(input.SubjectSlug, "python-") {
 			contextPrompt += "\nThis is a Python task in the standard task workspace. To try the program, the learner types a command such as `python main.py` or `python3 main.py` in the terminal, using the filename open in the editor. This screen has no Run button."
+		}
+		if strings.HasPrefix(input.SubjectSlug, "shell-") {
+			contextPrompt += "\nThis is a Shell task in the Shell workspace. The learner creates and edits files in the file panel, makes a script runnable with `chmod +x` when needed, and tries commands such as `bash solution.sh` or `./solution.sh` in the terminal, which shows stdout, stderr and the exit status. Each command runs in an isolated sandbox: files and the current directory persist between commands, but shell variables and background processes do not. The terminal also understands `check`, which runs the same checks as the \"Run challenge checks\" button. The task's deliverable file names are in the task contract. Never write the whole script for the learner; point at the command, option, quoting rule or exit-status behavior to reconsider."
 		}
 		contextPrompt += "\n\nActive subject: " + input.SubjectSlug + "\nSubject brief:\n" + limitText(trusted.Brief, 12000)
 		if attempts > 0 {

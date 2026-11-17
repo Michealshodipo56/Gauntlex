@@ -6,8 +6,9 @@ email/password or Google/GitHub authentication. Successful registration opens
 return links. Accounts requiring email verification finish onboarding after
 they verify and sign in.
 
-Gauntlex Core, TypeScript, and Python are available independently. Python uses
+Gauntlex Core, TypeScript, Python, and Shell are available independently. Python uses
 409 authored challenges across 23 sections; see [the Python integration](python-curriculum.md).
+Shell uses 76 authored tasks across 7 modules; see [the Shell integration](shell-curriculum.md).
 TypeScript contains 427 units across 22 modules. Each course keeps its own
 enrollment and progress. JavaScript, React, Go, Rust, Java, HTML & CSS, and SQL
 remain labeled Coming soon. No Gauntlex Core content is split or repurposed.

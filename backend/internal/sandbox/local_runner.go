@@ -20,6 +20,9 @@ func NewLocalRunner() *LocalRunner { return &LocalRunner{} }
 
 func (l *LocalRunner) Run(ctx context.Context, req SubmitRequest) (*Result, error) {
 	started := time.Now()
+	if req.Language == LanguageShellCourse {
+		return nil, ErrShellCourseUnsupported
+	}
 	if err := ValidateRequest(req); err != nil {
 		return nil, err
 	}

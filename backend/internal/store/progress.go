@@ -29,7 +29,10 @@ type ProgressSnapshot struct {
 	Achievements   []string                     `json:"achievements"`
 	PendingAudits  map[string]string            `json:"pendingAudits"`
 	CurrentSlug    string                       `json:"currentSlug"`
-	UpdatedAt      time.Time                    `json:"updatedAt"`
+	// Gated maps units whose trusted evaluation is unavailable to the reason.
+	// They are excluded from Total and never unlock.
+	Gated     map[string]string `json:"gated"`
+	UpdatedAt time.Time         `json:"updatedAt"`
 }
 
 type LearningActivity struct {

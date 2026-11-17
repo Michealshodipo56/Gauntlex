@@ -28,6 +28,7 @@ import {
   type PythonUnitContent,
 } from "../lib/pythonCourseContent";
 import { TaskWorkspace } from "./TaskWorkspace";
+import { ShellTask } from "./ShellTask";
 import { useApi } from "../lib/useApi";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
 import { useLearningPaths } from "../lib/useLearningPaths";
@@ -55,6 +56,7 @@ export function TypeScriptTask() {
   const { courseId } = useParams();
   const { unitSlug } = useParams();
   const { activePath, isLoading } = useLearningPaths();
+  if (courseId === "shell") return <ShellTask />;
   if (courseId !== "python") return <FocusedTask />;
   if (isLoading) return <div className="p-8 text-slate-400">Loading course…</div>;
   if (activePath !== "python" || !pythonUnits.some(unit => unit.slug === unitSlug)) return <div className="grid min-h-screen place-items-center bg-[#080b12] p-6 text-white"><div><h1 className="text-xl font-bold">Python challenge unavailable</h1><p className="mt-3 text-slate-400">Select Python as your active course and open a challenge from its curriculum.</p><Link to="/curriculum" className="mt-4 inline-block text-violet-300">Return to curriculum</Link></div></div>;

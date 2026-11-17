@@ -45,6 +45,9 @@ func ValidateDockerRuntime(ctx context.Context) error {
 
 func (d *DockerRunner) Run(ctx context.Context, req SubmitRequest) (*Result, error) {
 	started := time.Now()
+	if req.Language == LanguageShellCourse {
+		return nil, ErrShellCourseUnsupported
+	}
 	if err := ValidateRequest(req); err != nil {
 		return nil, err
 	}

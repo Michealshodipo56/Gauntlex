@@ -1,0 +1,255 @@
+=== SH-050
+--- contract
+Write `solution.sh`. Running `bash solution.sh FILE` prints every line of `FILE` as `<number>: <line>`, counting from 1 and preserving leading spaces and backslashes. The final line may lack a trailing newline and must still be printed.
+--- file notes.txt
+alpha
+  beta with leading spaces
+gamma
+--- check
+case_new
+printf 'alpha\n  indented line\nback\\slash and \\n\nlast line without newline' >"$CASE/lines.txt"
+gx_run -- bash "$CASE/solution.sh" "$CASE/lines.txt"
+expect_ok "exits with status 0"
+want=$'1: alpha\n2:   indented line\n3: back\\slash and \\n\n4: last line without newline'
+expect_out "numbers each line and preserves spaces, backslashes and the unterminated last line" "$want" "while IFS= read -r line || [[ -n \$line ]]"
+: >"$CASE/empty.txt"
+gx_run -- bash "$CASE/solution.sh" "$CASE/empty.txt"
+expect_out_empty "an empty file prints nothing"
+--- reference solution.sh
+#!/usr/bin/env bash
+n=0
+while IFS= read -r line || [[ -n $line ]]; do
+  n=$((n + 1))
+  printf '%d: %s\n' "$n" "$line"
+done < "$1"
+
+=== SH-051
+--- contract
+Write `solution.sh`. Running `bash solution.sh DIR` lists every empty regular file beneath `DIR`, one path per line. Empty directories and files with content are not listed.
+--- check
+case_new
+mkdir -p "$CASE/tree/data" "$CASE/tree/empty dir" "$CASE/tree/deep/er"
+: >"$CASE/tree/data/zero.txt"
+: >"$CASE/tree/deep/er/also zero.log"
+: >"$CASE/tree/top-empty"
+printf 'content\n' >"$CASE/tree/data/full.txt"
+printf ' ' >"$CASE/tree/data/one-space.txt"
+gx_run -d "$CASE" -- bash "$CASE/solution.sh" tree
+expect_ok "exits with status 0"
+norm() { sed 's#^\./##; s#^tree/##' | sort; }
+got=$(printf '%s\n' "$OUT" | norm)
+want=$(cd "$CASE/tree" && find . -type f -empty | norm)
+expect "lists exactly the empty regular files" "$got" "$want" "find DIR -type f -empty"
+--- reference solution.sh
+#!/usr/bin/env bash
+find "$1" -type f -empty
+
+=== SH-052
+--- contract
+Write `solution.sh`. Create a temporary directory with `mktemp -d` (it honours `TMPDIR`), write an intermediate file in it, and print `temporary work completed`. If the environment variable `HOLD` is set, `sleep` for that many seconds after writing the intermediate file. The temporary directory must be gone when the script ends, whether it finished normally or was interrupted (SIGINT or SIGTERM).
+--- check
+case_new
+mkdir -p "$CASE/tmp"
+gx_run -e TMPDIR="$CASE/tmp" -- bash "$CASE/solution.sh"
+expect_ok "exits with status 0"
+expect_out_has "reports that the work completed" "temporary work completed"
+left=$(find "$CASE/tmp" -mindepth 1 | wc -l)
+expect "no temporary file or directory remains after a normal run" "$left" 0 "trap 'rm -rf \"\$tmp\"' EXIT"
+for sig in TERM INT; do
+  gx_bg -e TMPDIR="$CASE/tmp" -e HOLD=3 -- bash "$CASE/solution.sh"
+  if gx_wait_for 4 bash -c "[ \$(find '$CASE/tmp' -mindepth 1 | wc -l) -gt 0 ]"; then
+    ok "creates its temporary directory while working ($sig run)"
+  else
+    bad "creates its temporary directory while working ($sig run)" "use mktemp -d and write a file inside it"
+  fi
+  gx_signal "$sig"
+  gx_bg_reap 8
+  if [ "$BG_ALIVE" = 0 ]; then ok "stops after receiving SIG$sig"; else bad "stops after receiving SIG$sig" "a trapped signal is handled once the current command finishes"; fi
+  left=$(find "$CASE/tmp" -mindepth 1 | wc -l)
+  expect "the temporary directory is removed after SIG$sig" "$left" 0 "trap cleanup EXIT INT TERM"
+done
+--- reference solution.sh
+#!/usr/bin/env bash
+tmp=$(mktemp -d)
+cleanup() { rm -rf "$tmp"; }
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+printf 'intermediate\n' > "$tmp/work.txt"
+[ -n "${HOLD-}" ] && sleep "$HOLD"
+echo "temporary work completed"
+
+=== SH-053
+--- contract
+Write `solution.sh`. Running `bash solution.sh COMMAND` checks that `COMMAND` is available. If it is, exit with status 0. If it is not, print `error: required command COMMAND is missing` on standard error, print nothing on standard output, and exit with a nonzero status.
+--- check
+case_new
+gx_run -- bash "$CASE/solution.sh" bash
+expect_ok "an installed command succeeds"
+expect_err_empty "no complaint for an installed command"
+gx_run -- bash "$CASE/solution.sh" awk
+expect_ok "another installed command succeeds"
+gx_run -- bash "$CASE/solution.sh" gx-definitely-not-installed
+expect_fail "a missing command fails"
+expect_err_has "names the missing command on standard error" "gx-definitely-not-installed"
+expect_err_has "says the command is missing" "missing"
+expect_out_empty "prints nothing on standard output for a missing command"
+--- reference solution.sh
+#!/usr/bin/env bash
+if ! command -v "$1" >/dev/null 2>&1; then
+  echo "error: required command $1 is missing" >&2
+  exit 1
+fi
+
+=== SH-054
+--- contract
+Write `solution.sh`. Run the command given as arguments in the background (default: `sleep 1`), print `started PID <pid>` using the real PID of that background process, wait for it, then print `finished status <exit status>`.
+--- check
+case_new
+mkdir -p "$CASE/area"
+gx_run -d "$CASE/area" -- bash "$CASE/solution.sh" sh -c 'echo $$ > child.pid; exit 3'
+expect_ok "exits with status 0"
+pid=$(sed -n 's/^started PID \([0-9][0-9]*\)$/\1/p' <<<"$OUT" | head -n 1)
+child=$(cat "$CASE/area/child.pid" 2>/dev/null)
+if [ -n "$pid" ] && [ "$pid" = "$child" ]; then ok "prints the PID of the background process (\$!)"; else bad "prints the PID of the background process (\$!)" "\$! holds the PID of the last background command"; gx_got "$OUT"; fi
+expect_out_has "reports the exit status of the child (3)" "finished status 3"
+gx_run -d "$CASE/area" -- bash "$CASE/solution.sh" sh -c 'exit 0'
+expect_out_has "reports status 0 for a command that succeeds" "finished status 0"
+gx_run -d "$CASE/area" -t 6 -- bash "$CASE/solution.sh"
+expect_out_re "the default command runs and is waited for" 'started PID [0-9]+'
+expect_out_has "the default command finishes with status 0" "finished status 0"
+--- reference solution.sh
+#!/usr/bin/env bash
+if [ "$#" -eq 0 ]; then set -- sleep 1; fi
+"$@" &
+pid=$!
+echo "started PID $pid"
+wait "$pid"
+status=$?
+echo "finished status $status"
+
+=== SH-055
+--- contract
+Write `solution.sh`. A long-running script. After installing its signal handlers it prints `ready`, creates `work.tmp` in the current directory and keeps running (in short steps, so a signal is noticed quickly). On SIGINT or SIGTERM it removes `work.tmp`, prints `cleaned up` and exits.
+--- check
+case_new
+for sig in TERM INT; do
+  rm -f "$CASE/work.tmp"
+  gx_bg -- bash "$CASE/solution.sh"
+  if gx_wait_for 4 gx_bg_out_has ready; then ok "prints ready once it is running (SIG$sig run)"; else bad "prints ready once it is running (SIG$sig run)" "install the traps first, then print ready"; fi
+  if gx_wait_for 2 test -f "$CASE/work.tmp"; then ok "creates work.tmp while running"; else bad "creates work.tmp while running"; fi
+  if gx_alive; then ok "keeps running until it is signalled"; else bad "keeps running until it is signalled"; fi
+  gx_signal "$sig"
+  gx_bg_reap 5
+  if [ "$BG_ALIVE" = 0 ]; then ok "exits after SIG$sig"; else bad "exits after SIG$sig" "sleep in short steps (or sleep N & wait \$!) so the trap runs promptly"; fi
+  expect_missing "work.tmp is removed after SIG$sig" "$CASE/work.tmp" "clean up inside the trap handler"
+  case $BG_OUT in *"cleaned up"*) ok "prints cleaned up after SIG$sig" ;; *) bad "prints cleaned up after SIG$sig"; gx_got "$BG_OUT" ;; esac
+done
+--- reference solution.sh
+#!/usr/bin/env bash
+cleanup() {
+  rm -f work.tmp
+  echo "received termination signal; cleaned up"
+  exit 0
+}
+trap cleanup INT TERM
+: > work.tmp
+echo ready
+while true; do
+  sleep 0.2
+done
+
+=== SH-056
+--- contract
+Write `solution.sh`. Take an exclusive, non-blocking lock (for example with `flock`), then print `working`, `sleep` for `$HOLD` seconds (default 0) and append one line `run` to `output.txt`. If another copy already holds the lock, print `already running` and exit with status 1 without touching `output.txt`. The lock must be released when the script ends.
+--- check
+case_new
+mkdir -p "$CASE/area"
+gx_bg -d "$CASE/area" -e HOLD=4 -- bash "$CASE/solution.sh"
+if gx_wait_for 4 gx_bg_out_has working; then ok "the first copy takes the lock and starts working"; else bad "the first copy takes the lock and starts working" "print working after the lock is acquired"; fi
+gx_run -d "$CASE/area" -t 6 -- bash "$CASE/solution.sh"
+expect_code "a second copy exits with status 1 while the first holds the lock" 1
+case $OUT$ERR in *"already running"*) ok "the second copy says 'already running'" ;; *) bad "the second copy says 'already running'"; gx_got "$OUT$ERR" ;; esac
+n=$( (cat "$CASE/area/output.txt" 2>/dev/null) | wc -l)
+expect "the second copy did not modify output.txt" "$n" 0 "check the lock before writing"
+gx_bg_reap 8
+n=$(wc -l <"$CASE/area/output.txt" 2>/dev/null || echo 0)
+expect "the first copy finished its work (one line in output.txt)" "$n" 1
+gx_run -d "$CASE/area" -t 6 -- bash "$CASE/solution.sh"
+expect_ok "the lock is released, so a later run succeeds"
+n=$(wc -l <"$CASE/area/output.txt" 2>/dev/null || echo 0)
+expect "the later run appended its line" "$n" 2
+--- reference solution.sh
+#!/usr/bin/env bash
+exec 9> output.lock
+if ! flock -n 9; then
+  echo "already running" >&2
+  exit 1
+fi
+echo working
+sleep "${HOLD:-0}"
+echo run >> output.txt
+
+=== SH-057
+--- contract
+Write `solution.sh`. Define logging functions for INFO, WARN and ERROR. Running `bash solution.sh LEVEL MESSAGE` prints `<timestamp> LEVEL MESSAGE`, where the timestamp looks like `2026-11-17T09:00:00` (local time). INFO and WARN may go to standard output; ERROR goes to standard error (and nothing to standard output). An unknown level exits with a nonzero status.
+--- check
+case_new
+stamp_re='[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}'
+before=$(date +%s)
+gx_run -- bash "$CASE/solution.sh" INFO "service started"
+after=$(date +%s)
+expect_ok "exits with status 0"
+expect_out_re "INFO prints '<timestamp> INFO message' on standard output" "^$stamp_re INFO service started\$" "date +'%Y-%m-%dT%H:%M:%S'"
+stamp=${OUT%% INFO*}
+when=$(date -d "$stamp" +%s 2>/dev/null || echo 0)
+if [ "$when" -ge $((before - 2)) ] && [ "$when" -le $((after + 2)) ]; then ok "the timestamp is the current time"; else bad "the timestamp is the current time"; fi
+gx_run -- bash "$CASE/solution.sh" WARN "disk almost full"
+case $OUT$ERR in *" WARN disk almost full"*) ok "WARN prints a line containing the level and message" ;; *) bad "WARN prints a line containing the level and message" ;; esac
+gx_run -- bash "$CASE/solution.sh" ERROR "it broke"
+expect_err_re "ERROR goes to standard error with a timestamp" "^$stamp_re ERROR it broke\$" "send the line to stderr with >&2"
+expect_out_empty "ERROR prints nothing on standard output"
+gx_run -- bash "$CASE/solution.sh" LOUD "unknown level"
+expect_fail "an unknown level fails"
+expect_src "defines logging functions" solution.sh '\(\)[[:space:]]*\{?|function[[:space:]]' "write reusable functions"
+--- reference solution.sh
+#!/usr/bin/env bash
+ts() { date +'%Y-%m-%dT%H:%M:%S'; }
+log_info() { printf '%s INFO %s\n' "$(ts)" "$*"; }
+log_warn() { printf '%s WARN %s\n' "$(ts)" "$*"; }
+log_error() { printf '%s ERROR %s\n' "$(ts)" "$*" >&2; }
+level=${1-}
+shift
+case $level in
+  INFO) log_info "$@" ;;
+  WARN) log_warn "$@" ;;
+  ERROR) log_error "$@" ;;
+  *) echo "unknown level: $level" >&2; exit 2 ;;
+esac
+
+=== SH-058
+--- contract
+Write `solution.sh`. Each argument describes a required step as `NAME:COMMAND`. Run the steps in order (each COMMAND with `bash -c`, so a pipeline step is a failure if any stage of it fails). When a step fails, print `error: step "NAME" failed` on standard error, run no later steps and exit with a nonzero status. When every step succeeds, exit with status 0.
+--- check
+case_new
+gx_run -- bash "$CASE/solution.sh" "prepare:echo one" "install:echo two"
+expect_ok "all steps succeeding gives status 0"
+expect_out "runs the steps in order" $'one\ntwo'
+gx_run -- bash "$CASE/solution.sh" "prepare:echo one" "download:false" "install:echo three"
+expect_fail "a failing step makes the script fail"
+expect_err_has "names the failed step" 'error: step "download" failed'
+expect_out_has "steps before the failure ran" one
+expect_out_lacks "steps after the failure do not run" three
+gx_run -- bash "$CASE/solution.sh" "check:false | cat" "after:echo late"
+expect_fail "a failure inside a pipeline is noticed" "set -o pipefail"
+expect_err_has "reports the pipeline step" 'step "check" failed'
+expect_out_lacks "nothing runs after the failed pipeline" late
+--- reference solution.sh
+#!/usr/bin/env bash
+for step in "$@"; do
+  name=${step%%:*}
+  cmd=${step#*:}
+  if ! bash -o pipefail -c "$cmd"; then
+    echo "error: step \"$name\" failed" >&2
+    exit 1
+  fi
+done

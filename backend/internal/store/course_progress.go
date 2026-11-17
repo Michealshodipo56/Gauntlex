@@ -35,22 +35,29 @@ func (s *Store) CourseProgressForUser(ctx context.Context, userID, courseID stri
 	if !enrolled {
 		return nil, ErrCourseNotEnrolled
 	}
-	if _, err := s.pool.Exec(ctx, `INSERT INTO user_course_progress(user_id,course_id,unit_slug,status,unlocked_at) SELECT $1,$2,slug,'current',now() FROM course_units WHERE course_id=$2 ORDER BY order_index LIMIT 1 ON CONFLICT(user_id,course_id,unit_slug) DO NOTHING`, userID, courseID); err != nil {
+	if _, err := s.pool.Exec(ctx, `INSERT INTO user_course_progress(user_id,course_id,unit_slug,status,unlocked_at) SELECT $1,$2,slug,'current',now() FROM course_units WHERE course_id=$2 AND NOT gated ORDER BY order_index LIMIT 1 ON CONFLICT(user_id,course_id,unit_slug) DO NOTHING`, userID, courseID); err != nil {
 		return nil, err
 	}
-	snapshot := &ProgressSnapshot{Completed: []string{}, Submitted: []string{}, AuditPassed: []string{}, Unlocked: []string{}, Locked: []string{}, Attempts: map[string]int{}, CompletedAt: map[string]string{}, RecentActivity: []LearningActivity{}, Submissions: map[string]SubmissionSummary{}, Achievements: []string{}, PendingAudits: map[string]string{}, UpdatedAt: time.Unix(0, 0)}
-	rows, err := s.pool.Query(ctx, `SELECT cu.slug,cu.title,COALESCE(ucp.status,'locked'),COALESCE(ucp.attempts,0),ucp.completed_at,COALESCE(ucp.updated_at,to_timestamp(0)) FROM course_units cu LEFT JOIN user_course_progress ucp ON ucp.course_id=cu.course_id AND ucp.unit_slug=cu.slug AND ucp.user_id=$1 WHERE cu.course_id=$2 ORDER BY cu.order_index`, userID, courseID)
+	snapshot := &ProgressSnapshot{Completed: []string{}, Submitted: []string{}, AuditPassed: []string{}, Unlocked: []string{}, Locked: []string{}, Attempts: map[string]int{}, CompletedAt: map[string]string{}, RecentActivity: []LearningActivity{}, Submissions: map[string]SubmissionSummary{}, Achievements: []string{}, PendingAudits: map[string]string{}, Gated: map[string]string{}, UpdatedAt: time.Unix(0, 0)}
+	rows, err := s.pool.Query(ctx, `SELECT cu.slug,cu.title,cu.gated,cu.gate_reason,COALESCE(ucp.status,'locked'),COALESCE(ucp.attempts,0),ucp.completed_at,COALESCE(ucp.updated_at,to_timestamp(0)) FROM course_units cu LEFT JOIN user_course_progress ucp ON ucp.course_id=cu.course_id AND ucp.unit_slug=cu.slug AND ucp.user_id=$1 WHERE cu.course_id=$2 ORDER BY cu.order_index`, userID, courseID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var slug, title, status string
+		var slug, title, gateReason, status string
+		var gated bool
 		var attempts int
 		var completedAt *time.Time
 		var updated time.Time
-		if err := rows.Scan(&slug, &title, &status, &attempts, &completedAt, &updated); err != nil {
+		if err := rows.Scan(&slug, &title, &gated, &gateReason, &status, &attempts, &completedAt, &updated); err != nil {
 			return nil, err
+		}
+		if gated {
+			snapshot.Gated[slug] = gateReason
+			snapshot.Locked = append(snapshot.Locked, slug)
+			snapshot.Attempts[slug] = 0
+			continue
 		}
 		snapshot.Total++
 		snapshot.Attempts[slug] = attempts
@@ -83,7 +90,7 @@ func (s *Store) CourseProgressForUser(ctx context.Context, userID, courseID stri
 	if len(snapshot.RecentActivity) > 12 {
 		snapshot.RecentActivity = snapshot.RecentActivity[:12]
 	}
-	_ = s.pool.QueryRow(ctx, `SELECT COALESCE(sum(duration_ms),0)/1000 FROM execution_runs WHERE user_id=$1 AND language=$2`, userID, courseID).Scan(&snapshot.CodingSeconds)
+	_ = s.pool.QueryRow(ctx, `SELECT COALESCE(sum(duration_ms),0)/1000 FROM execution_runs WHERE user_id=$1 AND language=$2`, userID, CourseExecutionLanguage(courseID)).Scan(&snapshot.CodingSeconds)
 	_ = s.pool.QueryRow(ctx, `SELECT COALESCE(sum(x.amount),0) FROM xp_events x JOIN course_units cu ON x.source_id=cu.course_id||':'||cu.slug WHERE x.user_id=$1 AND x.source='course-unit' AND cu.course_id=$2`, userID, courseID).Scan(&snapshot.XP)
 	var activeDays []time.Time
 	dayRows, dayErr := s.pool.Query(ctx, `SELECT DISTINCT date_trunc('day',completed_at) FROM user_course_progress WHERE user_id=$1 AND course_id=$2 AND completed_at IS NOT NULL ORDER BY 1 DESC`, userID, courseID)
@@ -96,8 +103,8 @@ func (s *Store) CourseProgressForUser(ctx context.Context, userID, courseID stri
 		}
 		dayRows.Close()
 	}
-	if courseID == "python" {
-		if err := s.addPythonAuditProgress(ctx, userID, snapshot); err != nil {
+	if IsAuthoredCourse(courseID) {
+		if err := s.addAuthoredAuditProgress(ctx, userID, courseID, snapshot); err != nil {
 			return nil, err
 		}
 	}
@@ -135,10 +142,10 @@ func (s *Store) CompleteCourseUnit(ctx context.Context, userID, courseID, slug s
 	if status != "current" {
 		return ErrCourseUnitLocked
 	}
-	if courseID == "python" {
+	if IsAuthoredCourse(courseID) {
 		return ErrCourseUnitUnchecked
 	}
-	if _, err = tx.Exec(ctx, `UPDATE user_course_progress SET status='completed',attempts=attempts+CASE WHEN course_id='python' THEN 0 ELSE 1 END,completed_at=COALESCE(completed_at,now()),updated_at=now() WHERE user_id=$1 AND course_id=$2 AND unit_slug=$3`, userID, courseID, slug); err != nil {
+	if _, err = tx.Exec(ctx, `UPDATE user_course_progress SET status='completed',attempts=attempts+1,completed_at=COALESCE(completed_at,now()),updated_at=now() WHERE user_id=$1 AND course_id=$2 AND unit_slug=$3`, userID, courseID, slug); err != nil {
 		return err
 	}
 	if _, err = tx.Exec(ctx, `INSERT INTO xp_events(user_id,source,source_id,amount) VALUES($1,'course-unit',$2,25) ON CONFLICT(user_id,source,source_id) DO NOTHING`, userID, courseID+":"+slug); err != nil {
@@ -162,9 +169,6 @@ func (s *Store) CompleteCourseUnit(ctx context.Context, userID, courseID, slug s
 		notificationHref = "/courses/" + courseID + "/tasks/" + nextSlug
 	}
 	courseName := "TypeScript"
-	if courseID == "python" {
-		courseName = "Python"
-	}
 	if _, err = tx.Exec(ctx, `INSERT INTO notifications(user_id,category,title,message,href,event_key) VALUES($1,'progress',$2,$3,$4,$5) ON CONFLICT(user_id,event_key) DO NOTHING`, userID, courseName+" unit completed", "You completed "+title+" and earned 25 XP.", notificationHref, "course-unit-"+courseID+"-"+slug); err != nil {
 		return err
 	}

@@ -62,6 +62,9 @@ type Subject struct {
 	Optional            bool       `json:"optional"`
 	Confidence          Confidence `json:"confidence"`
 	PrerequisiteSubjIDs []string   `json:"prerequisiteIds,omitempty"`
+	// Gated course units are visible but cannot be unlocked or submitted.
+	Gated      bool   `json:"gated,omitempty"`
+	GateReason string `json:"gateReason,omitempty"`
 }
 
 type UserProgress struct {

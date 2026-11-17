@@ -1,0 +1,228 @@
+=== SH-001
+--- contract
+Write `solution.sh`. The checker runs `bash solution.sh` from several different working directories (some containing spaces) and compares what it prints with the directory it was started in.
+--- check
+case_new
+mkdir -p "$CASE/work dir/deep" /tmp/gx-sh001-$$
+for dir in "$CASE" "$CASE/work dir/deep" "/tmp/gx-sh001-$$"; do
+  want=$(cd "$dir" && pwd -P)
+  gx_run -d "$dir" -- bash "$CASE/solution.sh"
+  if [ "$dir" = "$CASE" ]; then
+    expect_ok "exits with status 0"
+    expect_out_re "prints an absolute path (starts at /)" '^/'
+  fi
+  expect_out "reports the directory it was started in: ${dir##*/}" "$want" "print the current working directory, not a fixed path"
+done
+rmdir /tmp/gx-sh001-$$
+--- reference solution.sh
+#!/usr/bin/env bash
+pwd
+
+=== SH-002
+--- contract
+Write `solution.sh`. The checker creates a directory containing visible files, hidden files and hidden directories, runs `bash solution.sh` inside it, and looks for every name in the output.
+--- check
+case_new
+mkdir -p "$CASE/scene/src" "$CASE/scene/.config"
+: >"$CASE/scene/notes.txt"
+: >"$CASE/scene/.env"
+: >"$CASE/scene/.hidden file"
+gx_run -d "$CASE/scene" -- bash "$CASE/solution.sh"
+expect_ok "exits with status 0"
+for name in notes.txt src .env .config; do
+  expect_out_re "lists $name" "(^|[[:space:]])$(printf '%s' "$name" | sed 's/\./\\./g')([[:space:]]|\$)" "hidden entries start with a dot; ls needs an option to show them"
+done
+expect_out_has "lists a hidden name that contains a space" ".hidden file"
+--- reference solution.sh
+#!/usr/bin/env bash
+ls -a
+
+=== SH-003
+--- contract
+Write `solution.sh`. The checker starts it in one directory and passes a destination directory (its name contains a space) as argument 1. Print the starting directory, the destination directory and the starting directory again, labelled `before:`, `destination:` and `back:`, in that order. They can share one line joined by arrows or sit on three lines.
+--- check
+case_new
+mkdir -p "$CASE/start" "$CASE/dest dir"
+start=$(cd "$CASE/start" && pwd -P)
+dest=$(cd "$CASE/dest dir" && pwd -P)
+gx_run -d "$CASE/start" -- bash "$CASE/solution.sh" "$CASE/dest dir"
+expect_ok "exits with status 0"
+flat=$(printf '%s' "$OUT" | tr '\n' ' ')
+case $flat in *"before: $start"*) ok "reports the starting directory as before:" ;; *) bad "reports the starting directory as before:"; gx_got "$OUT" ;; esac
+case $flat in *"destination: $dest"*) ok "reports the destination as destination:" ;; *) bad "reports the destination as destination:" "quote the argument so a path with a space stays one word"; gx_got "$OUT" ;; esac
+if printf '%s' "$flat" | grep -Fq "back: $start"; then ok "returns to the starting directory (back:)"; else bad "returns to the starting directory (back:)" "use cd - or remember the old directory"; gx_got "$OUT"; fi
+b=${flat%%destination:*}; r=${flat#*destination:}
+if [ "${#b}" -lt "${#flat}" ] && printf '%s' "$r" | grep -Fq "back:"; then ok "prints before, destination, back in order"; else bad "prints before, destination, back in order"; fi
+--- reference solution.sh
+#!/usr/bin/env bash
+start=$PWD
+cd "$1" || exit 1
+dest=$PWD
+cd - >/dev/null || exit 1
+echo "before: $start → destination: $dest → back: $PWD"
+
+=== SH-004
+--- contract
+Write `solution.sh`. The checker runs `bash solution.sh` in an empty directory and then inspects the tree it created.
+--- check
+case_new
+mkdir -p "$CASE/clean"
+gx_run -d "$CASE/clean" -- bash "$CASE/solution.sh"
+expect_ok "exits with status 0"
+expect_dir "creates practice/" "$CASE/clean/practice"
+for sub in notes scripts output; do expect_dir "creates practice/$sub/" "$CASE/clean/practice/$sub"; done
+n=$(find "$CASE/clean/practice" -mindepth 1 2>/dev/null | wc -l)
+expect "practice/ contains exactly those three subdirectories" "$n" 3 "do not create extra files or directories"
+gx_run -d "$CASE/clean" -- bash "$CASE/solution.sh"
+expect_ok "can be run again without failing" "mkdir -p is safe to repeat"
+--- reference solution.sh
+#!/usr/bin/env bash
+mkdir -p practice/notes practice/scripts practice/output
+
+=== SH-005
+--- contract
+Write `solution.sh`. The checker runs it in a directory that already contains an empty `notes/` directory. The script must create `notes/todo.txt` (empty), then display its contents and its metadata (size and so on).
+--- check
+case_new
+mkdir -p "$CASE/area/notes"
+gx_run -d "$CASE/area" -- bash "$CASE/solution.sh"
+expect_ok "exits with status 0"
+expect_file "creates notes/todo.txt" "$CASE/area/notes/todo.txt"
+size=$(stat -c %s "$CASE/area/notes/todo.txt" 2>/dev/null)
+expect "notes/todo.txt is empty" "$size" 0
+expect_out_has "shows the file's metadata (its name appears)" "todo.txt" "use stat on the file"
+expect_out_re "shows the size (0)" '(^|[^0-9])0([^0-9]|$)' "stat reports the size"
+--- reference solution.sh
+#!/usr/bin/env bash
+touch notes/todo.txt
+cat notes/todo.txt
+stat notes/todo.txt
+
+=== SH-006
+--- contract
+Write `solution.sh`. The starter workspace has a `draft.txt`, an empty `notes/` and an empty `output/`. Running `bash solution.sh` must copy `draft.txt` to `notes/draft.txt`, rename that copy to `final.txt`, and move it into `output/`.
+--- file draft.txt
+Replace me with anything you like.
+This is the original draft.
+--- dir notes
+--- dir output
+--- check
+case_new
+mkdir -p "$CASE/job/notes" "$CASE/job/output"
+printf 'quarterly plan\nversion 7\nwith spaces  and\ttabs\n' >"$CASE/job/draft.txt"
+cp "$CASE/job/draft.txt" "$CASE/orig.txt"
+gx_run -d "$CASE/job" -- bash "$CASE/solution.sh"
+expect_ok "exits with status 0"
+expect_same "output/final.txt has the draft's contents" "$CASE/job/output/final.txt" "$CASE/orig.txt" "copy, rename the copy, then move it"
+expect_same "the original draft.txt remains unchanged" "$CASE/job/draft.txt" "$CASE/orig.txt" "cp keeps the source; mv would remove it"
+expect_missing "no notes/draft.txt left behind" "$CASE/job/notes/draft.txt"
+expect_missing "no notes/final.txt left behind" "$CASE/job/notes/final.txt" "mv moves the file out of notes/"
+--- reference solution.sh
+#!/usr/bin/env bash
+cp draft.txt notes/draft.txt
+mv notes/draft.txt notes/final.txt
+mv notes/final.txt output/final.txt
+
+=== SH-007
+--- contract
+Write `solution.sh`. Running `bash solution.sh FILE DIR` must remove only the file `FILE` and the directory `DIR`, and only if `DIR` is empty. The checker also passes a non-empty directory and expects it, and everything else, to survive.
+--- check
+case_new
+mkdir -p "$CASE/area/tmp/empty" "$CASE/area/tmp/full dir" "$CASE/area/keep"
+printf 'x\n' >"$CASE/area/tmp/scratch.tmp"
+printf 'keep\n' >"$CASE/area/tmp/keep.txt"
+printf 'inside\n' >"$CASE/area/tmp/full dir/inside.txt"
+printf 'other\n' >"$CASE/area/keep/other.txt"
+gx_run -d "$CASE/area" -- bash "$CASE/solution.sh" tmp/scratch.tmp tmp/empty
+expect_ok "exits with status 0 when asked to remove a file and an empty directory"
+expect_missing "removes the temporary file" "$CASE/area/tmp/scratch.tmp"
+expect_missing "removes the empty directory" "$CASE/area/tmp/empty"
+expect_file "leaves unrelated files in the same directory" "$CASE/area/tmp/keep.txt" "do not use a wildcard to delete"
+expect_file "leaves unrelated directories alone" "$CASE/area/keep/other.txt"
+printf 'x\n' >"$CASE/area/tmp/scratch2.tmp"
+gx_run -d "$CASE/area" -- bash "$CASE/solution.sh" tmp/scratch2.tmp "tmp/full dir"
+expect_file "never deletes the contents of a non-empty directory" "$CASE/area/tmp/full dir/inside.txt" "use rmdir, not rm -r"
+--- reference solution.sh
+#!/usr/bin/env bash
+rm -- "$1"
+rmdir -- "$2"
+
+=== SH-008
+--- contract
+Write `solution.sh`. Running `bash solution.sh LOGFILE` must print the first five lines and then the last five lines of `LOGFILE`. The starter includes a sample `app.log`.
+--- file app.log
+2026-11-17 09:00:01 boot sequence started
+2026-11-17 09:00:02 loading configuration
+2026-11-17 09:00:03 connecting to database
+2026-11-17 09:00:04 database connected
+2026-11-17 09:00:05 listening on port 8080
+2026-11-17 09:00:06 request GET /
+2026-11-17 09:00:07 request GET /about
+2026-11-17 09:00:08 request GET /contact
+2026-11-17 09:00:09 request POST /login
+2026-11-17 09:00:10 request GET /dashboard
+2026-11-17 09:00:11 cache warmed
+2026-11-17 09:00:12 worker started
+2026-11-17 09:00:13 worker idle
+2026-11-17 09:00:14 shutdown requested
+2026-11-17 09:00:15 flushing buffers
+2026-11-17 09:00:16 closing connections
+2026-11-17 09:00:17 shutdown complete
+--- check
+case_new
+seq 1 24 | sed 's/^/entry /;s/$/ ok/' >"$CASE/big log.txt"
+want=$( (head -n 5 "$CASE/big log.txt"; tail -n 5 "$CASE/big log.txt") )
+gx_run -- bash "$CASE/solution.sh" "$CASE/big log.txt"
+expect_ok "exits with status 0"
+got=$(printf '%s\n' "$OUT" | grep -Fx -f "$CASE/big log.txt")
+expect "prints the first five and the last five lines, in order" "$got" "$want" "head -n 5 and tail -n 5"
+n=$(printf '%s\n' "$OUT" | grep -cFx -f "$CASE/big log.txt")
+expect "prints no other lines from the file" "$n" 10
+--- reference solution.sh
+#!/usr/bin/env bash
+head -n 5 -- "$1"
+tail -n 5 -- "$1"
+
+=== SH-009
+--- contract
+Write `solution.sh`. Running `bash solution.sh` must print where each of `bash`, `grep` and `awk` is found (the full path) and show the help text that each tool offers. The sandbox has no `man` pages, so use each tool's `--help` (or `help` for builtins).
+--- check
+case_new
+gx_run -- bash "$CASE/solution.sh"
+expect_ok "exits with status 0"
+for tool in bash grep awk; do
+  path=$(PATH=/usr/local/bin:/usr/bin:/bin command -v "$tool")
+  expect_out_has "shows where $tool is found" "$path" "command -v or type reports the location"
+done
+expect_out_has "shows grep's help text" "Usage: grep"
+expect_out_re "shows help for awk" 'awk|Usage'
+n=$(printf '%s\n' "$OUT" | grep -c '')
+if [ "$n" -ge 20 ]; then ok "prints real help output, not just the paths"; else bad "prints real help output, not just the paths" "run each tool with --help"; fi
+--- reference solution.sh
+#!/usr/bin/env bash
+for tool in bash grep awk; do
+  echo "$tool: $(command -v "$tool")"
+  "$tool" --help 2>&1 | head -n 8
+done
+
+=== SH-010
+--- contract
+Write `solution.sh`. The starter workspace has a `hello.sh` that is not executable. Running `bash solution.sh` must show its permissions (long listing) and then make it executable by its owner only, without changing anyone else's permissions.
+--- file hello.sh 644
+#!/usr/bin/env bash
+echo "Hello from hello.sh"
+--- check
+case_new
+mkdir -p "$CASE/area"
+printf '#!/usr/bin/env bash\necho "script ran"\n' >"$CASE/area/hello.sh"
+chmod 644 "$CASE/area/hello.sh"
+gx_run -d "$CASE/area" -- bash "$CASE/solution.sh"
+expect_ok "exits with status 0"
+expect_out_re "shows the permissions before changing them" '^-rw-r--r--.*hello\.sh' "ls -l prints the permission string"
+expect_mode "hello.sh is executable by its owner only (mode 744)" "$CASE/area/hello.sh" 744 "chmod u+x adds only the owner's execute bit"
+gx_run -d "$CASE/area" -- ./hello.sh
+expect_out "hello.sh can be run directly" "script ran"
+--- reference solution.sh
+#!/usr/bin/env bash
+ls -l hello.sh
+chmod u+x hello.sh

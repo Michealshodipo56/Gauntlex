@@ -1,0 +1,1665 @@
+{
+  "shell-001-where-am-i": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-001 — Where Am I?\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\npwd\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-002-look-around": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-002 — Look Around\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nls -a\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-003-travel-the-filesystem": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-003 — Travel the Filesystem\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nstart=$PWD\ncd \"$1\" || exit 1\ndest=$PWD\ncd - >/dev/null || exit 1\necho \"before: $start → destination: $dest → back: $PWD\"\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-004-build-a-workspace": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-004 — Build a Workspace\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nmkdir -p practice/notes practice/scripts practice/output\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-005-create-and-inspect-files": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-005 — Create and Inspect Files\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\ntouch notes/todo.txt\ncat notes/todo.txt\nstat notes/todo.txt\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-006-copy-rename-move": {
+    "starter": {
+      "files": [
+        {
+          "path": "draft.txt",
+          "mode": "644",
+          "content": "Replace me with anything you like.\nThis is the original draft.\n"
+        },
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-006 — Copy, Rename, Move\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": [
+        "notes",
+        "output"
+      ]
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\ncp draft.txt notes/draft.txt\nmv notes/draft.txt notes/final.txt\nmv notes/final.txt output/final.txt\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-007-clean-up-safely": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-007 — Clean Up Safely\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nrm -- \"$1\"\nrmdir -- \"$2\"\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-008-read-a-large-file": {
+    "starter": {
+      "files": [
+        {
+          "path": "app.log",
+          "mode": "644",
+          "content": "2026-11-17 09:00:01 boot sequence started\n2026-11-17 09:00:02 loading configuration\n2026-11-17 09:00:03 connecting to database\n2026-11-17 09:00:04 database connected\n2026-11-17 09:00:05 listening on port 8080\n2026-11-17 09:00:06 request GET /\n2026-11-17 09:00:07 request GET /about\n2026-11-17 09:00:08 request GET /contact\n2026-11-17 09:00:09 request POST /login\n2026-11-17 09:00:10 request GET /dashboard\n2026-11-17 09:00:11 cache warmed\n2026-11-17 09:00:12 worker started\n2026-11-17 09:00:13 worker idle\n2026-11-17 09:00:14 shutdown requested\n2026-11-17 09:00:15 flushing buffers\n2026-11-17 09:00:16 closing connections\n2026-11-17 09:00:17 shutdown complete\n"
+        },
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-008 — Read a Large File\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nhead -n 5 -- \"$1\"\ntail -n 5 -- \"$1\"\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-009-find-your-commands": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-009 — Find Your Commands\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nfor tool in bash grep awk; do\n  echo \"$tool: $(command -v \"$tool\")\"\n  \"$tool\" --help 2>&1 | head -n 8\ndone\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-010-understand-permissions": {
+    "starter": {
+      "files": [
+        {
+          "path": "hello.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\necho \"Hello from hello.sh\"\n"
+        },
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-010 — Understand Permissions\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nls -l hello.sh\nchmod u+x hello.sh\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-011-write-to-a-file": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-011 — Write to a File\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nprintf '%s\\n' \"$1\" \"$2\" \"$3\" > message.txt\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-012-append-an-activity-log": {
+    "starter": {
+      "files": [
+        {
+          "path": "activity.log",
+          "mode": "644",
+          "content": "2026-11-17 09:00:00 started\n"
+        },
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-012 — Append an Activity Log\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\n# Timestamp format: YYYY-MM-DD HH:MM:SS (local time)\nprintf '%s %s\\n' \"$(date +'%Y-%m-%d %H:%M:%S')\" \"$1\" >> activity.log\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-013-separate-output-and-errors": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-013 — Separate Output and Errors\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\n\"$@\" > stdout.txt 2> stderr.txt\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-014-connect-commands": {
+    "starter": {
+      "files": [
+        {
+          "path": "notes.txt",
+          "mode": "644",
+          "content": "alpha\nbeta\ngamma\ndelta\n"
+        },
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-014 — Connect Commands\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\ncat -- \"$1\" | wc -l\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-015-search-for-a-word": {
+    "starter": {
+      "files": [
+        {
+          "path": "app.log",
+          "mode": "644",
+          "content": "INFO service started\nERROR connection lost\nError timeout\nall good\n"
+        },
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-015 — Search for a Word\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\ngrep -i error -- \"$1\"\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-016-count-matching-records": {
+    "starter": {
+      "files": [
+        {
+          "path": "app.log",
+          "mode": "644",
+          "content": "job 1 failed\njob 2 ok\njob 3 failed\n"
+        },
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-016 — Count Matching Records\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\ngrep -c failed -- \"$1\"\nexit 0\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-017-sort-and-deduplicate": {
+    "starter": {
+      "files": [
+        {
+          "path": "users.txt",
+          "mode": "644",
+          "content": "maya\nada\nlinus\nada\n"
+        },
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-017 — Sort and Deduplicate\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nsort -u -- \"$1\"\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-018-extract-a-column": {
+    "starter": {
+      "files": [
+        {
+          "path": "people.csv",
+          "mode": "644",
+          "content": "1,Ada,95\n2,Maya,88\n3,Linus,91\n"
+        },
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-018 — Extract a Column\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\ncut -d, -f2 -- \"$1\"\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-019-replace-text-in-a-stream": {
+    "starter": {
+      "files": [
+        {
+          "path": "config.txt",
+          "mode": "644",
+          "content": "host=dev.example.com\npath=/srv/dev/app\n"
+        },
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-019 — Replace Text in a Stream\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nsed 's/dev/prod/g' \"$1\"\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-020-find-files-by-name": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-020 — Find Files by Name\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nfind \"$1\" -type f -name '*.sh'\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-021-inspect-disk-usage": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-021 — Inspect Disk Usage\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\necho \"directory: $(du -sh -- \"$1\" | cut -f1)\"\necho \"filesystem available: $(df -h -- \"$1\" | awk 'NR==2 {print $4}')\"\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-022-build-a-text-pipeline": {
+    "starter": {
+      "files": [
+        {
+          "path": "access.log",
+          "mode": "644",
+          "content": "192.0.2.4 - - [17/Nov/2026:09:00:01] \"GET / HTTP/1.1\" 200 512\n198.51.100.9 - - [17/Nov/2026:09:00:02] \"GET /about HTTP/1.1\" 200 640\n192.0.2.4 - - [17/Nov/2026:09:00:03] \"GET /login HTTP/1.1\" 302 0\n"
+        },
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-022 — Build a Text Pipeline\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nawk '{print $1}' \"$1\" | sort | uniq -c | sort -rn | head -n 5\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-023-your-first-script": {
+    "starter": {
+      "files": [
+        {
+          "path": "hello.sh",
+          "mode": "755",
+          "content": "#!/usr/bin/env bash\n# SH-023 — Your First Script\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "hello.sh",
+        "mode": "755",
+        "content": "#!/usr/bin/env bash\necho \"Hello, Shell!\"\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-024-store-a-value": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-024 — Store a Value\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\necho \"Hello, $name!\"\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-025-read-user-input": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-025 — Read User Input\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nprintf 'City: '\nread -r city\necho \"You entered: $city\"\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-026-accept-positional-arguments": {
+    "starter": {
+      "files": [
+        {
+          "path": "full-name.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-026 — Accept Positional Arguments\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "full-name.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nif [ \"$#\" -lt 2 ]; then\n  echo \"usage: full-name.sh FIRST SURNAME\" >&2\n  exit 1\nfi\necho \"$1 $2\"\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-027-use-defaults": {
+    "starter": {
+      "files": [
+        {
+          "path": "greet.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-027 — Use Defaults\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "greet.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\necho \"Hello, ${1:-Guest}!\"\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-028-environment-inspector": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-028 — Environment Inspector\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\necho \"USER=${USER:-$(id -un)}\"\necho \"HOME=$HOME\"\necho \"PID=$$\"\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-029-simple-arithmetic": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-029 — Simple Arithmetic\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nint='^-?[0-9]+$'\nif [ \"$#\" -ne 2 ] || ! [[ $1 =~ $int ]] || ! [[ $2 =~ $int ]]; then\n  echo \"error: expected two integers\" >&2\n  exit 1\nfi\necho \"sum=$(($1 + $2)) difference=$(($1 - $2)) product=$(($1 * $2))\"\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-030-quote-it-correctly": {
+    "starter": {
+      "files": [
+        {
+          "path": "make-file.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-030 — Quote It Correctly\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "make-file.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\ntouch -- \"$1\"\necho \"$1 created\"\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-031-exit-with-meaning": {
+    "starter": {
+      "files": [
+        {
+          "path": "exists.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-031 — Exit With Meaning\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "exists.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nif [ -e \"$1\" ]; then\n  echo \"$1 exists\"\n  exit 0\nfi\necho \"$1 not found\" >&2\nexit 1\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-032-positive-or-negative": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-032 — Positive or Negative\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nif ! [[ ${1-} =~ ^-?[0-9]+$ ]]; then\n  echo \"error: expected an integer\" >&2\n  exit 1\nfi\nif [ \"$1\" -gt 0 ]; then\n  echo positive\nelif [ \"$1\" -lt 0 ]; then\n  echo negative\nelse\n  echo zero\nfi\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-033-file-or-directory": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-033 — File or Directory?\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nif [[ -f $1 ]]; then\n  echo file\nelif [[ -d $1 ]]; then\n  echo directory\nelse\n  echo missing\nfi\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-034-choose-an-operation": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-034 — Choose an Operation\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nif [ \"$#\" -ne 3 ]; then\n  echo \"usage: solution.sh add|subtract|multiply A B\" >&2\n  exit 1\nfi\ncase $1 in\n  add) echo $(($2 + $3)) ;;\n  subtract) echo $(($2 - $3)) ;;\n  multiply) echo $(($2 * $3)) ;;\n  *) echo \"error: unknown operation $1\" >&2; exit 1 ;;\nesac\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-035-count-up": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-035 — Count Up\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nif ! [[ ${1-} =~ ^[0-9]+$ ]] || [ \"$1\" -lt 1 ]; then\n  echo \"error: expected a positive integer\" >&2\n  exit 1\nfi\nfor ((i = 1; i <= $1; i++)); do\n  echo \"$i\"\ndone\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-036-even-numbers-only": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-036 — Even Numbers Only\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nif ! [[ ${1-} =~ ^[0-9]+$ ]]; then\n  echo \"error: expected a nonnegative integer\" >&2\n  exit 1\nfi\nfor ((i = 2; i <= $1; i += 2)); do\n  echo \"$i\"\ndone\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-037-repeat-until-valid": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-037 — Repeat Until Valid\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nname=\"\"\nwhile [ -z \"$name\" ]; do\n  printf 'Username: '\n  read -r name || exit 1\ndone\necho \"Accepted: $name\"\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-038-sum-a-sequence": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-038 — Sum a Sequence\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nif ! [[ ${1-} =~ ^[0-9]+$ ]] || [ \"$1\" -lt 1 ]; then\n  echo \"error: expected a positive integer\" >&2\n  exit 1\nfi\ntotal=0\nfor ((i = 1; i <= $1; i++)); do\n  total=$((total + i))\ndone\necho \"$total\"\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-039-process-every-argument": {
+    "starter": {
+      "files": [
+        {
+          "path": "args.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-039 — Process Every Argument\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "args.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nn=0\nfor arg in \"$@\"; do\n  n=$((n + 1))\n  printf '%d: %s\\n' \"$n\" \"$arg\"\ndone\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-040-batch-rename-extensions": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-040 — Batch Rename Extensions\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nshopt -s nullglob\nfor f in \"$1\"/*.txt; do\n  target=\"${f%.txt}.bak\"\n  if [ -e \"$target\" ]; then\n    echo \"skipping $f: $target exists\" >&2\n    continue\n  fi\n  mv -- \"$f\" \"$target\"\ndone\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-041-interactive-menu": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-041 — Interactive Menu\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nwhile true; do\n  echo \"1) Date  2) Directory  3) Quit\"\n  printf 'Choice: '\n  read -r choice || exit 0\n  case $choice in\n    1) date ;;\n    2) pwd ;;\n    3) echo Goodbye; exit 0 ;;\n    *) echo \"Unknown choice: $choice\" ;;\n  esac\ndone\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-042-reusable-greeting": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-042 — Reusable Greeting\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\ngreet() {\n  local name=$1\n  echo \"Hello, $name!\"\n}\nfor who in \"$@\"; do\n  greet \"$who\"\ndone\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-043-return-status-print-data": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-043 — Return Status, Print Data\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nis_readable() {\n  [ -r \"$1\" ]\n}\nif is_readable \"$1\"; then\n  echo readable\nelse\n  echo \"not readable\"\nfi\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-044-validate-a-number": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-044 — Validate a Number\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nis_integer() {\n  [[ ${1-} =~ ^-?[0-9]+$ ]]\n}\nif ! is_integer \"${1-}\"; then\n  echo \"error: expected an integer\" >&2\n  exit 1\nfi\necho \"valid: $1\"\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-045-store-a-list": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-045 — Store a List\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nnames=(\"$@\")\necho \"${#names[@]} names\"\nfor name in \"${names[@]}\"; do\n  echo \"$name\"\ndone\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-046-look-up-a-setting": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-046 — Look Up a Setting\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\ndeclare -A settings=([theme]=dark [editor]=vim [lang]=en)\nif [[ -v settings[${1-}] ]]; then\n  echo \"${settings[$1]}\"\nelse\n  echo \"error: unknown setting ${1-}\" >&2\n  exit 1\nfi\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-047-build-a-library": {
+    "starter": {
+      "files": [
+        {
+          "path": "lib.sh",
+          "mode": "644",
+          "content": "# lib.sh — reusable functions for SH-047.\n"
+        },
+        {
+          "path": "main.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-047 — Build a Library\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "lib.sh",
+        "mode": "644",
+        "content": "# Reusable helpers.\nis_integer() {\n  [[ ${1-} =~ ^-?[0-9]+$ ]]\n}\nformat_valid() {\n  printf 'valid: %s\\n' \"$1\"\n}\n"
+      },
+      {
+        "path": "main.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nhere=$(cd \"$(dirname \"${BASH_SOURCE[0]}\")\" && pwd)\nsource \"$here/lib.sh\"\nif is_integer \"${1-}\"; then\n  format_valid \"$1\"\nelse\n  echo \"error: ${1-} is not an integer\" >&2\n  exit 1\nfi\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-048-format-a-report": {
+    "starter": {
+      "files": [
+        {
+          "path": "scores.csv",
+          "mode": "644",
+          "content": "Ada,95\nMaya,88\n"
+        },
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-048 — Format a Report\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nprintf '%-10s %s\\n' NAME SCORE\nwhile IFS=, read -r name score || [[ -n $name ]]; do\n  printf '%-10s %s\\n' \"$name\" \"$score\"\ndone < \"$1\"\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-049-handle-optional-flags": {
+    "starter": {
+      "files": [
+        {
+          "path": "tool.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-049 — Handle Optional Flags\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "tool.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nusage() { echo \"usage: tool.sh [-v] [-o FILE]\" >&2; }\nwhile getopts ':vo:' opt; do\n  case $opt in\n    v) echo \"verbose enabled\" ;;\n    o) echo \"output: $OPTARG\" ;;\n    :) echo \"error: -$OPTARG needs a value\" >&2; usage; exit 1 ;;\n    *) echo \"error: unknown option -$OPTARG\" >&2; usage; exit 1 ;;\n  esac\ndone\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-050-read-every-line": {
+    "starter": {
+      "files": [
+        {
+          "path": "notes.txt",
+          "mode": "644",
+          "content": "alpha\n  beta with leading spaces\ngamma\n"
+        },
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-050 — Read Every Line\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nn=0\nwhile IFS= read -r line || [[ -n $line ]]; do\n  n=$((n + 1))\n  printf '%d: %s\\n' \"$n\" \"$line\"\ndone < \"$1\"\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-051-find-empty-files": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-051 — Find Empty Files\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nfind \"$1\" -type f -empty\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-052-safe-temporary-workspace": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-052 — Safe Temporary Workspace\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\ntmp=$(mktemp -d)\ncleanup() { rm -rf \"$tmp\"; }\ntrap cleanup EXIT\ntrap 'exit 130' INT TERM\nprintf 'intermediate\\n' > \"$tmp/work.txt\"\n[ -n \"${HOLD-}\" ] && sleep \"$HOLD\"\necho \"temporary work completed\"\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-053-check-a-dependency": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-053 — Check a Dependency\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nif ! command -v \"$1\" >/dev/null 2>&1; then\n  echo \"error: required command $1 is missing\" >&2\n  exit 1\nfi\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-054-understand-process-ids": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-054 — Understand Process IDs\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nif [ \"$#\" -eq 0 ]; then set -- sleep 1; fi\n\"$@\" &\npid=$!\necho \"started PID $pid\"\nwait \"$pid\"\nstatus=$?\necho \"finished status $status\"\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-055-stop-gracefully": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-055 — Stop Gracefully\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\ncleanup() {\n  rm -f work.tmp\n  echo \"received termination signal; cleaned up\"\n  exit 0\n}\ntrap cleanup INT TERM\n: > work.tmp\necho ready\nwhile true; do\n  sleep 0.2\ndone\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-056-prevent-concurrent-runs": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-056 — Prevent Concurrent Runs\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nexec 9> output.lock\nif ! flock -n 9; then\n  echo \"already running\" >&2\n  exit 1\nfi\necho working\nsleep \"${HOLD:-0}\"\necho run >> output.txt\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-057-log-with-levels": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-057 — Log With Levels\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nts() { date +'%Y-%m-%dT%H:%M:%S'; }\nlog_info() { printf '%s INFO %s\\n' \"$(ts)\" \"$*\"; }\nlog_warn() { printf '%s WARN %s\\n' \"$(ts)\" \"$*\"; }\nlog_error() { printf '%s ERROR %s\\n' \"$(ts)\" \"$*\" >&2; }\nlevel=${1-}\nshift\ncase $level in\n  INFO) log_info \"$@\" ;;\n  WARN) log_warn \"$@\" ;;\n  ERROR) log_error \"$@\" ;;\n  *) echo \"unknown level: $level\" >&2; exit 2 ;;\nesac\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-058-check-every-failure": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-058 — Check Every Failure\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nfor step in \"$@\"; do\n  name=${step%%:*}\n  cmd=${step#*:}\n  if ! bash -o pipefail -c \"$cmd\"; then\n    echo \"error: step \\\"$name\\\" failed\" >&2\n    exit 1\n  fi\ndone\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-059-archive-a-directory": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-059 — Archive a Directory\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\ndir=${1%/}\nname=$(basename -- \"$dir\")\ntar -czf \"$name.tar.gz\" -C \"$(dirname -- \"$dir\")\" -- \"$name\"\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-060-verify-an-archive": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-060 — Verify an Archive\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\narchive=$1\nentries=$(tar -tf \"$archive\") || exit 1\nwhile IFS= read -r entry; do\n  case $entry in\n    /* | ../* | */../* | */.. | ..)\n      echo \"error: unsafe path in archive: $entry\" >&2\n      exit 1\n      ;;\n  esac\ndone <<<\"$entries\"\ncount=$(printf '%s\\n' \"$entries\" | grep -c '')\necho \"archive accepted: $count entries\"\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-061-backup-with-rotation": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-061 — Backup With Rotation\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nsrc=$1\ndest=$2\nkeep=$3\nif ! [[ $keep =~ ^[1-9][0-9]*$ ]]; then\n  echo \"error: KEEP must be a positive integer\" >&2\n  exit 1\nfi\nif [ ! -d \"$src\" ]; then\n  echo \"error: $src is not a directory\" >&2\n  exit 1\nfi\nmkdir -p -- \"$dest\"\nname=\"backup-$(date +%Y%m%d-%H%M%S).tar.gz\"\ntar -czf \"$dest/$name\" -C \"$(dirname -- \"$src\")\" -- \"$(basename -- \"$src\")\"\nmapfile -t backups < <(cd \"$dest\" && ls -1 backup-*.tar.gz 2>/dev/null | sort -r)\nfor ((i = keep; i < ${#backups[@]}; i++)); do\n  rm -f -- \"$dest/${backups[$i]}\"\ndone\nretained=${#backups[@]}\n[ \"$retained\" -gt \"$keep\" ] && retained=$keep\necho \"$name created; $retained retained\"\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-062-monitor-a-log": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-062 — Monitor a Log\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\ntail -n 0 -F -- \"$1\" | grep --line-buffered -- \"$2\"\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-063-summarize-csv-data": {
+    "starter": {
+      "files": [
+        {
+          "path": "sales.csv",
+          "mode": "644",
+          "content": "food,10\nfood,5\nrent,500\n"
+        },
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-063 — Summarize CSV Data\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nawk -F, 'NF == 2 && $1 != \"\" && $2 ~ /^-?[0-9]+(\\.[0-9]+)?$/ { sum[$1] += $2 } END { for (k in sum) print k, sum[k] }' \"$1\" | sort\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-064-compare-two-lists": {
+    "starter": {
+      "files": [
+        {
+          "path": "a.txt",
+          "mode": "644",
+          "content": "ada\nmaya\n"
+        },
+        {
+          "path": "b.txt",
+          "mode": "644",
+          "content": "maya\n"
+        },
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-064 — Compare Two Lists\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\ncomm -23 <(sort -u \"$1\") <(sort -u \"$2\")\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-065-parse-a-config-file": {
+    "starter": {
+      "files": [
+        {
+          "path": "app.conf",
+          "mode": "644",
+          "content": "# sample configuration\nPORT=8080\nHOST=localhost\n"
+        },
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-065 — Parse a Config File\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nfile=$1\nshift\nfor key in \"$@\"; do\n  found=0\n  value=\n  while IFS= read -r line || [[ -n $line ]]; do\n    [[ $line =~ ^[[:space:]]*# ]] && continue\n    [[ $line == *=* ]] || continue\n    k=${line%%=*}\n    if [[ $k == \"$key\" ]]; then\n      value=${line#*=}\n      found=1\n    fi\n  done <\"$file\"\n  if [ \"$found\" -ne 1 ]; then\n    echo \"error: $key is not set\" >&2\n    exit 1\n  fi\n  echo \"${key,,}: $value\"\ndone\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-066-generate-a-project-scaffold": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-066 — Generate a Project Scaffold\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nname=${1-}\nif [[ -z $name || $name == */* || $name == .* || $name == -* ]]; then\n  echo \"error: invalid project name\" >&2\n  exit 2\nfi\nif [ -e \"$name\" ]; then\n  echo \"error: $name already exists\" >&2\n  exit 1\nfi\nmkdir -p -- \"$name/src\" \"$name/tests\"\nprintf '# %s\\n' \"$name\" >\"$name/README.md\"\necho \"created $name\"\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-067-schedule-a-script": {
+    "starter": {
+      "files": [
+        {
+          "path": "crontab.txt",
+          "mode": "644",
+          "content": "# Add one cron entry below that runs job.sh every day at 02:00.\n"
+        },
+        {
+          "path": "job.sh",
+          "mode": "755",
+          "content": "#!/usr/bin/env bash\n# SH-067 — Schedule a Script\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "job.sh",
+        "mode": "755",
+        "content": "#!/usr/bin/env bash\necho \"$(date +%F) $(date +%T) job finished\"\n"
+      },
+      {
+        "path": "crontab.txt",
+        "mode": "644",
+        "content": "# Runs job.sh every day at 02:00 in the server's local time zone.\n0 2 * * * /home/user/job.sh >> /home/user/job.log 2>&1\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-068-check-service-health": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-068 — Check Service Health\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nurl=$1\nif ! code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 5 \"$url\" 2>/dev/null); then\n  echo \"unreachable: $url\" >&2\n  exit 2\nfi\nif [[ $code == 2* ]]; then\n  echo \"healthy ($code)\"\nelse\n  echo \"unhealthy ($code)\"\n  exit 1\nfi\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-069-retry-a-flaky-command": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-069 — Retry a Flaky Command\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nattempts=${1-}\ndelay=${2-}\nif ! [[ $attempts =~ ^[1-9][0-9]*$ ]] || ! [[ $delay =~ ^[0-9]+$ ]] || [ \"$#\" -lt 3 ]; then\n  echo \"usage: solution.sh ATTEMPTS DELAY COMMAND [ARGS...]\" >&2\n  exit 2\nfi\nshift 2\nfor ((i = 1; i <= attempts; i++)); do\n  if \"$@\"; then\n    echo \"attempt $i succeeded\"\n    exit 0\n  fi\n  echo \"attempt $i failed\"\n  if [ \"$i\" -lt \"$attempts\" ]; then sleep \"$delay\"; fi\ndone\nexit 1\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-070-process-files-safely": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-070 — Process Files Safely\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nfind \"$1\" -type f -name '*.log' -print0 | while IFS= read -r -d '' file; do\n  count=$(wc -l <\"$file\")\n  printf '%s: %s lines\\n' \"$file\" \"$count\"\ndone\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-071-use-a-subshell": {
+    "starter": {
+      "files": [
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-071 — Use a Subshell\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\necho \"before=$PWD\"\n( cd \"$1\" && echo \"inside=$PWD\" )\necho \"after=$PWD\"\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-072-compare-posix-and-bash": {
+    "starter": {
+      "files": [
+        {
+          "path": "original.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# Greets every name; falls back to \"World\" when no names are given.\nnames=(\"$@\")\nif [[ ${#names[@]} -eq 0 ]]; then\n  names=(World)\nfi\nfor name in \"${names[@]}\"; do\n  echo \"Hello, ${name}!\"\ndone\n"
+        },
+        {
+          "path": "NOTES.md",
+          "mode": "644",
+          "content": "# Portability notes\n\nList each Bash feature you replaced and the POSIX alternative you used.\n"
+        },
+        {
+          "path": "portable.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-072 — Compare POSIX and Bash\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "portable.sh",
+        "mode": "644",
+        "content": "#!/bin/sh\n# Positional parameters replace the array; [ ] replaces [[ ]].\nif [ \"$#\" -eq 0 ]; then\n  set -- World\nfi\nfor name in \"$@\"; do\n  echo \"Hello, ${name}!\"\ndone\n"
+      },
+      {
+        "path": "NOTES.md",
+        "mode": "644",
+        "content": "# Portability notes\n\n- Bash array `names=(\"$@\")` -> POSIX positional parameters (\"$@\").\n- `[[ ${#names[@]} -eq 0 ]]` -> `[ \"$#\" -eq 0 ]` (no [[ ]] in POSIX sh).\n- `names=(World)` -> `set -- World`.\n- Shebang `#!/usr/bin/env bash` -> `#!/bin/sh`, tested with dash.\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-073-analyze-a-log": {
+    "starter": {
+      "files": [
+        {
+          "path": "service.log",
+          "mode": "644",
+          "content": "2026-11-17 09:00:01 INFO request handled\n2026-11-17 09:00:02 ERROR timeout\n2026-11-17 09:00:03 ERROR timeout\n2026-11-17 09:00:04 WARN slow response\n"
+        },
+        {
+          "path": "solution.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-073 — Analyze a Log\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "solution.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\ntotal=$(wc -l <\"$1\")\nerrors=$(awk '$3 == \"ERROR\"' \"$1\" | wc -l)\necho \"total=$total\"\necho \"errors=$errors\"\nawk '$3 == \"ERROR\" { sub(/^[^ ]+ [^ ]+ ERROR /, \"\"); print }' \"$1\" | sort | uniq -c | sort -rn | head -n 3 | while read -r count message; do\n  echo \"top_error=$message ($count)\"\ndone\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-074-build-a-cli-utility": {
+    "starter": {
+      "files": [
+        {
+          "path": "tool.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-074 — Build a CLI Utility\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "tool.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nVERSION=1.0.0\nusage() {\n  echo \"Usage: tool.sh [--help | --version] INPUT [OUTPUT]\"\n}\ncase ${1-} in\n  --help) usage; exit 0 ;;\n  --version) echo \"tool.sh $VERSION\"; exit 0 ;;\n  -*) echo \"error: unknown option $1\" >&2; usage >&2; exit 2 ;;\nesac\nif [ \"$#\" -lt 1 ] || [ \"$#\" -gt 2 ]; then\n  echo \"error: expected INPUT [OUTPUT]\" >&2\n  usage >&2\n  exit 2\nfi\nif [ ! -r \"$1\" ]; then\n  echo \"error: cannot read $1\" >&2\n  exit 1\nfi\nif [ \"$#\" -eq 2 ]; then\n  cp -- \"$1\" \"$2\"\nelse\n  cat -- \"$1\"\nfi\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-075-test-a-shell-script": {
+    "starter": {
+      "files": [
+        {
+          "path": "utility.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# Prints the number of lines in a file.\nif [ ! -r \"${1-}\" ]; then\n  echo \"error: cannot read ${1-}\" >&2\n  exit 1\nfi\nwc -l < \"$1\" | tr -d ' '\n"
+        },
+        {
+          "path": "run-tests.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-075 — Test a Shell Script\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "run-tests.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nutility=$(realpath -- \"${1:-./utility.sh}\")\nwork=$(mktemp -d)\ntrap 'rm -rf \"$work\"' EXIT\ncd \"$work\" || exit 1\npass=0\nfail=0\nreport() {\n  if [ \"$2\" = ok ]; then\n    echo \"PASS $1\"\n    pass=$((pass + 1))\n  else\n    echo \"FAIL $1\"\n    fail=$((fail + 1))\n  fi\n}\nprintf 'a\\nb\\nc\\n' >input.txt\nout=$(bash \"$utility\" input.txt 2>/dev/null)\nstatus=$?\nif [ \"$status\" -eq 0 ] && [ \"$out\" = 3 ]; then report \"valid input\" ok; else report \"valid input\" no; fi\nbash \"$utility\" does-not-exist.txt >/dev/null 2>&1\nstatus=$?\nif [ \"$status\" -ne 0 ]; then report \"missing file\" ok; else report \"missing file\" no; fi\necho \"$pass tests passed\"\n[ \"$fail\" -eq 0 ]\n"
+      }
+    ],
+    "gated": false
+  },
+  "shell-076-final-project-automated-backup-cli": {
+    "starter": {
+      "files": [
+        {
+          "path": "README.md",
+          "mode": "644",
+          "content": "# backup.sh\n\nDocument the command-line interface of your backup tool here.\n"
+        },
+        {
+          "path": "backup.sh",
+          "mode": "644",
+          "content": "#!/usr/bin/env bash\n# SH-076 — Final Project: Automated Backup CLI\n# Write your solution below.\n"
+        }
+      ],
+      "dirs": []
+    },
+    "reference": [
+      {
+        "path": "backup.sh",
+        "mode": "644",
+        "content": "#!/usr/bin/env bash\nusage() {\n  cat <<'EOF'\nUsage: backup.sh --source DIR --dest DIR [--keep N] [--dry-run] [--help]\nEOF\n}\nlog() { printf '%s %s\\n' \"$1\" \"$2\"; }\nfail_usage() { printf 'ERROR %s\\n' \"$1\" >&2; usage >&2; exit 2; }\nsource_dir=\"\"\ndest_dir=\"\"\nkeep=\"\"\ndry=0\nwhile [ \"$#\" -gt 0 ]; do\n  case $1 in\n    --help) usage; exit 0 ;;\n    --dry-run) dry=1 ;;\n    --source) [ \"$#\" -ge 2 ] || fail_usage \"--source needs a value\"; source_dir=$2; shift ;;\n    --dest) [ \"$#\" -ge 2 ] || fail_usage \"--dest needs a value\"; dest_dir=$2; shift ;;\n    --keep) [ \"$#\" -ge 2 ] || fail_usage \"--keep needs a value\"; keep=$2; shift ;;\n    *) fail_usage \"unknown option: $1\" ;;\n  esac\n  shift\ndone\n[ -n \"$source_dir\" ] || fail_usage \"--source is required\"\n[ -n \"$dest_dir\" ] || fail_usage \"--dest is required\"\nif [ -n \"$keep\" ] && ! [[ $keep =~ ^[1-9][0-9]*$ ]]; then fail_usage \"--keep must be a positive integer\"; fi\nif [ ! -d \"$source_dir\" ] || [ ! -r \"$source_dir\" ]; then\n  printf 'ERROR source is not a readable directory: %s\\n' \"$source_dir\" >&2\n  exit 1\nfi\nname=\"backup-$(date +%Y%m%d-%H%M%S).tar.gz\"\nif [ \"$dry\" -eq 1 ]; then\n  log INFO \"dry-run: would create $dest_dir/$name\"\n  [ -n \"$keep\" ] && log INFO \"dry-run: would keep the newest $keep backups\"\n  exit 0\nfi\nmkdir -p -- \"$dest_dir\" || { printf 'ERROR cannot create %s\\n' \"$dest_dir\" >&2; exit 1; }\ntmp=$(mktemp \"$dest_dir/.partial.XXXXXX\") || exit 1\ntrap 'rm -f \"$tmp\"' EXIT\nif ! tar -czf \"$tmp\" -C \"$(dirname -- \"$source_dir\")\" -- \"$(basename -- \"$source_dir\")\" 2>/dev/null; then\n  printf 'ERROR archiving failed for %s\\n' \"$source_dir\" >&2\n  exit 1\nfi\nmv -- \"$tmp\" \"$dest_dir/$name\"\nlog INFO \"backup created: $name\"\nif [ -n \"$keep\" ]; then\n  mapfile -t backups < <(cd \"$dest_dir\" && ls -1 backup-*.tar.gz 2>/dev/null | sort -r)\n  for ((i = keep; i < ${#backups[@]}; i++)); do\n    rm -f -- \"$dest_dir/${backups[$i]}\"\n    log INFO \"removed old backup: ${backups[$i]}\"\n  done\nfi\n"
+      },
+      {
+        "path": "README.md",
+        "mode": "644",
+        "content": "# backup.sh\n\nCreate timestamped `.tar.gz` backups of a directory.\n\n    bash backup.sh --source DIR --dest DIR [--keep N] [--dry-run] [--help]\n\n- `--source DIR` directory to back up (required)\n- `--dest DIR` where archives are written; created if missing (required)\n- `--keep N` keep only the newest N backups in the destination\n- `--dry-run` show what would happen without changing anything\n- `--help` print usage\n\nExit codes: 0 success, 1 runtime failure, 2 usage error. Failures print `ERROR ...` on stderr.\n"
+      }
+    ],
+    "gated": false
+  }
+}

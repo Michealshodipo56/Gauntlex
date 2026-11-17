@@ -1,0 +1,285 @@
+=== SH-011
+--- contract
+Write `solution.sh`. Running `bash solution.sh LINE1 LINE2 LINE3` must write the three arguments, one per line, into `message.txt` in the current directory, replacing whatever was there before.
+--- check
+case_new
+mkdir -p "$CASE/area"
+printf 'old content\nthat must disappear\nmore\nand more\n' >"$CASE/area/message.txt"
+gx_run -d "$CASE/area" -- bash "$CASE/solution.sh" "Hello there" Shell World
+expect_ok "exits with status 0"
+expect_content "message.txt holds the three lines" "$CASE/area/message.txt" $'Hello there\nShell\nWorld' "quote each argument and write one per line"
+n=$(wc -l <"$CASE/area/message.txt")
+expect "the previous contents are replaced, not appended to" "$n" 3 "use > rather than >>"
+gx_run -d "$CASE/area" -- bash "$CASE/solution.sh" one two three
+expect_content "running again replaces the file again" "$CASE/area/message.txt" $'one\ntwo\nthree'
+--- reference solution.sh
+#!/usr/bin/env bash
+printf '%s\n' "$1" "$2" "$3" > message.txt
+
+=== SH-012
+--- contract
+Write `solution.sh`. Running `bash solution.sh MESSAGE` must append one line to `activity.log` in the form `YYYY-MM-DD HH:MM:SS MESSAGE` (the current local time), keeping every earlier entry.
+--- file activity.log
+2026-11-17 09:00:00 started
+--- check
+case_new
+mkdir -p "$CASE/area"
+printf '2020-01-01 00:00:00 first entry\n2020-01-01 00:00:01 second entry\n' >"$CASE/area/activity.log"
+before=$(date +%s)
+gx_run -d "$CASE/area" -- bash "$CASE/solution.sh" "backup finished"
+after=$(date +%s)
+expect_ok "exits with status 0"
+expect "earlier entries are preserved" "$(head -n 2 "$CASE/area/activity.log")" $'2020-01-01 00:00:00 first entry\n2020-01-01 00:00:01 second entry' "append with >> instead of >"
+n=$(wc -l <"$CASE/area/activity.log")
+expect "exactly one line was added" "$n" 3
+last=$(tail -n 1 "$CASE/area/activity.log")
+if printf '%s' "$last" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2} backup finished$'; then ok "the new line is 'YYYY-MM-DD HH:MM:SS message'"; else bad "the new line is 'YYYY-MM-DD HH:MM:SS message'" "format the date with date +'%Y-%m-%d %H:%M:%S'"; gx_got "$last"; fi
+stamp=${last%% backup finished}
+when=$(date -d "$stamp" +%s 2>/dev/null || echo 0)
+if [ "$when" -ge $((before - 2)) ] && [ "$when" -le $((after + 2)) ]; then ok "the timestamp is the current time"; else bad "the timestamp is the current time" "call date instead of typing a fixed time"; fi
+gx_run -d "$CASE/area" -- bash "$CASE/solution.sh" "second message"
+n=$(wc -l <"$CASE/area/activity.log")
+expect "a second run appends another line" "$n" 4
+--- reference solution.sh
+#!/usr/bin/env bash
+# Timestamp format: YYYY-MM-DD HH:MM:SS (local time)
+printf '%s %s\n' "$(date +'%Y-%m-%d %H:%M:%S')" "$1" >> activity.log
+
+=== SH-013
+--- contract
+Write `solution.sh`. Running `bash solution.sh COMMAND [ARGS...]` must run the supplied command, saving its standard output to `stdout.txt` and its standard error to `stderr.txt` (separate files, in the current directory).
+--- check
+case_new
+mkdir -p "$CASE/area"
+gx_run -d "$CASE/area" -- bash "$CASE/solution.sh" sh -c 'echo normal output; echo a problem >&2; exit 3'
+expect_content "stdout.txt holds only standard output" "$CASE/area/stdout.txt" "normal output" "redirect file descriptor 1 with >"
+expect_content "stderr.txt holds only standard error" "$CASE/area/stderr.txt" "a problem" "redirect file descriptor 2 with 2>"
+rm -f "$CASE/area/stdout.txt" "$CASE/area/stderr.txt"
+gx_run -d "$CASE/area" -- bash "$CASE/solution.sh" ls /definitely/not/here
+size=$(wc -c <"$CASE/area/stdout.txt" 2>/dev/null || echo missing)
+expect "a failing command leaves stdout.txt empty" "$size" 0
+if grep -q 'No such file or directory' "$CASE/area/stderr.txt" 2>/dev/null; then ok "the failure message is captured in stderr.txt"; else bad "the failure message is captured in stderr.txt"; fi
+expect_out_empty "nothing leaks to the terminal's standard output" "both streams belong in files"
+--- reference solution.sh
+#!/usr/bin/env bash
+"$@" > stdout.txt 2> stderr.txt
+
+=== SH-014
+--- contract
+Write `solution.sh`. Running `bash solution.sh FILE` must print only the number of lines in `FILE`, using commands connected by a pipe. The starter includes a sample `notes.txt`.
+--- file notes.txt
+alpha
+beta
+gamma
+delta
+--- check
+case_new
+seq 1 12 | sed 's/^/line /' >"$CASE/twelve.txt"
+seq 1 7 | sed 's/^/row /' >"$CASE/my seven.txt"
+gx_run -- bash "$CASE/solution.sh" "$CASE/twelve.txt"
+expect_ok "exits with status 0"
+expect_out_re "prints just the number 12 (no file name)" '^[[:space:]]*12[[:space:]]*$' "wc -l < file or cat file | wc -l"
+gx_run -- bash "$CASE/solution.sh" "$CASE/my seven.txt"
+expect_out_re "works for another file (7 lines, name with a space)" '^[[:space:]]*7[[:space:]]*$' "quote the argument"
+expect_src "connects commands with a pipe" solution.sh '\|' "the task asks you to connect commands through a pipe"
+--- reference solution.sh
+#!/usr/bin/env bash
+cat -- "$1" | wc -l
+
+=== SH-015
+--- contract
+Write `solution.sh`. Running `bash solution.sh FILE` must print every line of `FILE` that contains `error` in any letter case, in file order.
+--- file app.log
+INFO service started
+ERROR connection lost
+Error timeout
+all good
+--- check
+case_new
+cat >"$CASE/data.log" <<'EOF'
+INFO service started
+ERROR connection lost
+warning: disk 80%
+Error timeout
+everything is fine
+a terror alert is not a typo
+retry after eRRoR 500
+EOF
+want=$(grep -i error "$CASE/data.log")
+gx_run -- bash "$CASE/solution.sh" "$CASE/data.log"
+expect_ok "exits with status 0"
+expect_out "prints exactly the lines that contain 'error', ignoring case" "$want" "grep -i matches any letter case and any substring"
+printf 'nothing here\nstill nothing\n' >"$CASE/clean.log"
+gx_run -- bash "$CASE/solution.sh" "$CASE/clean.log"
+expect_out_empty "prints nothing when no line matches"
+--- reference solution.sh
+#!/usr/bin/env bash
+grep -i error -- "$1"
+
+=== SH-016
+--- contract
+Write `solution.sh`. Running `bash solution.sh FILE` must print the number of lines of `FILE` that contain `failed` (a line with several occurrences counts once). Print `0` when nothing matches.
+--- file app.log
+job 1 failed
+job 2 ok
+job 3 failed
+--- check
+case_new
+cat >"$CASE/jobs.log" <<'EOF'
+job 1 ok
+job 2 failed
+job 3 failed failed
+job 4 ok
+job 5 failed: timeout
+job 6 ok
+EOF
+printf 'all fine\nnothing wrong\n' >"$CASE/none.log"
+gx_run -- bash "$CASE/solution.sh" "$CASE/jobs.log"
+expect_ok "exits with status 0"
+expect_out "counts matching lines (3)" 3 "a line with two matches still counts once"
+gx_run -- bash "$CASE/solution.sh" "$CASE/none.log"
+expect_out "prints 0 when there are no matches" 0 "grep -c prints 0 even though its exit status is 1"
+--- reference solution.sh
+#!/usr/bin/env bash
+grep -c failed -- "$1"
+exit 0
+
+=== SH-017
+--- contract
+Write `solution.sh`. Running `bash solution.sh FILE` must print the distinct names found in `FILE` (one name per line), sorted alphabetically, each exactly once.
+--- file users.txt
+maya
+ada
+linus
+ada
+--- check
+case_new
+printf 'maya\nada\nlinus\nada\nzed\nmaya\nbob\nada\n' >"$CASE/users.txt"
+gx_run -- bash "$CASE/solution.sh" "$CASE/users.txt"
+expect_ok "exits with status 0"
+expect_out "prints a sorted list of distinct names" $'ada\nbob\nlinus\nmaya\nzed' "uniq only removes adjacent duplicates, so sort first (or use sort -u)"
+printf 'solo\n' >"$CASE/one.txt"
+gx_run -- bash "$CASE/solution.sh" "$CASE/one.txt"
+expect_out "handles a single name" solo
+--- reference solution.sh
+#!/usr/bin/env bash
+sort -u -- "$1"
+
+=== SH-018
+--- contract
+Write `solution.sh`. Running `bash solution.sh FILE` must print the second comma-separated field of every row of the CSV `FILE`.
+--- file people.csv
+1,Ada,95
+2,Maya,88
+3,Linus,91
+--- check
+case_new
+cat >"$CASE/people.csv" <<'EOF'
+7,Grace,Navy,1906
+8,Katherine,NASA,1918
+9,Dennis,Bell Labs,1941
+EOF
+gx_run -- bash "$CASE/solution.sh" "$CASE/people.csv"
+expect_ok "exits with status 0"
+expect_out "prints the second field of each row" $'Grace\nKatherine\nDennis' "cut -d, -f2"
+--- reference solution.sh
+#!/usr/bin/env bash
+cut -d, -f2 -- "$1"
+
+=== SH-019
+--- contract
+Write `solution.sh`. Running `bash solution.sh FILE` must print the contents of `FILE` with every `dev` replaced by `prod`, without changing `FILE` itself.
+--- file config.txt
+host=dev.example.com
+path=/srv/dev/app
+--- check
+case_new
+cat >"$CASE/env.txt" <<'EOF'
+dev/dev
+deploy to dev, then dev again
+nothing to change
+developer devdev
+EOF
+cp "$CASE/env.txt" "$CASE/env.orig"
+gx_run -- bash "$CASE/solution.sh" "$CASE/env.txt"
+expect_ok "exits with status 0"
+expect_out "replaces every occurrence on every line" $'prod/prod\ndeploy to prod, then prod again\nnothing to change\nprodeloper prodprod' "use the g flag so each line is fully replaced"
+expect_same "the original file is left unchanged" "$CASE/env.txt" "$CASE/env.orig" "print the result instead of editing in place (no sed -i)"
+--- reference solution.sh
+#!/usr/bin/env bash
+sed 's/dev/prod/g' "$1"
+
+=== SH-020
+--- contract
+Write `solution.sh`. Running `bash solution.sh DIR` must list every regular file whose name ends in `.sh` anywhere beneath `DIR`, one path per line (nested directories and names containing spaces included).
+--- check
+case_new
+mkdir -p "$CASE/tree/scripts/tools" "$CASE/tree/docs" "$CASE/tree/odd dir" "$CASE/tree/looks.sh"
+: >"$CASE/tree/build.sh"
+: >"$CASE/tree/scripts/check.sh"
+: >"$CASE/tree/scripts/tools/deploy.sh"
+: >"$CASE/tree/odd dir/my script.sh"
+: >"$CASE/tree/docs/readme.txt"
+: >"$CASE/tree/scripts/notes.sh.bak"
+: >"$CASE/tree/looks.sh/inner.txt"
+gx_run -d "$CASE" -- bash "$CASE/solution.sh" tree
+expect_ok "exits with status 0"
+norm() { sed 's#^\./##; s#^tree/##' | sort; }
+got=$(printf '%s\n' "$OUT" | norm)
+want=$(cd "$CASE/tree" && find . -type f -name '*.sh' | norm)
+expect "lists exactly the .sh files, nested ones and names with spaces included" "$got" "$want" "find DIR -type f -name '*.sh'"
+--- reference solution.sh
+#!/usr/bin/env bash
+find "$1" -type f -name '*.sh'
+
+=== SH-021
+--- contract
+Write `solution.sh`. Running `bash solution.sh DIR` must print the human-readable total size of `DIR` and the human-readable free space of the filesystem that holds it.
+--- check
+case_new
+mkdir -p "$CASE/data/sub"
+head -c 307200 /dev/zero >"$CASE/data/blob.bin"
+head -c 102400 /dev/zero >"$CASE/data/sub/more.bin"
+want=$(du -sh "$CASE/data" | cut -f1)
+gx_run -- bash "$CASE/solution.sh" "$CASE/data"
+expect_ok "exits with status 0"
+expect_out_has "reports the directory's total size ($want)" "$want" "du -sh DIR"
+free=$(df -B1 --output=avail "$CASE/data" | tail -n 1 | tr -d ' ')
+ok_free=0
+for token in $(printf '%s\n' "$OUT" | grep -Eo '[0-9]+(\.[0-9]+)?[KMGTP]' ); do
+  bytes=$(awk -v t="$token" 'BEGIN{n=t+0; u=substr(t,length(t)); m=1; if(u=="K")m=1024; else if(u=="M")m=1048576; else if(u=="G")m=1073741824; else if(u=="T")m=1099511627776; else if(u=="P")m=1125899906842624; printf "%.0f", n*m}')
+  if awk -v a="$bytes" -v b="$free" 'BEGIN{d=a-b; if(d<0)d=-d; exit !(b>0 && d/b<0.12)}'; then ok_free=1; fi
+done
+if [ "$ok_free" = 1 ]; then ok "reports the filesystem's available space"; else bad "reports the filesystem's available space" "df -h DIR shows the Avail column"; gx_got "$OUT"; fi
+--- reference solution.sh
+#!/usr/bin/env bash
+echo "directory: $(du -sh -- "$1" | cut -f1)"
+echo "filesystem available: $(df -h -- "$1" | awk 'NR==2 {print $4}')"
+
+=== SH-022
+--- contract
+Write `solution.sh`. Running `bash solution.sh ACCESS_LOG` must print the five most frequent IP addresses (the first field of each line) as `COUNT IP`, most frequent first.
+--- file access.log
+192.0.2.4 - - [17/Nov/2026:09:00:01] "GET / HTTP/1.1" 200 512
+198.51.100.9 - - [17/Nov/2026:09:00:02] "GET /about HTTP/1.1" 200 640
+192.0.2.4 - - [17/Nov/2026:09:00:03] "GET /login HTTP/1.1" 302 0
+--- check
+case_new
+: >"$CASE/access.log"
+emit() { local ip=$1 n=$2 i; for ((i = 0; i < n; i++)); do printf '%s - - [17/Nov/2026:09:00:%02d] "GET /p%d HTTP/1.1" 200 %d\n' "$ip" "$i" "$i" "$((i * 7))" >>"$CASE/access.log"; done; }
+emit 203.0.113.7 3
+emit 192.0.2.4 12
+emit 198.51.100.9 8
+emit 203.0.113.50 1
+emit 192.0.2.77 6
+emit 198.51.100.2 9
+emit 192.0.2.200 4
+emit 203.0.113.9 2
+want=$'12 192.0.2.4\n9 198.51.100.2\n8 198.51.100.9\n6 192.0.2.77\n4 192.0.2.200'
+gx_run -- bash "$CASE/solution.sh" "$CASE/access.log"
+expect_ok "exits with status 0"
+got=$(printf '%s\n' "$OUT" | sed 's/^[[:space:]]*//')
+expect "prints the five most frequent addresses with their counts, descending" "$got" "$want" "awk '{print \$1}' | sort | uniq -c | sort -rn | head -n 5"
+--- reference solution.sh
+#!/usr/bin/env bash
+awk '{print $1}' "$1" | sort | uniq -c | sort -rn | head -n 5

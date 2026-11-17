@@ -49,6 +49,18 @@ func main() {
 	if err := st.SyncCourseCatalog(ctx, "python", "python-authored-v1", pythonCatalog); err != nil {
 		log.Fatalf("python catalog synchronization error: %v", err)
 	}
+	shellCatalog := make([]store.CourseUnitSeed, len(courses.ShellCatalog))
+	for index, unit := range courses.ShellCatalog {
+		shellCatalog[index] = store.CourseUnitSeed{
+			Slug: unit.Slug, SourceID: unit.SourceID, Title: unit.Title,
+			ModuleNumber: unit.ModuleNumber, OrderIndex: unit.OrderIndex,
+			SourceKind: unit.SourceKind, SourceURL: unit.SourceURL,
+			Gated: unit.Gated, GateReason: unit.GateReason,
+		}
+	}
+	if err := st.SyncCourseCatalog(ctx, "shell", "shell-authored-v1", shellCatalog); err != nil {
+		log.Fatalf("shell catalog synchronization error: %v", err)
+	}
 	resolver := curriculum.NewResolver(cfg.CurriculumRoot)
 	releasedSubjects, err := st.SyncFormalTestAvailability(ctx, resolver.SupportsFormalTests)
 	if err != nil {

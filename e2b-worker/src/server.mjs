@@ -5,7 +5,7 @@ import { createExecutor, limits } from "./execution.mjs";
 const port = Number.parseInt(process.env.PORT || "8090", 10);
 const token = process.env.EXECUTION_SERVICE_TOKEN || "";
 const maxConcurrent = Number.parseInt(process.env.MAX_CONCURRENT_EXECUTIONS || "10", 10);
-const maxBodyBytes = limits.maxRequestBytes + 32_000;
+const maxBodyBytes = Math.max(limits.maxRequestBytes + 32_000, 900_000);
 
 if (token.length < 32) throw new Error("EXECUTION_SERVICE_TOKEN must contain at least 32 characters");
 if (!Number.isInteger(maxConcurrent) || maxConcurrent < 1 || maxConcurrent > 100) throw new Error("MAX_CONCURRENT_EXECUTIONS must be between 1 and 100");
@@ -120,9 +120,9 @@ const server = createServer(async (request, response) => {
     providerCheckedAt = Date.now();
     return respond(response, 200, result);
   } catch (error) {
-    const status = error?.status || (error?.message?.startsWith("unsupported") || error?.message?.includes("submission") || error?.message?.includes("source file") || error?.message?.startsWith("mode") || error?.message?.startsWith("files") || error?.message?.startsWith("no ") ? 400 : 502);
-    const message = status === 502 ? publicExecutionError(error) : error.message;
-    if (status === 502) {
+    const status = error?.status || (error?.message?.startsWith("unsupported") || error?.message?.includes("submission") || error?.message?.includes("source file") || error?.message?.startsWith("mode") || error?.message?.startsWith("command") || error?.message?.startsWith("workspace") || error?.message?.startsWith("invalid") || error?.message?.startsWith("files") || error?.message?.startsWith("no ") ? 400 : 502);
+    const message = error?.shell ? error.publicMessage : status === 502 ? publicExecutionError(error) : error.message;
+    if (status === 502 && !error?.shell) {
       providerReady = false;
       providerError = message;
       providerCheckedAt = Date.now();

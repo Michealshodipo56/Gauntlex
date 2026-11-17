@@ -3,9 +3,9 @@ name: frontend-ci
 on:
   push:
     branches: [main]
-    paths: ["frontend/**", "scripts/generate-typescript-course.mjs", "scripts/generate-python-course.mjs", "typescript-curriculum", "python-curriculum", ".gitmodules", ".github/workflows/frontend-ci.yml"]
+    paths: ["frontend/**", "scripts/generate-typescript-course.mjs", "scripts/generate-python-course.mjs", "scripts/generate-shell-course.mjs", "typescript-curriculum", "python-curriculum", "shell-curriculum", "shell-course/**", ".gitmodules", ".github/workflows/frontend-ci.yml"]
   pull_request:
-    paths: ["frontend/**", "scripts/generate-typescript-course.mjs", "scripts/generate-python-course.mjs", "typescript-curriculum", "python-curriculum", ".gitmodules", ".github/workflows/frontend-ci.yml"]
+    paths: ["frontend/**", "scripts/generate-typescript-course.mjs", "scripts/generate-python-course.mjs", "scripts/generate-shell-course.mjs", "typescript-curriculum", "python-curriculum", "shell-curriculum", "shell-course/**", ".gitmodules", ".github/workflows/frontend-ci.yml"]
 
 defaults:
   run:
@@ -26,6 +26,7 @@ jobs:
       - run: npm ci
       - run: npm run curriculum:check
       - run: npm run python-curriculum:check
+      - run: npm run shell-curriculum:check
       - run: npm test
       - run: npm run lint
       - run: npm run build

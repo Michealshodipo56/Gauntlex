@@ -2,6 +2,7 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { CommandExitError, Sandbox, TimeoutError } from "e2b";
+import { runShellSession, runShellTest, shellLimits, validateShellCourse } from "./shellcourse.mjs";
 
 const pytestWheelDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "../wheels");
 
@@ -127,7 +128,39 @@ export function createExecutor({
   if (!apiKey) throw new Error("E2B_API_KEY is required");
   if (!template) throw new Error("E2B_TEMPLATE_ID is required");
 
+  async function openSandbox(input, timeoutMs) {
+    const options = { apiKey, timeoutMs, allowInternetAccess: false, metadata: { app: "gauntlex", mode: input.mode, language: input.language } };
+    try {
+      return await sandboxFactory(template, options);
+    } catch (err) {
+      const msg = String(err?.message || "").toLowerCase();
+      if (template !== "base" && (msg.includes("template") || msg.includes("not found") || msg.includes("does not exist") || msg.includes("access"))) {
+        console.warn(`Template "${template}" unavailable (${err.message}), falling back to "base" template...`);
+        return sandboxFactory("base", options);
+      }
+      throw err;
+    }
+  }
+
+  // Shell course: tasks create files, permissions and processes, so they get a
+  // purpose-built isolated flow instead of "run one program".
+  async function executeShellCourse(input) {
+    const request = validateShellCourse(input);
+    const started = Date.now();
+    let sandbox;
+    try {
+      sandbox = await openSandbox(input, request.kind === "test" ? Math.max(sandboxTimeoutMs, shellLimits.testSandboxTimeoutMs) : Math.max(sandboxTimeoutMs, shellLimits.sessionSandboxTimeoutMs));
+      if (request.kind === "test") {
+        return await runShellTest(sandbox, request, { commandTimeoutMs: Math.max(commandTimeoutMs, shellLimits.testCommandTimeoutMs), truncate, started });
+      }
+      return await runShellSession(sandbox, request, { truncate, started });
+    } finally {
+      if (sandbox) await sandbox.kill().catch(() => {});
+    }
+  }
+
   return async function execute(input) {
+    if (input?.language === "shellcourse") return executeShellCourse(input);
     const { entries, command } = validateSubmission(input);
     const isModuleBasedGo = input.language === "go" && entries.some(([name]) => name === "go.mod");
     const executionCommand = isModuleBasedGo && input.mode === "run" ? "go run ." : command;

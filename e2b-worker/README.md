@@ -10,6 +10,16 @@ it, using a strong shared `EXECUTION_SERVICE_TOKEN`. Formal submissions include
 server-owned hidden test files assembled by the Go API; those files are never
 returned to the learner.
 
+## Shell course mode
+
+The `shellcourse` language serves the Shell course (see `docs/shell-curriculum.md`)
+and is implemented in `src/shellcourse.mjs`. `mode: "test"` stages the learner's
+deliverables with a server-owned harness in a root-only directory, runs it as root
+and drops learner code to an unprivileged user (failing closed if that cannot be
+set up); `mode: "session"` rebuilds the learner's workspace in a fresh sandbox,
+runs one bounded command and returns its stdout, stderr, exit status and the
+resulting workspace. Both need no template changes.
+
 ## Build the runtime template
 
 Set `E2B_API_KEY` in your shell, then run:

@@ -31,7 +31,13 @@ export async function apiFetch<T>(
   const controller = new AbortController();
   // Model providers can legitimately take longer than normal JSON endpoints,
   // especially while the Render service is warming up.
-  const isLongRunningRequest = path === "/api/guide" || path === "/api/execute" || path === "/api/submissions";
+  // Sandboxed runs start a fresh microVM, so checks and terminal commands need
+  // longer than ordinary JSON requests.
+  const isLongRunningRequest =
+    path === "/api/guide" ||
+    path === "/api/execute" ||
+    path === "/api/submissions" ||
+    /^\/api\/courses\/[^/]+\/units\/[^/]+\/(check|terminal)$/.test(path);
   const timeoutMs = isLongRunningRequest ? 60_000 : 15_000;
   let timedOut = false;
   const timeout = window.setTimeout(() => {

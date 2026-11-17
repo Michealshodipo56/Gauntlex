@@ -14,7 +14,7 @@ type LearningPaths struct {
 }
 
 func ValidLearningPath(id string) bool {
-	return id == "full-stack" || id == "typescript" || id == "python"
+	return id == "full-stack" || id == "typescript" || IsAuthoredCourse(id)
 }
 
 func (s *Store) LearningPaths(ctx context.Context, userID string) (*LearningPaths, error) {
@@ -68,7 +68,7 @@ func (s *Store) SelectLearningPath(ctx context.Context, userID, path, firstName,
 		return err
 	}
 	if path != "full-stack" {
-		if _, err = tx.Exec(ctx, `INSERT INTO user_course_progress(user_id,course_id,unit_slug,status,unlocked_at) SELECT $1,$2,slug,'current',now() FROM course_units WHERE course_id=$2 ORDER BY order_index LIMIT 1 ON CONFLICT(user_id,course_id,unit_slug) DO NOTHING`, userID, path); err != nil {
+		if _, err = tx.Exec(ctx, `INSERT INTO user_course_progress(user_id,course_id,unit_slug,status,unlocked_at) SELECT $1,$2,slug,'current',now() FROM course_units WHERE course_id=$2 AND NOT gated ORDER BY order_index LIMIT 1 ON CONFLICT(user_id,course_id,unit_slug) DO NOTHING`, userID, path); err != nil {
 			return err
 		}
 	}

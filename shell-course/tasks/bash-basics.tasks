@@ -1,0 +1,188 @@
+=== SH-023
+--- contract
+Write `hello.sh`. It must start with a Bash shebang (`#!/usr/bin/env bash`), be executable (use `chmod`), and print exactly `Hello, Shell!` when run as `./hello.sh`.
+--- check
+case_new
+first=$(head -n 1 "$CASE/hello.sh")
+case $first in
+  '#!/usr/bin/env bash' | '#!/bin/bash' | '#!/usr/bin/bash') ok "starts with a Bash shebang" ;;
+  *) bad "starts with a Bash shebang" "the first line should be #!/usr/bin/env bash"; gx_got "$first" ;;
+esac
+if [ -x "$CASE/hello.sh" ]; then ok "hello.sh is executable"; else bad "hello.sh is executable" "give it execute permission with chmod +x hello.sh"; fi
+gx_run -- ./hello.sh
+expect_ok "runs directly as ./hello.sh"
+expect_out "prints Hello, Shell!" "Hello, Shell!"
+gx_run -- bash "$CASE/hello.sh"
+expect_out "prints the same text under bash hello.sh" "Hello, Shell!"
+--- reference hello.sh 755
+#!/usr/bin/env bash
+echo "Hello, Shell!"
+
+=== SH-024
+--- contract
+Write `solution.sh`. The checker provides the name in an environment variable called `name` (for example `name=Ada bash solution.sh`). Print `Hello, <name>!`; names may contain spaces.
+--- check
+case_new
+gx_run -e name=Ada -- bash "$CASE/solution.sh"
+expect_ok "exits with status 0"
+expect_out "greets Ada" "Hello, Ada!"
+gx_run -e "name=Grace  Hopper" -- bash "$CASE/solution.sh"
+expect_out "keeps a name with spaces intact" "Hello, Grace  Hopper!" 'quote the expansion: "$name"'
+gx_run -d "$CASE" -e 'name=*' -- bash "$CASE/solution.sh"
+expect_out "does not expand a name that looks like a glob" "Hello, *!" 'quote the expansion: "$name"'
+--- reference solution.sh
+#!/usr/bin/env bash
+echo "Hello, $name!"
+
+=== SH-025
+--- contract
+Write `solution.sh`. It reads one line from standard input (the city) and ends its output with `You entered: <city>`. A prompt such as `City: ` may come first (the checker supplies the input on standard input, so no newline follows the prompt).
+--- check
+case_new
+gx_run -i $'Lagos\n' -- bash "$CASE/solution.sh"
+expect_ok "exits with status 0"
+expect_out_end "prints the entered city" "You entered: Lagos"
+gx_run -i $'New York City\n' -- bash "$CASE/solution.sh"
+expect_out_end "keeps spaces in the answer" "You entered: New York City"
+gx_run -i $'C:\\temp\\new\n' -- bash "$CASE/solution.sh"
+expect_out_end "keeps backslashes (read -r)" 'You entered: C:\temp\new' "read -r stops backslash processing"
+gx_run -i $'\n' -- bash "$CASE/solution.sh"
+expect_done "an empty answer is handled without hanging"
+--- reference solution.sh
+#!/usr/bin/env bash
+printf 'City: '
+read -r city
+echo "You entered: $city"
+
+=== SH-026
+--- contract
+Write `full-name.sh`. Running `bash full-name.sh FIRST SURNAME` prints `FIRST SURNAME`. With fewer than two arguments it must print a message on standard error and exit with a nonzero status.
+--- check
+case_new
+gx_run -- bash "$CASE/full-name.sh" Ada Lovelace
+expect_ok "exits with status 0"
+expect_out "prints the two names together" "Ada Lovelace"
+gx_run -- bash "$CASE/full-name.sh" "Mary Ann" "van der Berg"
+expect_out "treats a quoted argument as one value" "Mary Ann van der Berg"
+gx_run -- bash "$CASE/full-name.sh" Ada
+expect_fail "rejects a missing surname"
+expect_err_nonempty "explains the problem on standard error"
+expect_out_empty "prints nothing on standard output when the arguments are wrong"
+gx_run -- bash "$CASE/full-name.sh"
+expect_fail "rejects no arguments"
+--- reference full-name.sh
+#!/usr/bin/env bash
+if [ "$#" -lt 2 ]; then
+  echo "usage: full-name.sh FIRST SURNAME" >&2
+  exit 1
+fi
+echo "$1 $2"
+
+=== SH-027
+--- contract
+Write `greet.sh`. Running `bash greet.sh [NAME]` prints `Hello, NAME!`, or `Hello, Guest!` when no name is given.
+--- check
+case_new
+gx_run -- bash "$CASE/greet.sh"
+expect_ok "exits with status 0"
+expect_out "greets Guest by default" "Hello, Guest!" 'use ${1:-Guest}'
+gx_run -- bash "$CASE/greet.sh" Ada
+expect_out "greets the supplied name" "Hello, Ada!"
+gx_run -- bash "$CASE/greet.sh" "Mary Ann"
+expect_out "keeps a name with a space intact" "Hello, Mary Ann!"
+--- reference greet.sh
+#!/usr/bin/env bash
+echo "Hello, ${1:-Guest}!"
+
+=== SH-028
+--- contract
+Write `solution.sh`. Print three labelled lines: `USER=<user>`, `HOME=<home directory>` and `PID=<process id of the running script>`. The checker changes `HOME` and `USER` between runs and also removes `USER`.
+--- check
+case_new
+gx_run -e USER=ada-test -e HOME=/home/ada-test -- bash "$CASE/solution.sh"
+expect_ok "exits with status 0"
+expect_out_has "prints USER from the environment" "USER=ada-test"
+expect_out_has "prints HOME from the environment" "HOME=/home/ada-test"
+pid=$(printf '%s\n' "$OUT" | sed -n 's/^PID=\([0-9][0-9]*\)$/\1/p' | head -n 1)
+if [ -n "$pid" ] && [ "$pid" -gt 1 ]; then ok "prints a numeric PID"; else bad "prints a numeric PID" "the shell's own process id is \$\$"; gx_got "$OUT"; fi
+gx_run -e USER=other -e HOME=/srv/other -- bash "$CASE/solution.sh"
+expect_out_has "reads HOME again on the next run (nothing hard-coded)" "HOME=/srv/other"
+pid2=$(printf '%s\n' "$OUT" | sed -n 's/^PID=\([0-9][0-9]*\)$/\1/p' | head -n 1)
+if [ -n "$pid2" ] && [ "$pid2" != "$pid" ]; then ok "reports a different PID for a different process"; else bad "reports a different PID for a different process"; fi
+gx_run -u USER -- bash "$CASE/solution.sh"
+expect_out_re "still prints a USER value when \$USER is not set" '^USER=[^[:space:]]+$' "fall back to id -un or whoami"
+--- reference solution.sh
+#!/usr/bin/env bash
+echo "USER=${USER:-$(id -un)}"
+echo "HOME=$HOME"
+echo "PID=$$"
+
+=== SH-029
+--- contract
+Write `solution.sh`. Running `bash solution.sh A B` with two integers prints `sum=<A+B> difference=<A-B> product=<A*B>` (all three values, space separated, on one line or on separate lines). Non-integer input must be rejected with a message on standard error and a nonzero exit status.
+--- check
+case_new
+gx_run -- bash "$CASE/solution.sh" 8 3
+expect_ok "exits with status 0"
+expect_out_words "prints sum, difference and product for 8 and 3" "sum=11 difference=5 product=24" 'use $(( )) for the arithmetic'
+gx_run -- bash "$CASE/solution.sh" -4 9
+expect_out_words "handles negative numbers" "sum=5 difference=-13 product=-36"
+gx_run -- bash "$CASE/solution.sh" abc 3
+expect_fail "rejects a non-integer"
+expect_err_nonempty "reports the problem on standard error"
+expect_out_empty "prints no arithmetic result for bad input"
+gx_run -- bash "$CASE/solution.sh" 5
+expect_fail "rejects a missing second number"
+--- reference solution.sh
+#!/usr/bin/env bash
+int='^-?[0-9]+$'
+if [ "$#" -ne 2 ] || ! [[ $1 =~ $int ]] || ! [[ $2 =~ $int ]]; then
+  echo "error: expected two integers" >&2
+  exit 1
+fi
+echo "sum=$(($1 + $2)) difference=$(($1 - $2)) product=$(($1 * $2))"
+
+=== SH-030
+--- contract
+Write `make-file.sh`. Running `bash make-file.sh NAME` creates an empty file called exactly `NAME` (which may contain spaces or glob characters) in the current directory and prints `NAME created`. Do not use `eval`.
+--- check
+case_new
+mkdir -p "$CASE/area"
+gx_run -d "$CASE/area" -- bash "$CASE/make-file.sh" "my notes.txt"
+expect_ok "exits with status 0"
+expect_file "creates a file named exactly 'my notes.txt'" "$CASE/area/my notes.txt" 'quote the argument: touch -- "$1"'
+count=$(find "$CASE/area" -mindepth 1 | wc -l)
+expect "creates only that one file" "$count" 1 "an unquoted name splits into several files"
+expect_out "prints the confirmation" "my notes.txt created"
+gx_run -d "$CASE/area" -- bash "$CASE/make-file.sh" 'star*.txt'
+expect_file "a name with a glob character is created literally" "$CASE/area/star*.txt"
+count=$(find "$CASE/area" -mindepth 1 | wc -l)
+expect "no extra files appear for the glob name" "$count" 2
+expect_no_src "does not build commands with eval" make-file.sh '(^|[^A-Za-z0-9_])eval([^A-Za-z0-9_]|$)'
+--- reference make-file.sh
+#!/usr/bin/env bash
+touch -- "$1"
+echo "$1 created"
+
+=== SH-031
+--- contract
+Write `exists.sh`. Running `bash exists.sh FILE` exits with status 0 and prints a message naming `FILE` when it exists, and exits with status 1 after printing `FILE not found` when it does not.
+--- check
+case_new
+printf 'x\n' >"$CASE/present.txt"
+gx_run -d "$CASE" -- bash "$CASE/exists.sh" present.txt
+expect_code "exits with status 0 for an existing file" 0
+expect_out_has "mentions the file it found" "present.txt"
+gx_run -d "$CASE" -- bash "$CASE/exists.sh" missing.txt
+expect_code "exits with status 1 for a missing file" 1
+combined="$OUT$ERR"
+case $combined in *missing.txt*) ok "names the missing file in its message" ;; *) bad "names the missing file in its message" "print: missing.txt not found" ;; esac
+case $combined in *"not found"*) ok "says 'not found'" ;; *) bad "says 'not found'" ;; esac
+--- reference exists.sh
+#!/usr/bin/env bash
+if [ -e "$1" ]; then
+  echo "$1 exists"
+  exit 0
+fi
+echo "$1 not found" >&2
+exit 1

@@ -39,11 +39,11 @@ export const learningPaths: LearningPath[] = [
   {
     id: "shell",
     name: "Shell",
-    subtitle: "Command line fundamentals",
+    subtitle: "76 ordered tasks across 7 modules",
     description:
-      "Practice navigating files, composing commands, and automating everyday work in the terminal. A dedicated learning path is coming soon.",
+      "Learn the terminal by doing: navigate files, compose pipelines, write Bash scripts, handle errors and processes, and automate real work in an isolated shell.",
     color: "#4B5563",
-    available: false,
+    available: true,
   },
   {
     id: "typescript",
@@ -107,7 +107,7 @@ export const learningPaths: LearningPath[] = [
 export const findLearningPath = (id: string) =>
   learningPaths.find((path) => path.id === id);
 export const learningPathDestination = (id: string) =>
-  id === "typescript" || id === "python"
+  id === "typescript" || id === "python" || id === "shell"
     ? "/curriculum"
     : findLearningPath(id)?.available
       ? "/dashboard"

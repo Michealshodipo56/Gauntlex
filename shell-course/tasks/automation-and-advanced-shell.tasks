@@ -1,0 +1,857 @@
+=== SH-059
+--- contract
+Write `solution.sh`. Running `bash solution.sh DIR` creates `<name of DIR>.tar.gz` in the current directory (so `project` gives `project.tar.gz`, `my project` gives `my project.tar.gz`). Every path inside the archive must be relative and begin with the directory's own name (`project/...`).
+--- check
+case_new
+mkdir -p "$CASE/area/project/sub" "$CASE/area/my project"
+printf 'one\n' >"$CASE/area/project/a.txt"
+printf 'two\n' >"$CASE/area/project/sub/b.txt"
+printf 'three\n' >"$CASE/area/my project/c d.txt"
+gx_run -d "$CASE/area" -- bash "$CASE/solution.sh" project
+expect_ok "exits with status 0"
+expect_file "creates project.tar.gz" "$CASE/area/project.tar.gz" "name the archive <directory>.tar.gz"
+entries=$(tar -tzf "$CASE/area/project.tar.gz" 2>/dev/null)
+if [ -n "$entries" ] && ! printf '%s\n' "$entries" | grep -Evq '^project(/|$)'; then ok "every archive path is relative and starts with project/"; else bad "every archive path is relative and starts with project/" "use tar -czf NAME.tar.gz -C PARENT project"; gx_got "$entries"; fi
+mkdir -p "$CASE/extract"
+tar -xzf "$CASE/area/project.tar.gz" -C "$CASE/extract" 2>/dev/null
+if diff -r "$CASE/area/project" "$CASE/extract/project" >/dev/null 2>&1; then ok "extracting the archive restores the directory exactly"; else bad "extracting the archive restores the directory exactly"; fi
+gx_run -d "$CASE/area" -- bash "$CASE/solution.sh" "my project"
+expect_file "handles a directory name with a space" "$CASE/area/my project.tar.gz" "quote the argument"
+gx_run -d "$CASE/area" -- bash "$CASE/solution.sh" "project/"
+expect_file "a trailing slash still gives project.tar.gz" "$CASE/area/project.tar.gz"
+--- reference solution.sh
+#!/usr/bin/env bash
+dir=${1%/}
+name=$(basename -- "$dir")
+tar -czf "$name.tar.gz" -C "$(dirname -- "$dir")" -- "$name"
+
+=== SH-060
+--- contract
+Write `solution.sh`. Running `bash solution.sh ARCHIVE` lists a `.tar` archive without extracting it. If every entry is a safe relative path it prints `archive accepted: N entries` and exits 0. If any entry is an absolute path or contains a `..` component it prints a message on standard error, exits with a nonzero status and extracts nothing.
+--- check
+case_new
+mkdir -p "$CASE/src/proj" "$CASE/area" "$CASE/abs"
+printf 'a\n' >"$CASE/src/proj/a.txt"
+printf 'b\n' >"$CASE/src/proj/b.txt"
+printf 'abs\n' >"$CASE/abs/file.txt"
+tar -cf "$CASE/area/good.tar" -C "$CASE/src" proj
+tar -cPf "$CASE/area/abs.tar" "$CASE/abs/file.txt" 2>/dev/null
+tar -cf "$CASE/area/up.tar" --transform 's,^,../,' -C "$CASE/src" proj
+tar -cf "$CASE/area/sneaky.tar" --transform 's,^proj/a.txt,proj/x/../../../escape.txt,' -C "$CASE/src" proj
+want=$(tar -tf "$CASE/area/good.tar" | wc -l)
+snapshot() { (cd "$CASE/area" && find . | sort); }
+before=$(snapshot)
+gx_run -d "$CASE/area" -- bash "$CASE/solution.sh" good.tar
+expect_ok "a safe archive is accepted"
+expect_out "reports how many entries it contains" "archive accepted: $want entries" "tar -tf lists the entries; count them"
+for bad_tar in abs.tar up.tar sneaky.tar; do
+  gx_run -d "$CASE/area" -- bash "$CASE/solution.sh" "$bad_tar"
+  expect_fail "rejects $bad_tar"
+  expect_err_nonempty "explains why $bad_tar was rejected on standard error"
+  expect_out_lacks "does not say $bad_tar was accepted" "accepted"
+done
+after=$(snapshot)
+expect "nothing was extracted into the working directory" "$after" "$before" "list with tar -tf; never extract before inspecting"
+--- reference solution.sh
+#!/usr/bin/env bash
+archive=$1
+entries=$(tar -tf "$archive") || exit 1
+while IFS= read -r entry; do
+  case $entry in
+    /* | ../* | */../* | */.. | ..)
+      echo "error: unsafe path in archive: $entry" >&2
+      exit 1
+      ;;
+  esac
+done <<<"$entries"
+count=$(printf '%s\n' "$entries" | grep -c '')
+echo "archive accepted: $count entries"
+
+=== SH-061
+--- contract
+Write `solution.sh`. Running `bash solution.sh SOURCE DEST KEEP` archives `SOURCE` into `DEST/backup-YYYYmmdd-HHMMSS.tar.gz`, then keeps only the newest `KEEP` files matching `backup-*.tar.gz` directly inside `DEST`, deleting nothing else. It prints `<archive name> created; <number retained> retained`. `KEEP` must be a positive integer, otherwise print an error on standard error, change nothing and exit with a nonzero status.
+--- check
+case_new
+mkdir -p "$CASE/area/src/data" "$CASE/area/dest/nested" "$CASE/area/dest with space"
+printf 'payload\n' >"$CASE/area/src/data/file.txt"
+for day in 01 02 03 04 05; do printf 'old %s\n' "$day" >"$CASE/area/dest/backup-202001$day-000000.tar.gz"; done
+printf 'notes\n' >"$CASE/area/dest/notes.txt"
+printf 'keep me\n' >"$CASE/area/dest/backup-notes.txt"
+printf 'nested old\n' >"$CASE/area/dest/nested/backup-20190101-000000.tar.gz"
+gx_run -d "$CASE/area" -- bash "$CASE/solution.sh" src dest 3
+expect_ok "exits with status 0"
+new=$(cd "$CASE/area/dest" && ls backup-*.tar.gz | grep -E '^backup-[0-9]{8}-[0-9]{6}\.tar\.gz$' | grep -v '^backup-2020' | head -n 1)
+if [ -n "$new" ]; then ok "creates backup-YYYYmmdd-HHMMSS.tar.gz"; else bad "creates backup-YYYYmmdd-HHMMSS.tar.gz" "date +%Y%m%d-%H%M%S"; fi
+if [ -n "$new" ] && tar -tzf "$CASE/area/dest/$new" 2>/dev/null | grep -q 'data/file.txt'; then ok "the new archive contains the source files"; else bad "the new archive contains the source files"; fi
+kept=$(cd "$CASE/area/dest" && ls -1 backup-*.tar.gz | sort | tr '\n' ' ')
+expect "keeps the newest 3 backups: the new one and the 2 most recent older ones" "$kept" "backup-20200104-000000.tar.gz backup-20200105-000000.tar.gz $new " "sort by name (timestamps sort naturally) and delete the older ones"
+expect_content "unrelated files are never deleted" "$CASE/area/dest/notes.txt" notes
+expect_content "files that only look similar are never deleted" "$CASE/area/dest/backup-notes.txt" "keep me"
+expect_content "files in sub-directories are never deleted" "$CASE/area/dest/nested/backup-20190101-000000.tar.gz" "nested old" "limit deletion to the backup directory itself"
+expect_out_has "reports the archive name and that it was created" "$new created"
+expect_out_has "reports how many backups remain" "3 retained"
+count_before=$(ls "$CASE/area/dest" | wc -l)
+for bad_keep in 0 abc -1 ""; do
+  gx_run -d "$CASE/area" -- bash "$CASE/solution.sh" src dest "$bad_keep"
+  expect_fail "rejects KEEP='$bad_keep'"
+done
+count_after=$(ls "$CASE/area/dest" | wc -l)
+expect "an invalid KEEP changes nothing" "$count_after" "$count_before"
+sleep 1.1
+gx_run -d "$CASE/area" -- bash "$CASE/solution.sh" src "dest with space" 1
+expect_ok "works with a destination name that contains a space"
+n=$(ls "$CASE/area/dest with space" | wc -l)
+expect "KEEP=1 leaves exactly one backup" "$n" 1
+--- reference solution.sh
+#!/usr/bin/env bash
+src=$1
+dest=$2
+keep=$3
+if ! [[ $keep =~ ^[1-9][0-9]*$ ]]; then
+  echo "error: KEEP must be a positive integer" >&2
+  exit 1
+fi
+if [ ! -d "$src" ]; then
+  echo "error: $src is not a directory" >&2
+  exit 1
+fi
+mkdir -p -- "$dest"
+name="backup-$(date +%Y%m%d-%H%M%S).tar.gz"
+tar -czf "$dest/$name" -C "$(dirname -- "$src")" -- "$(basename -- "$src")"
+mapfile -t backups < <(cd "$dest" && ls -1 backup-*.tar.gz 2>/dev/null | sort -r)
+for ((i = keep; i < ${#backups[@]}; i++)); do
+  rm -f -- "$dest/${backups[$i]}"
+done
+retained=${#backups[@]}
+[ "$retained" -gt "$keep" ] && retained=$keep
+echo "$name created; $retained retained"
+
+=== SH-062
+--- contract
+Write `solution.sh`. Running `bash solution.sh LOGFILE KEYWORD` follows `LOGFILE` and prints, as they are appended, only the new lines that contain `KEYWORD`. Lines already in the file when the script starts are not printed. Output must appear promptly (flush line by line) and the script runs until it is interrupted (Ctrl+C).
+--- check
+case_new
+monitor() {
+  local keyword=$1
+  printf 'old ERROR before start\nold disk note\n' >"$CASE/app.log"
+  gx_bg -- bash "$CASE/solution.sh" app.log "$keyword"
+  sleep 1.5
+  printf 'INFO heartbeat\nERROR database unavailable\nINFO again\nERROR disk full\n' >>"$CASE/app.log"
+}
+monitor ERROR
+if gx_wait_for 5 gx_bg_out_has "disk full"; then ok "prints new matching lines as they are appended"; else bad "prints new matching lines as they are appended" "grep --line-buffered (or stdbuf) so output is not held back by a pipe"; fi
+gx_signal_group INT
+gx_bg_reap 4
+case $BG_OUT in *"ERROR database unavailable"*) ok "prints the first new ERROR line" ;; *) bad "prints the first new ERROR line"; gx_got "$BG_OUT" ;; esac
+case $BG_OUT in *heartbeat*|*again*) bad "prints only lines that match the keyword" ;; *) ok "prints only lines that match the keyword" ;; esac
+case $BG_OUT in *"before start"*) bad "ignores lines that were already in the file (tail -n 0)" ;; *) ok "ignores lines that were already in the file (tail -n 0)" ;; esac
+monitor disk
+if gx_wait_for 5 gx_bg_out_has "disk full"; then ok "uses the keyword argument (not a fixed word)"; else bad "uses the keyword argument (not a fixed word)"; fi
+gx_signal_group INT
+gx_bg_reap 4
+case $BG_OUT in *"database unavailable"*) bad "a different keyword selects different lines" ;; *) ok "a different keyword selects different lines" ;; esac
+--- reference solution.sh
+#!/usr/bin/env bash
+tail -n 0 -F -- "$1" | grep --line-buffered -- "$2"
+
+=== SH-063
+--- contract
+Write `solution.sh`. Running `bash solution.sh FILE` reads `category,amount` rows (amounts are whole numbers or decimals, no quoted commas) and prints `<category> <total>` for each category, sorted by category name. Malformed rows (wrong number of fields, empty category, non-numeric amount, blank lines) are skipped.
+--- file sales.csv
+food,10
+food,5
+rent,500
+--- check
+case_new
+cat >"$CASE/ledger.csv" <<'EOF'
+food,10
+rent,500
+food,5
+
+bad line without a comma
+food,abc
+,7
+transport,20
+rent,250
+a,b,c
+EOF
+gx_run -- bash "$CASE/solution.sh" "$CASE/ledger.csv"
+expect_ok "exits with status 0"
+expect_out "prints the total for each category, sorted, skipping malformed rows" $'food 15\nrent 750\ntransport 20' "awk -F, with an associative array, then sort"
+cat >"$CASE/two.csv" <<'EOF'
+zeta,1
+alpha,2
+zeta,3
+EOF
+gx_run -- bash "$CASE/solution.sh" "$CASE/two.csv"
+expect_out "works for another file and sorts by category" $'alpha 2\nzeta 4'
+--- reference solution.sh
+#!/usr/bin/env bash
+awk -F, 'NF == 2 && $1 != "" && $2 ~ /^-?[0-9]+(\.[0-9]+)?$/ { sum[$1] += $2 } END { for (k in sum) print k, sum[k] }' "$1" | sort
+
+=== SH-064
+--- contract
+Write `solution.sh`. Running `bash solution.sh A B` prints every distinct line that occurs in file `A` but not in file `B`, sorted. The comparison is case-sensitive and each value is printed once.
+--- file a.txt
+ada
+maya
+--- file b.txt
+maya
+--- check
+case_new
+printf 'ada\nmaya\nlinus\nada\nGrace\nzed\n' >"$CASE/first.txt"
+printf 'maya\nLinus\nzed\nzed\n' >"$CASE/second.txt"
+gx_run -- bash "$CASE/solution.sh" "$CASE/first.txt" "$CASE/second.txt"
+expect_ok "exits with status 0"
+expect_out "prints values only in A, sorted, without duplicates, case-sensitively" $'Grace\nada\nlinus' "comm -23 on sorted unique inputs"
+printf 'one\ntwo\n' >"$CASE/x.txt"
+printf 'one\ntwo\n' >"$CASE/y.txt"
+gx_run -- bash "$CASE/solution.sh" "$CASE/x.txt" "$CASE/y.txt"
+expect_out_empty "identical files give no output"
+--- reference solution.sh
+#!/usr/bin/env bash
+comm -23 <(sort -u "$1") <(sort -u "$2")
+
+=== SH-065
+--- contract
+Write `solution.sh`. Running `bash solution.sh CONFIG KEY...` reads a `KEY=VALUE` file (blank lines and `#` comments ignored; the value is everything after the first `=`) and prints `<key in lower case>: <value>` for each requested key. A key that is not set prints a message on standard error and exits with a nonzero status. The file's contents are data: they must never be executed or expanded.
+--- file app.conf
+# sample configuration
+PORT=8080
+HOST=localhost
+--- check
+case_new
+mkdir -p "$CASE/area"
+cat >"$CASE/area/app.conf" <<'EOF'
+# comment line
+PORT=8080
+
+HOST=example.com
+URL=http://x.test/?a=b&c=d
+EVIL=$(touch pwned)
+BACKTICK=`touch pwned2`
+# DEBUG=1
+NAME=with spaces here
+EOF
+gx_run -d "$CASE/area" -- bash "$CASE/solution.sh" app.conf PORT HOST
+expect_ok "exits with status 0"
+expect_out "prints lower-case key and value for each requested key" $'port: 8080\nhost: example.com'
+gx_run -d "$CASE/area" -- bash "$CASE/solution.sh" app.conf URL NAME
+expect_out "splits on the first = only and keeps spaces" $'url: http://x.test/?a=b&c=d\nname: with spaces here'
+gx_run -d "$CASE/area" -- bash "$CASE/solution.sh" app.conf EVIL BACKTICK
+expect_out "prints command substitutions as plain text" $'evil: $(touch pwned)\nbacktick: `touch pwned2`' "never source the file or eval its lines"
+expect_missing "did not execute file contents (pwned)" "$CASE/area/pwned"
+expect_missing "did not execute file contents (pwned2)" "$CASE/area/pwned2"
+gx_run -d "$CASE/area" -- bash "$CASE/solution.sh" app.conf DEBUG
+expect_fail "a commented-out key counts as not set"
+expect_err_nonempty "explains the missing key on standard error"
+--- reference solution.sh
+#!/usr/bin/env bash
+file=$1
+shift
+for key in "$@"; do
+  found=0
+  value=
+  while IFS= read -r line || [[ -n $line ]]; do
+    [[ $line =~ ^[[:space:]]*# ]] && continue
+    [[ $line == *=* ]] || continue
+    k=${line%%=*}
+    if [[ $k == "$key" ]]; then
+      value=${line#*=}
+      found=1
+    fi
+  done <"$file"
+  if [ "$found" -ne 1 ]; then
+    echo "error: $key is not set" >&2
+    exit 1
+  fi
+  echo "${key,,}: $value"
+done
+
+=== SH-066
+--- contract
+Write `solution.sh`. Running `bash solution.sh NAME` creates `NAME/` containing `README.md` (first line `# NAME`), `src/` and `tests/`. If `NAME` already exists it must not be touched (print an error on standard error and exit nonzero). Names that are empty or contain `/` or start with `.` or `-` are rejected the same way and create nothing.
+--- check
+case_new
+mkdir -p "$CASE/area"
+gx_run -d "$CASE/area" -- bash "$CASE/solution.sh" demo
+expect_ok "exits with status 0"
+expect_dir "creates demo/src" "$CASE/area/demo/src"
+expect_dir "creates demo/tests" "$CASE/area/demo/tests"
+expect_file "creates demo/README.md" "$CASE/area/demo/README.md"
+first=$(head -n 1 "$CASE/area/demo/README.md" 2>/dev/null)
+expect "README.md starts with '# demo'" "$first" "# demo"
+printf 'precious\n' >"$CASE/area/demo/KEEP"
+printf 'my own readme\n' >"$CASE/area/demo/README.md"
+gx_run -d "$CASE/area" -- bash "$CASE/solution.sh" demo
+expect_fail "refuses to overwrite an existing project"
+expect_err_nonempty "explains the refusal on standard error"
+expect_content "the existing README is untouched" "$CASE/area/demo/README.md" "my own readme"
+expect_content "other existing files are untouched" "$CASE/area/demo/KEEP" precious
+for bad_name in "../escape" "a/b" "" ".hidden" "-flag"; do
+  gx_run -d "$CASE/area" -- bash "$CASE/solution.sh" "$bad_name"
+  expect_fail "rejects the name '$bad_name'"
+done
+expect_missing "nothing was created outside the working directory" "$CASE/escape"
+gx_run -d "$CASE/area" -- bash "$CASE/solution.sh" "my app"
+expect_dir "a name with a space is created intact" "$CASE/area/my app/src"
+--- reference solution.sh
+#!/usr/bin/env bash
+name=${1-}
+if [[ -z $name || $name == */* || $name == .* || $name == -* ]]; then
+  echo "error: invalid project name" >&2
+  exit 2
+fi
+if [ -e "$name" ]; then
+  echo "error: $name already exists" >&2
+  exit 1
+fi
+mkdir -p -- "$name/src" "$name/tests"
+printf '# %s\n' "$name" >"$name/README.md"
+echo "created $name"
+
+=== SH-067
+--- contract
+Write `job.sh` (executable, with a shebang) and `crontab.txt`. When run it must print one line starting with today's date (`YYYY-MM-DD`) and exit 0, even from `/` with an almost empty environment. `crontab.txt` must contain one cron entry that runs the script daily at 02:00 using an absolute path to `job.sh`, appending its output to a log file and redirecting standard error too (`>> /some/log 2>&1`).
+--- file crontab.txt
+# Add one cron entry below that runs job.sh every day at 02:00.
+--- check
+case_new
+first=$(head -n 1 "$CASE/job.sh")
+case $first in '#!'*) ok "job.sh starts with a shebang" ;; *) bad "job.sh starts with a shebang" "cron runs the file directly, so it needs #!/usr/bin/env bash"; gx_got "$first" ;; esac
+if [ -x "$CASE/job.sh" ]; then ok "job.sh is executable"; else bad "job.sh is executable" "chmod +x job.sh"; fi
+gx_run -d / -- "$CASE/job.sh"
+expect_ok "runs with a minimal environment from /"
+expect_out_re "prints a line that starts with the date" '^[0-9]{4}-[0-9]{2}-[0-9]{2}( |$)' "date +%F"
+entries=$(grep -Ev '^[[:space:]]*(#|$)' "$CASE/crontab.txt" 2>/dev/null)
+n=$(printf '%s\n' "$entries" | grep -c '[^[:space:]]')
+expect "crontab.txt has exactly one entry" "$n" 1 "comments (#) and blank lines do not count"
+if printf '%s\n' "$entries" | grep -Eq '^0[[:space:]]+2[[:space:]]+\*[[:space:]]+\*[[:space:]]+\*[[:space:]]+/[^[:space:]]*job\.sh([[:space:]]|$)'; then ok "runs job.sh at minute 0, hour 2, every day, by absolute path"; else bad "runs job.sh at minute 0, hour 2, every day, by absolute path" "the five fields are: minute hour day-of-month month day-of-week"; gx_got "$entries"; fi
+if printf '%s\n' "$entries" | grep -Eq '>>?[[:space:]]*/[^[:space:]]+[[:space:]]+2>&1'; then ok "sends output to an absolute log path and redirects stderr (>> LOG 2>&1)"; else bad "sends output to an absolute log path and redirects stderr (>> LOG 2>&1)" "cron has no terminal; capture output in a log"; fi
+--- reference job.sh 755
+#!/usr/bin/env bash
+echo "$(date +%F) $(date +%T) job finished"
+--- reference crontab.txt
+# Runs job.sh every day at 02:00 in the server's local time zone.
+0 2 * * * /home/user/job.sh >> /home/user/job.log 2>&1
+
+=== SH-068
+--- contract
+Write `solution.sh`. Running `bash solution.sh URL` makes one HTTP request and reports on the status code: `healthy (<code>)` and exit 0 for a 2xx response, `unhealthy (<code>)` and exit 1 for any other HTTP status, and for a request that cannot be made at all (connection refused, no route) print `unreachable` and exit 2. The checker serves test responses from a server on `127.0.0.1`; the sandbox has no internet access.
+--- check
+case_new
+if ! command -v python3 >/dev/null 2>&1 || ! command -v curl >/dev/null 2>&1; then bad "the sandbox provides python3 and curl for this check"; fi
+cat >"$GX_TMP/server.py" <<'PY'
+import http.server, sys
+CODES = {"/ok": 200, "/created": 201, "/missing": 404, "/boom": 500, "/moved": 302}
+class Handler(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        code = CODES.get(self.path, 404)
+        self.send_response(code)
+        if code == 302:
+            self.send_header("Location", "/ok")
+        self.send_header("Content-Length", "2")
+        self.end_headers()
+        self.wfile.write(b"ok")
+    def log_message(self, *args):
+        pass
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+open(sys.argv[1], "w").write(str(server.server_address[1]))
+server.serve_forever()
+PY
+python3 "$GX_TMP/server.py" "$GX_TMP/port" >/dev/null 2>&1 &
+SERVER=$!
+gx_wait_for 5 test -s "$GX_TMP/port"
+port=$(cat "$GX_TMP/port" 2>/dev/null)
+base="http://127.0.0.1:$port"
+gx_run -t 10 -- bash "$CASE/solution.sh" "$base/ok"
+expect_code "a 200 response exits with status 0" 0
+expect_out "reports healthy (200)" "healthy (200)"
+gx_run -t 10 -- bash "$CASE/solution.sh" "$base/created"
+expect_out "any 2xx counts as healthy (201)" "healthy (201)"
+gx_run -t 10 -- bash "$CASE/solution.sh" "$base/missing"
+expect_code "a 404 response exits with status 1" 1
+expect_out "reports unhealthy (404)" "unhealthy (404)"
+gx_run -t 10 -- bash "$CASE/solution.sh" "$base/boom"
+expect_code "a 500 response exits with status 1" 1
+expect_out "reports unhealthy (500)" "unhealthy (500)"
+gx_run -t 10 -- bash "$CASE/solution.sh" "$base/moved"
+expect_out "a redirect is not followed or counted as healthy (302)" "unhealthy (302)" "curl does not follow redirects unless asked"
+gx_run -t 10 -- bash "$CASE/solution.sh" "http://127.0.0.1:1/"
+expect_code "a connection failure exits with status 2" 2 "separate transport errors from HTTP status codes"
+case $OUT$ERR in *unreachable*) ok "a connection failure says 'unreachable'" ;; *) bad "a connection failure says 'unreachable'"; gx_got "$OUT$ERR" ;; esac
+case $OUT$ERR in *healthy*) bad "a connection failure is never reported as healthy or unhealthy by status code" ;; *) ok "a connection failure is never reported as healthy or unhealthy by status code" ;; esac
+kill "$SERVER" 2>/dev/null
+--- reference solution.sh
+#!/usr/bin/env bash
+url=$1
+if ! code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 5 "$url" 2>/dev/null); then
+  echo "unreachable: $url" >&2
+  exit 2
+fi
+if [[ $code == 2* ]]; then
+  echo "healthy ($code)"
+else
+  echo "unhealthy ($code)"
+  exit 1
+fi
+
+=== SH-069
+--- contract
+Write `solution.sh`. Running `bash solution.sh ATTEMPTS DELAY COMMAND [ARGS...]` runs the command up to `ATTEMPTS` times, sleeping `DELAY` seconds between failures and stopping at the first success. After each try it prints `attempt N failed` or `attempt N succeeded`. Exit 0 on success and nonzero when every attempt fails. `ATTEMPTS` must be a positive integer and `DELAY` a nonnegative integer.
+--- check
+case_new
+mkdir -p "$CASE/area"
+flaky='n=$(cat count 2>/dev/null || echo 0); n=$((n + 1)); echo $n > count; [ "$n" -ge 3 ]'
+gx_run -d "$CASE/area" -t 10 -- bash "$CASE/solution.sh" 5 0 sh -c "$flaky"
+expect_ok "succeeds once the command finally succeeds"
+expect_out "reports each attempt in order" $'attempt 1 failed\nattempt 2 failed\nattempt 3 succeeded'
+expect_content "stops immediately after the first success (the command ran exactly 3 times)" "$CASE/area/count" 3
+rm -f "$CASE/area/tries"
+gx_run -d "$CASE/area" -t 10 -- bash "$CASE/solution.sh" 3 0 sh -c 'echo x >> tries; exit 1'
+expect_fail "fails after the maximum number of attempts"
+n=$(wc -l <"$CASE/area/tries" 2>/dev/null || echo 0)
+expect "tries exactly 3 times" "$n" 3
+expect_out_has "reports the last failed attempt" "attempt 3 failed"
+start=$(date +%s)
+gx_run -d "$CASE/area" -t 10 -- bash "$CASE/solution.sh" 2 2 false
+elapsed=$(($(date +%s) - start))
+if [ "$elapsed" -ge 2 ]; then ok "waits DELAY seconds between failed attempts"; else bad "waits DELAY seconds between failed attempts" "sleep \$DELAY after a failure"; fi
+gx_run -d "$CASE/area" -- bash "$CASE/solution.sh" 0 0 true
+expect_fail "rejects ATTEMPTS=0"
+gx_run -d "$CASE/area" -- bash "$CASE/solution.sh" many 0 true
+expect_fail "rejects a non-numeric ATTEMPTS"
+--- reference solution.sh
+#!/usr/bin/env bash
+attempts=${1-}
+delay=${2-}
+if ! [[ $attempts =~ ^[1-9][0-9]*$ ]] || ! [[ $delay =~ ^[0-9]+$ ]] || [ "$#" -lt 3 ]; then
+  echo "usage: solution.sh ATTEMPTS DELAY COMMAND [ARGS...]" >&2
+  exit 2
+fi
+shift 2
+for ((i = 1; i <= attempts; i++)); do
+  if "$@"; then
+    echo "attempt $i succeeded"
+    exit 0
+  fi
+  echo "attempt $i failed"
+  if [ "$i" -lt "$attempts" ]; then sleep "$delay"; fi
+done
+exit 1
+
+=== SH-070
+--- contract
+Write `solution.sh`. Running `bash solution.sh DIR` finds every `.log` file beneath `DIR` (names may contain spaces or even newlines) and prints `<path>: <N> lines` for each, where N is its line count. Other files are ignored.
+--- check
+case_new
+mkdir -p "$CASE/logs/sub" "$CASE/logs/other dir"
+seq 1 24 >"$CASE/logs/server log.log"
+seq 1 3 >"$CASE/logs/a.log"
+seq 1 2 >"$CASE/logs/sub/x.log"
+seq 1 5 >"$CASE/logs/other dir/$(printf 'we\nird.log')"
+seq 1 9 >"$CASE/logs/notes.txt"
+seq 1 4 >"$CASE/logs/sub/archive.log.bak"
+gx_run -d "$CASE" -- bash "$CASE/solution.sh" logs
+expect_ok "exits with status 0"
+expect_out_has "counts a name with a space" "server log.log: 24 lines" "find -print0 with read -r -d ''"
+expect_out_has "counts a plain file" "a.log: 3 lines"
+expect_out_has "counts a nested file" "sub/x.log: 2 lines"
+expect_out_has "handles a file name that contains a newline" "ird.log: 5 lines"
+expect_out_lacks "ignores .txt files" "notes.txt"
+expect_out_lacks "ignores names that only contain .log" "archive.log.bak"
+n=$(printf '%s\n' "$OUT" | grep -c ' lines$')
+expect "prints one result per .log file (4)" "$n" 4
+--- reference solution.sh
+#!/usr/bin/env bash
+find "$1" -type f -name '*.log' -print0 | while IFS= read -r -d '' file; do
+  count=$(wc -l <"$file")
+  printf '%s: %s lines\n' "$file" "$count"
+done
+
+=== SH-071
+--- contract
+Write `solution.sh`. Running `bash solution.sh DIR` prints three lines: `before=<current directory>`, `inside=<DIR as seen from inside>` and `after=<current directory>`. The directory change to `DIR` must happen in a subshell so the script's own working directory is unchanged.
+--- check
+case_new
+mkdir -p "$CASE/start" "$CASE/target dir"
+start=$(cd "$CASE/start" && pwd -P)
+dest=$(cd "$CASE/target dir" && pwd -P)
+gx_run -d "$CASE/start" -- bash "$CASE/solution.sh" "$CASE/target dir"
+expect_ok "exits with status 0"
+expect_out "prints before, inside and after, and after equals before" $'before='"$start"$'\ninside='"$dest"$'\nafter='"$start" "wrap the cd and the command in ( ... )"
+mkdir -p "$CASE/elsewhere"
+gx_run -d "$CASE/elsewhere" -- bash "$CASE/solution.sh" "$CASE/start"
+here=$(cd "$CASE/elsewhere" && pwd -P)
+expect_out "works from a different starting directory" $'before='"$here"$'\ninside='"$start"$'\nafter='"$here"
+--- reference solution.sh
+#!/usr/bin/env bash
+echo "before=$PWD"
+( cd "$1" && echo "inside=$PWD" )
+echo "after=$PWD"
+
+=== SH-072
+--- contract
+Write `portable.sh` and `NOTES.md`. `portable.sh` is a POSIX `sh` rewrite of `original.sh`: it starts with `#!/bin/sh`, avoids Bash-only features (arrays, `[[ ]]`, `function`, `<<<`, `${var^^}`-style expansions) and behaves identically (`sh portable.sh Ada Maya` greets each name, no arguments greets `World`). `NOTES.md` lists, in at least three non-empty lines, each Bash feature you replaced and what you used instead.
+--- file original.sh
+#!/usr/bin/env bash
+# Greets every name; falls back to "World" when no names are given.
+names=("$@")
+if [[ ${#names[@]} -eq 0 ]]; then
+  names=(World)
+fi
+for name in "${names[@]}"; do
+  echo "Hello, ${name}!"
+done
+--- file NOTES.md
+# Portability notes
+
+List each Bash feature you replaced and the POSIX alternative you used.
+--- check
+case_new
+first=$(head -n 1 "$CASE/portable.sh")
+expect "portable.sh starts with #!/bin/sh" "$first" "#!/bin/sh"
+for pattern in '\[\[' '<<<' '^[[:space:]]*function[[:space:]]' '=\(' '\$\{[A-Za-z_][A-Za-z0-9_]*\[' '(^|[[:space:];&|])source[[:space:]]' '\$\{[A-Za-z_][A-Za-z0-9_]*(,,|\^\^)'; do
+  if gx_src portable.sh | grep -Eq -- "$pattern"; then bad "avoids the Bash-only construct matching: $pattern" "rewrite it with POSIX syntax"; else ok "avoids the Bash-only construct matching: $pattern"; fi
+done
+shell_cmd=sh
+command -v dash >/dev/null 2>&1 && shell_cmd=dash
+gx_run -- "$shell_cmd" "$CASE/portable.sh" Ada
+expect_ok "runs under $shell_cmd"
+expect_out "greets one name" "Hello, Ada!"
+gx_run -- "$shell_cmd" "$CASE/portable.sh" Ada "Mary Ann"
+expect_out "greets every argument, keeping spaces" $'Hello, Ada!\nHello, Mary Ann!'
+gx_run -- "$shell_cmd" "$CASE/portable.sh"
+expect_out "greets World when there are no names" "Hello, World!"
+lines=$(grep -c '[^[:space:]]' "$CASE/NOTES.md" 2>/dev/null || echo 0)
+if [ "$lines" -ge 3 ] && grep -Eqi 'array|\[\[' "$CASE/NOTES.md"; then ok "NOTES.md documents the replaced features"; else bad "NOTES.md documents the replaced features" "write at least 3 lines and mention what replaced the array and [[ ]]"; fi
+--- reference portable.sh
+#!/bin/sh
+# Positional parameters replace the array; [ ] replaces [[ ]].
+if [ "$#" -eq 0 ]; then
+  set -- World
+fi
+for name in "$@"; do
+  echo "Hello, ${name}!"
+done
+--- reference NOTES.md
+# Portability notes
+
+- Bash array `names=("$@")` -> POSIX positional parameters ("$@").
+- `[[ ${#names[@]} -eq 0 ]]` -> `[ "$#" -eq 0 ]` (no [[ ]] in POSIX sh).
+- `names=(World)` -> `set -- World`.
+- Shebang `#!/usr/bin/env bash` -> `#!/bin/sh`, tested with dash.
+
+=== SH-073
+--- contract
+Write `solution.sh`. Log lines look like `YYYY-MM-DD HH:MM:SS LEVEL message words`. Running `bash solution.sh LOG` prints `total=<number of lines>`, `errors=<lines whose LEVEL is ERROR>` and then up to three lines `top_error=<message> (<count>)` for the most common ERROR messages, most frequent first.
+--- file service.log
+2026-11-17 09:00:01 INFO request handled
+2026-11-17 09:00:02 ERROR timeout
+2026-11-17 09:00:03 ERROR timeout
+2026-11-17 09:00:04 WARN slow response
+--- check
+case_new
+: >"$CASE/big.log"
+n=0
+add() { local level=$1 msg=$2 count=$3 i; for ((i = 0; i < count; i++)); do n=$((n + 1)); printf '2026-11-17 09:%02d:%02d %s %s\n' $((n / 60)) $((n % 60)) "$level" "$msg" >>"$CASE/big.log"; done; }
+add INFO "request handled" 15
+add ERROR "timeout" 5
+add WARN "slow response" 5
+add ERROR "disk full" 3
+add INFO "user ERROR page viewed" 2
+add ERROR "bad gateway" 2
+add ERROR "oom killed" 1
+gx_run -- bash "$CASE/solution.sh" "$CASE/big.log"
+expect_ok "exits with status 0"
+want=$'total=33\nerrors=11\ntop_error=timeout (5)\ntop_error=disk full (3)\ntop_error=bad gateway (2)'
+expect_out "prints the totals and the three most common error messages" "$want" "count lines whose third field is ERROR; the message is the rest of the line"
+printf '2026-11-17 10:00:00 INFO ok\n2026-11-17 10:00:01 ERROR boom\n' >"$CASE/small.log"
+gx_run -- bash "$CASE/solution.sh" "$CASE/small.log"
+expect_out "prints fewer top_error lines when there are fewer distinct errors" $'total=2\nerrors=1\ntop_error=boom (1)'
+--- reference solution.sh
+#!/usr/bin/env bash
+total=$(wc -l <"$1")
+errors=$(awk '$3 == "ERROR"' "$1" | wc -l)
+echo "total=$total"
+echo "errors=$errors"
+awk '$3 == "ERROR" { sub(/^[^ ]+ [^ ]+ ERROR /, ""); print }' "$1" | sort | uniq -c | sort -rn | head -n 3 | while read -r count message; do
+  echo "top_error=$message ($count)"
+done
+
+=== SH-074
+--- contract
+Write `tool.sh`. Usage: `bash tool.sh [--help | --version] INPUT [OUTPUT]`. `--help` prints a message beginning `Usage:` on standard output (exit 0). `--version` prints `tool.sh <version>` such as `tool.sh 1.0.0` (exit 0). Otherwise `INPUT` is required: with no `OUTPUT` its contents go to standard output, with `OUTPUT` they are copied to that file and nothing is printed. A missing argument, an unknown option or too many arguments prints a message and usage on standard error and exits 2; an unreadable `INPUT` prints an error on standard error and exits 1.
+--- check
+case_new
+mkdir -p "$CASE/area"
+printf 'line one\nline two\n' >"$CASE/area/in put.txt"
+gx_run -d "$CASE/area" -- bash "$CASE/tool.sh" --help
+expect_code "--help exits with status 0" 0
+expect_out_re "--help prints a Usage: message on standard output" '^Usage:'
+gx_run -d "$CASE/area" -- bash "$CASE/tool.sh" --version
+expect_code "--version exits with status 0" 0
+expect_out_re "--version prints the tool name and a version number" '^tool\.sh [0-9]+\.[0-9]+'
+gx_run -d "$CASE/area" -- bash "$CASE/tool.sh" "in put.txt"
+expect_code "with only an input it succeeds" 0
+expect_out "with only an input it prints the file" $'line one\nline two'
+gx_run -d "$CASE/area" -- bash "$CASE/tool.sh" "in put.txt" "out put.txt"
+expect_code "with an output path it succeeds" 0
+expect_out_empty "with an output path nothing is printed"
+expect_same "the output file is a copy of the input" "$CASE/area/in put.txt" "$CASE/area/out put.txt"
+gx_run -d "$CASE/area" -- bash "$CASE/tool.sh"
+expect_code "no arguments is a usage error (status 2)" 2
+expect_err_has "a usage error shows the usage on standard error" "Usage:"
+gx_run -d "$CASE/area" -- bash "$CASE/tool.sh" --bogus "in put.txt"
+expect_code "an unknown option is a usage error (status 2)" 2
+gx_run -d "$CASE/area" -- bash "$CASE/tool.sh" a b c
+expect_code "too many arguments is a usage error (status 2)" 2
+gx_run -d "$CASE/area" -- bash "$CASE/tool.sh" missing.txt
+expect_code "an unreadable input fails with status 1" 1
+expect_err_nonempty "an unreadable input is explained on standard error"
+expect_out_empty "an unreadable input prints nothing on standard output"
+--- reference tool.sh
+#!/usr/bin/env bash
+VERSION=1.0.0
+usage() {
+  echo "Usage: tool.sh [--help | --version] INPUT [OUTPUT]"
+}
+case ${1-} in
+  --help) usage; exit 0 ;;
+  --version) echo "tool.sh $VERSION"; exit 0 ;;
+  -*) echo "error: unknown option $1" >&2; usage >&2; exit 2 ;;
+esac
+if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then
+  echo "error: expected INPUT [OUTPUT]" >&2
+  usage >&2
+  exit 2
+fi
+if [ ! -r "$1" ]; then
+  echo "error: cannot read $1" >&2
+  exit 1
+fi
+if [ "$#" -eq 2 ]; then
+  cp -- "$1" "$2"
+else
+  cat -- "$1"
+fi
+
+=== SH-075
+--- contract
+Write `run-tests.sh`, a test harness for a utility. The utility takes one file name and prints the number of lines in it; for a file that cannot be read it prints an error on standard error and exits nonzero. Running `bash run-tests.sh [UTILITY]` (default `./utility.sh`) must run the utility with valid and invalid input inside its own temporary directory, print `PASS <name>` or `FAIL <name>` for each test and `<N> tests passed` at the end, exit 0 when every test passes and nonzero otherwise. The starter's `utility.sh` is a working copy to practise against; the checker also feeds your harness broken utilities and expects it to notice.
+--- file utility.sh
+#!/usr/bin/env bash
+# Prints the number of lines in a file.
+if [ ! -r "${1-}" ]; then
+  echo "error: cannot read ${1-}" >&2
+  exit 1
+fi
+wc -l < "$1" | tr -d ' '
+--- check
+case_new
+mk_utility() {
+  case $1 in
+    good) cat >"$CASE/$2" <<'EOF'
+#!/usr/bin/env bash
+if [ ! -r "${1-}" ]; then echo "error: cannot read ${1-}" >&2; exit 1; fi
+wc -l < "$1" | tr -d ' '
+EOF
+    ;;
+    wrong-count) cat >"$CASE/$2" <<'EOF'
+#!/usr/bin/env bash
+if [ ! -r "${1-}" ]; then echo "error: cannot read ${1-}" >&2; exit 1; fi
+echo $(( $(wc -l < "$1") + 1 ))
+EOF
+    ;;
+    lenient) cat >"$CASE/$2" <<'EOF'
+#!/usr/bin/env bash
+if [ ! -r "${1-}" ]; then echo 0; exit 0; fi
+wc -l < "$1" | tr -d ' '
+EOF
+    ;;
+  esac
+}
+mk_utility good utility.sh
+mkdir -p "$CASE/elsewhere"
+listing() { (cd "$CASE" && find . -not -path './elsewhere*' | sort); }
+before=$(listing)
+gx_run -d "$CASE" -- bash "$CASE/run-tests.sh" ./utility.sh
+expect_ok "the harness passes a correct utility (relative path)"
+p=$(printf '%s\n' "$OUT" | grep -c '^PASS ')
+if [ "$p" -ge 2 ]; then ok "reports at least two PASS lines (valid and invalid input)"; else bad "reports at least two PASS lines (valid and invalid input)" "test a valid input and an invalid one"; gx_got "$OUT"; fi
+expect_out_re "ends with '<N> tests passed'" '^[0-9]+ tests passed$' "print the number of passing tests"
+expect_out_lacks "reports no FAIL for a correct utility" "FAIL "
+after=$(listing)
+expect "the harness runs in its own temporary directory and leaves the working directory clean" "$after" "$before" "mktemp -d, cd into it, remove it with a trap"
+gx_run -d "$CASE/elsewhere" -- bash "$CASE/run-tests.sh" "$CASE/utility.sh"
+expect_ok "works from another directory with an absolute utility path"
+mk_utility wrong-count wrong.sh
+gx_run -d "$CASE" -- bash "$CASE/run-tests.sh" ./wrong.sh
+expect_fail "the harness fails a utility that prints the wrong count" "compare the output with the value you expect"
+expect_out_has "reports a FAIL line for the wrong count" "FAIL"
+mk_utility lenient lenient.sh
+gx_run -d "$CASE" -- bash "$CASE/run-tests.sh" ./lenient.sh
+expect_fail "the harness fails a utility that exits 0 for a missing file" "check the exit status for invalid input too"
+expect_out_has "reports a FAIL line for the wrong exit status" "FAIL"
+--- reference run-tests.sh
+#!/usr/bin/env bash
+utility=$(realpath -- "${1:-./utility.sh}")
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+cd "$work" || exit 1
+pass=0
+fail=0
+report() {
+  if [ "$2" = ok ]; then
+    echo "PASS $1"
+    pass=$((pass + 1))
+  else
+    echo "FAIL $1"
+    fail=$((fail + 1))
+  fi
+}
+printf 'a\nb\nc\n' >input.txt
+out=$(bash "$utility" input.txt 2>/dev/null)
+status=$?
+if [ "$status" -eq 0 ] && [ "$out" = 3 ]; then report "valid input" ok; else report "valid input" no; fi
+bash "$utility" does-not-exist.txt >/dev/null 2>&1
+status=$?
+if [ "$status" -ne 0 ]; then report "missing file" ok; else report "missing file" no; fi
+echo "$pass tests passed"
+[ "$fail" -eq 0 ]
+
+=== SH-076
+--- contract
+Write `backup.sh` and `README.md`. Usage: `bash backup.sh --source DIR --dest DIR [--keep N] [--dry-run] [--help]`. It validates its inputs, creates the destination if needed, writes `backup-YYYYmmdd-HHMMSS.tar.gz` (paths inside start with the source directory's name) and prints `INFO backup created: <archive name>`. With `--keep N` it then deletes older `backup-*.tar.gz` files directly inside the destination so only the newest N remain (printing `INFO removed old backup: <name>`). `--dry-run` prints `INFO dry-run: ...` lines describing what would happen and changes nothing at all. `--help` prints `Usage:` on standard output (exit 0). Invalid or missing options, or a non-integer `--keep`, print `ERROR ...` on standard error and exit 2. A source that is not a readable directory, or an archiving failure, prints `ERROR ...` on standard error, exits 1 and leaves no partial archive. `README.md` documents the options (`--source`, `--dest`, `--keep`, `--dry-run`).
+--- file README.md
+# backup.sh
+
+Document the command-line interface of your backup tool here.
+--- check
+case_new
+mkdir -p "$CASE/area/proj/sub"
+printf 'alpha\n' >"$CASE/area/proj/a.txt"
+printf 'beta\n' >"$CASE/area/proj/sub/b.txt"
+gx_run -d "$CASE/area" -- bash "$CASE/backup.sh" --help
+expect_ok "--help exits with status 0"
+expect_out_has "--help prints usage on standard output" "Usage:"
+gx_run -d "$CASE/area" -- bash "$CASE/backup.sh" --source proj --dest "out dir"
+expect_ok "a basic backup exits with status 0"
+archive=$(cd "$CASE/area/out dir" 2>/dev/null && ls backup-*.tar.gz 2>/dev/null | head -n 1)
+if printf '%s' "$archive" | grep -Eq '^backup-[0-9]{8}-[0-9]{6}\.tar\.gz$'; then ok "creates a timestamped archive in the destination (created if missing)"; else bad "creates a timestamped archive in the destination (created if missing)" "date +%Y%m%d-%H%M%S"; fi
+expect_out_has "logs the created archive" "INFO backup created: $archive"
+entries=$(tar -tzf "$CASE/area/out dir/$archive" 2>/dev/null)
+if [ -n "$entries" ] && ! printf '%s\n' "$entries" | grep -Evq '^proj(/|$)'; then ok "archive paths are relative and start with the source directory's name"; else bad "archive paths are relative and start with the source directory's name"; gx_got "$entries"; fi
+if printf '%s\n' "$entries" | grep -q 'proj/sub/b.txt'; then ok "the archive includes nested files"; else bad "the archive includes nested files"; fi
+mkdir -p "$CASE/area/dry"
+gx_run -d "$CASE/area" -- bash "$CASE/backup.sh" --source proj --dest dry-new --dry-run
+expect_ok "--dry-run exits with status 0"
+expect_out_has "--dry-run explains what it would do" "dry-run"
+expect_missing "--dry-run does not even create the destination" "$CASE/area/dry-new"
+gx_run -d "$CASE/area" -- bash "$CASE/backup.sh" --source proj --dest dry --dry-run
+n=$(ls "$CASE/area/dry" | wc -l)
+expect "--dry-run writes no archive" "$n" 0
+mkdir -p "$CASE/area/rot"
+for day in 01 02 03 04; do printf 'old\n' >"$CASE/area/rot/backup-202001$day-000000.tar.gz"; done
+printf 'mine\n' >"$CASE/area/rot/notes.txt"
+gx_run -d "$CASE/area" -- bash "$CASE/backup.sh" --source proj --dest rot --keep 2
+expect_ok "retention run exits with status 0"
+left=$(ls "$CASE/area/rot"/backup-*.tar.gz | wc -l)
+expect "--keep 2 leaves exactly two backups" "$left" 2
+expect_content "files that are not backups are never removed" "$CASE/area/rot/notes.txt" mine
+expect_missing "the oldest backups were removed" "$CASE/area/rot/backup-20200101-000000.tar.gz"
+mkdir -p "$CASE/area/dry-keep"
+for day in 01 02 03; do printf 'old\n' >"$CASE/area/dry-keep/backup-202001$day-000000.tar.gz"; done
+gx_run -d "$CASE/area" -- bash "$CASE/backup.sh" --source proj --dest dry-keep --keep 1 --dry-run
+n=$(ls "$CASE/area/dry-keep" | wc -l)
+expect "--dry-run with --keep deletes and creates nothing" "$n" 3
+gx_run -d "$CASE/area" -- bash "$CASE/backup.sh" --source nope --dest "out dir"
+expect_code "a missing source exits with status 1" 1
+expect_err_re "a missing source is reported as ERROR on standard error" '^ERROR'
+gx_run -d "$CASE/area" -- bash "$CASE/backup.sh" --source proj --dest x --keep many
+expect_code "a non-integer --keep is a usage error (status 2)" 2
+gx_run -d "$CASE/area" -- bash "$CASE/backup.sh" --bogus
+expect_code "an unknown option is a usage error (status 2)" 2
+expect_err_re "a usage error is reported as ERROR on standard error" '^ERROR'
+gx_run -d "$CASE/area" -- bash "$CASE/backup.sh" --source proj
+expect_code "a missing --dest is a usage error (status 2)" 2
+mkdir -p "$CASE/area/unreadable/inner" "$CASE/area/failed"
+printf 'secret\n' >"$CASE/area/unreadable/inner/secret.txt"
+printf 'ok\n' >"$CASE/area/unreadable/visible.txt"
+chmod 000 "$CASE/area/unreadable/inner/secret.txt"
+gx_run -d "$CASE/area" -- bash "$CASE/backup.sh" --source unreadable --dest failed
+expect_code "an archiving failure exits with status 1" 1 "check tar's exit status"
+expect_err_re "an archiving failure is reported as ERROR on standard error" '^ERROR'
+n=$(ls -A "$CASE/area/failed" | wc -l)
+expect "a failed backup leaves no partial archive behind" "$n" 0 "write to a temporary file and move it into place, or remove it on failure"
+chmod 644 "$CASE/area/unreadable/inner/secret.txt"
+for option in --source --dest --keep --dry-run; do
+  if grep -q -- "$option" "$CASE/README.md" 2>/dev/null; then ok "README.md documents $option"; else bad "README.md documents $option"; fi
+done
+--- reference backup.sh
+#!/usr/bin/env bash
+usage() {
+  cat <<'EOF'
+Usage: backup.sh --source DIR --dest DIR [--keep N] [--dry-run] [--help]
+EOF
+}
+log() { printf '%s %s\n' "$1" "$2"; }
+fail_usage() { printf 'ERROR %s\n' "$1" >&2; usage >&2; exit 2; }
+source_dir=""
+dest_dir=""
+keep=""
+dry=0
+while [ "$#" -gt 0 ]; do
+  case $1 in
+    --help) usage; exit 0 ;;
+    --dry-run) dry=1 ;;
+    --source) [ "$#" -ge 2 ] || fail_usage "--source needs a value"; source_dir=$2; shift ;;
+    --dest) [ "$#" -ge 2 ] || fail_usage "--dest needs a value"; dest_dir=$2; shift ;;
+    --keep) [ "$#" -ge 2 ] || fail_usage "--keep needs a value"; keep=$2; shift ;;
+    *) fail_usage "unknown option: $1" ;;
+  esac
+  shift
+done
+[ -n "$source_dir" ] || fail_usage "--source is required"
+[ -n "$dest_dir" ] || fail_usage "--dest is required"
+if [ -n "$keep" ] && ! [[ $keep =~ ^[1-9][0-9]*$ ]]; then fail_usage "--keep must be a positive integer"; fi
+if [ ! -d "$source_dir" ] || [ ! -r "$source_dir" ]; then
+  printf 'ERROR source is not a readable directory: %s\n' "$source_dir" >&2
+  exit 1
+fi
+name="backup-$(date +%Y%m%d-%H%M%S).tar.gz"
+if [ "$dry" -eq 1 ]; then
+  log INFO "dry-run: would create $dest_dir/$name"
+  [ -n "$keep" ] && log INFO "dry-run: would keep the newest $keep backups"
+  exit 0
+fi
+mkdir -p -- "$dest_dir" || { printf 'ERROR cannot create %s\n' "$dest_dir" >&2; exit 1; }
+tmp=$(mktemp "$dest_dir/.partial.XXXXXX") || exit 1
+trap 'rm -f "$tmp"' EXIT
+if ! tar -czf "$tmp" -C "$(dirname -- "$source_dir")" -- "$(basename -- "$source_dir")" 2>/dev/null; then
+  printf 'ERROR archiving failed for %s\n' "$source_dir" >&2
+  exit 1
+fi
+mv -- "$tmp" "$dest_dir/$name"
+log INFO "backup created: $name"
+if [ -n "$keep" ]; then
+  mapfile -t backups < <(cd "$dest_dir" && ls -1 backup-*.tar.gz 2>/dev/null | sort -r)
+  for ((i = keep; i < ${#backups[@]}; i++)); do
+    rm -f -- "$dest_dir/${backups[$i]}"
+    log INFO "removed old backup: ${backups[$i]}"
+  done
+fi
+--- reference README.md
+# backup.sh
+
+Create timestamped `.tar.gz` backups of a directory.
+
+    bash backup.sh --source DIR --dest DIR [--keep N] [--dry-run] [--help]
+
+- `--source DIR` directory to back up (required)
+- `--dest DIR` where archives are written; created if missing (required)
+- `--keep N` keep only the newest N backups in the destination
+- `--dry-run` show what would happen without changing anything
+- `--help` print usage
+
+Exit codes: 0 success, 1 runtime failure, 2 usage error. Failures print `ERROR ...` on stderr.

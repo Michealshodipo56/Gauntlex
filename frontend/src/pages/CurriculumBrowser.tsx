@@ -346,6 +346,15 @@ function ResourceLibrary() {
  {name:"Python tutorial",detail:"Language foundations and practical examples.",href:"https://docs.python.org/3/tutorial/"},
  {name:"Python standard library",detail:"Built-in modules, data types, and tools.",href:"https://docs.python.org/3/library/"},
  {name:"pytest documentation",detail:"Understand assertions, fixtures, and test results.",href:"https://docs.pytest.org/"}
+ ]} : group) : activePath === "shell" ? RESOURCE_GROUPS.map(group => group.title === "Learning resources" ? {...group, items: [
+ {name:"Gauntlex Shell task briefs",detail:"Authored descriptions, requirements, examples, and tips for all 76 Shell tasks, in their authored order."},
+ {name:"Task workspace and terminal",detail:"Create the files each task needs, run permitted commands in an isolated sandbox, and read stdout, stderr, and exit status."},
+ {name:"Server-owned Shell checks",detail:"Your deliverable files are checked by the server in a fresh sandbox before the private audit; a clean exit alone never completes a task."},
+ {name:"AI Guide and Auditor",detail:"Get contextual hints, then explain your submitted script in the audit."}
+ ]} : group.title === "Developer references" ? {...group,items:[
+ {name:"GNU Bash manual",detail:"The reference for quoting, expansion, redirection, and scripting.",href:"https://www.gnu.org/software/bash/manual/bash.html"},
+ {name:"GNU Coreutils manual",detail:"ls, cp, sort, cut, and the other everyday commands.",href:"https://www.gnu.org/software/coreutils/manual/coreutils.html"},
+ {name:"ShellCheck wiki",detail:"Explanations of common scripting mistakes.",href:"https://www.shellcheck.net/wiki/"}
  ]} : group) : RESOURCE_GROUPS;
   return (
     <div className="grid gap-4 px-8 pb-10 md:grid-cols-2">
@@ -596,7 +605,7 @@ function CoreCurriculumBrowser() {
             </div>
           </div>
 
-          <div className="mt-4 border-t border-white/[0.07] pt-4">
+          {specialTasks.length > 0 && <div className="mt-4 border-t border-white/[0.07] pt-4">
             <p className="mb-2 px-1 text-[9px] font-bold uppercase tracking-widest text-slate-600">Special Tasks</p>
             <div className="rounded-xl border border-violet-500/20 bg-violet-500/[.07] p-3">
               <div className="flex items-center justify-between"><span className="text-[11px] font-bold text-violet-200">Shell challenges</span><span className="rounded-full bg-violet-500/20 px-2 py-0.5 text-[9px] font-bold text-violet-200">{specialTasks.length}</span></div>
@@ -610,7 +619,7 @@ function CoreCurriculumBrowser() {
                 ))}
               </div>
             </div>
-          </div>
+          </div>}
 
           {/* Motivational card */}
           <div className="mt-5 rounded-2xl border border-white/[0.07] bg-[#0d1021] p-4">
@@ -636,7 +645,7 @@ function CoreCurriculumBrowser() {
  })}</div></div> : activeNav === "map" ? <>
           {/* Header strip */}
           <div className="px-8 pt-6 pb-4 shrink-0">
-            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-0.5">{track === "Python" ? "Gauntlex Python" : "Gauntlex Core"}</p>
+            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-0.5">{track === "Python" ? "Gauntlex Python" : track === "Shell" ? "Gauntlex Shell" : "Gauntlex Core"}</p>
             <h2 className="text-3xl font-black text-white leading-tight">{track}</h2>
             <p className="mt-0.5 text-xs text-slate-400">A hands-on journey to make you a better developer.</p>
 
