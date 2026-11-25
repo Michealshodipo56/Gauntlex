@@ -48,7 +48,8 @@
 .reference-ticker-track { display: flex; width: max-content; animation: reference-marquee 27s linear infinite; }
 .reference-ticker-set { display: flex; flex: none; align-items: center; }
 .reference-ticker-set > span { display: inline-flex; align-items: center; gap: 28px; margin-right: 28px; white-space: nowrap; font-size: clamp(15px, 1.8vw, 22px); font-weight: 850; letter-spacing: -.045em; }
-.reference-ticker b { color: var(--reference-purple); font-size: 22px; font-weight: 800; }
+.reference-ticker b { display: inline-flex; align-items: center; justify-content: center; color: var(--reference-purple); font-size: 22px; font-weight: 800; }
+.reference-ticker b svg { width: 20px; height: 20px; }
 @keyframes reference-marquee { to { transform: translateX(-50%); } }
 
 .reference-process { position: relative; overflow: hidden; min-height: 365px; background: radial-gradient(ellipse at 12% 10%, #252052 0, transparent 30%), radial-gradient(ellipse at 80% 70%, #191446 0, transparent 55%), #100d25; color: #fff; }
@@ -135,7 +136,7 @@
 }
 @media (max-width: 480px) {
   .reference-hero-copy { padding-top: 36px; }.reference-hero-features { gap: 7px; }.reference-hero-feature svg { width: 32px; height: 32px; }.reference-hero-feature strong { font-size: 10px; }.reference-hero-feature span { font-size: 10px; }.reference-hero-signoff { gap: 18px; }.reference-hero-plus, .reference-hero-small-dot { display: none; }.reference-hero-code-bubble { width: 78px; height: 57px; }.reference-hero-code-bubble svg { width: 52px; }.reference-hero-braces { right: 9%; width: 59px; height: 45px; font-size: 22px; }.reference-hero-terminal { width: 53px; height: 53px; font-size: 26px; }
-  .reference-ticker { height: 48px; }.reference-ticker-set > span { font-size: 16px; }
+  .reference-ticker { height: 48px; }.reference-ticker-set > span { font-size: 16px; }.reference-ticker b { font-size: 16px; }.reference-ticker b svg { width: 16px; height: 16px; }
   .reference-process-steps { gap: 8px; }.reference-process-steps strong, .reference-process-steps > div > span:last-child { font-size: 10px; }.reference-editor { height: 213px; }.reference-editor-body { grid-template-columns: 18px minmax(0, 1fr) 105px; padding: 5px 5px 8px 2px; gap: 3px; }.reference-editor-rail span { width: 9px; height: 9px; }.reference-editor-code code { font-size: 8px; line-height: 1.7; padding: 8px 1px; }.reference-editor-checklist { font-size: 8px; }.reference-editor-checklist > span { gap: 3px; padding: 0 2px; }.reference-editor-info { gap: 5px; margin-left: 0; }.reference-editor-info > div { min-height: 72px; padding: 6px; }.reference-editor-info svg { width: 25px; height: 25px; }.reference-editor-info p, .reference-editor-info strong { font-size: 9px; }
   .reference-paths-grid { grid-template-columns: 1fr; }.reference-paths-grid > div:first-child { grid-column: auto; }.reference-path-card { min-height: 136px; }.reference-cta-art { left: 40%; }.reference-footer > div { flex-wrap: wrap; justify-content: center; padding-block: 16px; }.reference-footer nav { order: 3; width: 100%; justify-content: center; }
 }

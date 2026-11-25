@@ -121,7 +121,7 @@ function HeroSection() {
 
 const tickerWords = ["BREAK", "UNDERSTAND", "REPEAT", "BUILD", "PROVE", "GROW", "GROW"];
 function Ticker() {
-  return <div className="reference-ticker" aria-label="Break, understand, repeat, build, prove, grow"><div className="reference-ticker-track" aria-hidden="true">{[0, 1].map((copy) => <div className="reference-ticker-set" key={copy}>{tickerWords.map((word, index) => <span key={`${word}-${index}`}>{word}<b>{index % 2 ? "✳" : "↗"}</b></span>)}</div>)}</div></div>;
+  return <div className="reference-ticker" aria-label="Break, understand, repeat, build, prove, grow"><div className="reference-ticker-track" aria-hidden="true">{[0, 1].map((copy) => <div className="reference-ticker-set" key={copy}>{tickerWords.map((word, index) => <span key={`${word}-${index}`}>{word}<b>{index % 2 ? <Code2 size={20} strokeWidth={2.6} aria-hidden="true" /> : "↗"}</b></span>)}</div>)}</div></div>;
 }
 
 const processSteps = [
