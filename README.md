@@ -1,5 +1,5 @@
 <div align="center">
-<img src="logo_overview.png" alt="Gauntlex brand overview" width="800">
+<img src="assets/banner.jpg" alt="Gauntlex — Learn by Building Real Projects" width="100%">
 
 # Gauntlex
 
