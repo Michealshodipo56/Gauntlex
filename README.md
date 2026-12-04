@@ -1,14 +1,56 @@
+<div align="center">
+<img src="logo_overview.png" alt="Gauntlex brand overview" width="800">
+
 # Gauntlex
 
-An AI-guided, project-based coding education platform delivering the 01-edu
-curriculum one task at a time, with a catalog for upcoming language and framework curricula.
-See [Learning paths](docs/learning-paths.md) for signup, course selection, and
-progress details. See [TypeScript curriculum integration](docs/typescript-curriculum.md)
-for course updates and its independent progress model. See [Python curriculum integration](docs/python-curriculum.md)
-for the 409-challenge Python course, supplied checks, and archived legacy progress.
-See [Gauntlex.md](Gauntlex.md) for the full
-product description and [01-CURRICULUM-MAP.md](01-CURRICULUM-MAP.md) for the
-curriculum research this platform is built on.
+**Solve. Build. Prove. Move forward.**
+
+An AI-guided, project-based programming education platform.
+
+[Live application](https://gauntlex.vercel.app/) · [Learning paths](docs/learning-paths.md) · [Product overview](Gauntlex.md)
+
+![React](https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![Go](https://img.shields.io/badge/Go-00ADD8?style=flat-square&logo=go&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
+
+</div>
+
+## Overview
+
+Gauntlex is designed for learners who want to develop practical programming ability through a sequence of increasingly challenging tasks. Rather than treating a lesson as complete after reading it, the platform combines guided reasoning, code execution, formal evaluation and progress tracking.
+
+| Capability | Purpose |
+| --- | --- |
+| AI Guide | Helps learners reason through problems without relying on ready-made answers. |
+| AI Auditor | Supports evaluation and assessment of submitted work. |
+| Execution workers | Run code in isolated Docker or managed E2B environments. |
+| Sequential progression | Unlocks eligible tasks after formal evaluation. |
+| Learning paths | Organizes the 01-edu, Python and TypeScript curricula. |
+| Persistent workspace | Stores progress, notes, preferences and execution history in PostgreSQL. |
+
+## Learning workflow
+
+```mermaid
+flowchart LR
+  A[Read challenge] --> B[Reason with Guide]
+  B --> C[Write and run code]
+  C --> D[Submit for evaluation]
+  D --> E{Pass?}
+  E -->|Yes| F[Next eligible challenge]
+  E -->|No| B
+```
+
+### Curriculum highlights
+
+- [Python course](docs/python-curriculum.md): 409 challenges, from fundamentals to application development.
+- [TypeScript course](docs/typescript-curriculum.md): independent progress and focused tasks.
+- [01-edu curriculum mapping](01-CURRICULUM-MAP.md): source curriculum research and integration.
+
+Gauntlex is an independent project that integrates curriculum material from upstream sources; it is not an official 01-edu or Learn2Earn service. Imported content remains subject to its original terms.
+
+> **Project status:** active development. Formal grading requires a configured execution worker and server-owned tests. Not every imported challenge has an available evaluator.
 
 ## Repo layout
 
