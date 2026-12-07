@@ -52,6 +52,13 @@ Gauntlex is an independent project that integrates curriculum material from upst
 
 > **Project status:** active development. Formal grading requires a configured execution worker and server-owned tests. Not every imported challenge has an available evaluator.
 
+## AI engineering experiments
+
+- [Retrieval and RAG prototype](experiments/retrieval/README.md): a reproducible Python benchmark comparing question-to-document retrieval using a TF-IDF baseline, with an optional pretrained embedding encoder and an optional LLM generation path.
+- Initial local baseline: Recall@1 and Recall@3 of 10/12 (83.33%), MRR 0.8333 on eight public architecture summaries and twelve hand-labelled development questions. This is not a production metric; dense retrieval and generation remain unverified.
+
+The experiment is independent of the deployed Guide and Auditor. See its documentation for reproduction commands, error analysis and next steps.
+
 ## Repo layout
 
 ```
