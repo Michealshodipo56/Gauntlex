@@ -1,5 +1,5 @@
 <div align="center">
-<img src="assets/banner.jpg" alt="Gauntlex — Learn by Building Real Projects" width="100%">
+<a href="https://gauntlex.vercel.app/"><img src="assets/banner.jpg" alt="Gauntlex project preview" width="900"></a>
 
 # Gauntlex
 
@@ -16,6 +16,14 @@ An AI-guided, project-based programming education platform.
 ![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
 
 </div>
+
+## At a glance
+
+| Explore | What it does |
+| --- | --- |
+| **Solve** | Work through sequential programming challenges with AI guidance. |
+| **Build** | Test your own solutions and iterate inside the learning workflow. |
+| **Prove** | Explain your reasoning during the audit before moving forward. |
 
 ## Overview
 
