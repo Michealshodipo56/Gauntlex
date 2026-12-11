@@ -211,7 +211,7 @@ func (s *Store) addAuthoredAuditProgress(ctx context.Context, userID, courseID s
 		if summary.Status == SubmissionPassed {
 			snapshot.AuditPassed = append(snapshot.AuditPassed, slug)
 		}
-		if summary.Status == SubmissionAwaitingAudit || summary.Status == SubmissionAuditInProgress {
+		if (summary.Status == SubmissionAwaitingAudit || summary.Status == SubmissionAuditInProgress) && summary.AuditID != "" {
 			snapshot.Submitted = append(snapshot.Submitted, slug)
 			snapshot.PendingAudits[slug] = summary.AuditID
 		}

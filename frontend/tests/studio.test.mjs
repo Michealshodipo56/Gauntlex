@@ -16,7 +16,7 @@ const { experimentGreeting } = await load("../src/lib/landingExperiment.ts");
 const { resolveApiBaseUrl } = await load("../src/lib/api.ts");
 const { siteUrl, absoluteAsset, sharePreview } = await load("../src/lib/siteMeta.ts");
 const { markdownToHtml } = await load("../src/lib/markdown.ts");
-const { learningPaths, findLearningPath, learningPathDestination, authDestination, readSignupDraft, SIGNUP_DRAFT_KEY } = await load("../src/lib/learningPaths.ts");
+const { learningPaths, findLearningPath, learningPathDestination, authDestination, signupCallbackURL, readSignupDraft, SIGNUP_DRAFT_KEY } = await load("../src/lib/learningPaths.ts");
 const { loadLearningSelection, saveLearningSelection } = await load("../src/lib/learningPathsApi.ts");
 const typeScriptSequence = JSON.parse(await readFile(new URL("../../typescript-curriculum/curriculum/sequence.json", import.meta.url), "utf8"));
 const { pythonModules, pythonUnits } = await load("../src/generated/pythonCurriculum.ts");
@@ -151,6 +151,7 @@ test("signup always opens course selection; login preserves safe internal destin
   assert.equal(authDestination("sign-in", null), "/dashboard");
   assert.equal(authDestination("sign-in", "/tasks/hello"), "/tasks/hello");
   for (const unsafe of ["https://elsewhere.example", "//elsewhere.example", "/\\elsewhere.example"]) assert.equal(authDestination("sign-in", unsafe), "/dashboard");
+  assert.equal(signupCallbackURL("https://gauntlex.vercel.app"), "https://gauntlex.vercel.app/learn");
 });
 
 test("Gauntlex Core, TypeScript, and Python are released curricula", () => {

@@ -82,10 +82,14 @@ export function CurriculumProgressProvider({
     if (!isLoaded || !userId) return;
     let mounted = true;
     let request = 0;
+    let pending = false;
     const refresh = () => {
       const currentRequest = ++request;
       void api<Partial<SavedProgress>>("/api/me/progress")
         .then((state) => {
+          pending = Object.values(state.submissions || {}).some(item =>
+            ["submitted", "testing"].includes(item.status) ||
+            (item.status === "awaiting_audit" && !item.auditId));
           if (mounted && currentRequest === request)
             setProgress({
               ...normalizeProgress(state),
@@ -106,10 +110,16 @@ export function CurriculumProgressProvider({
         });
     };
     refresh();
+    // Formal checks continue after a learner leaves the task. Reconcile the
+    // server state on return, including audit-session creation.
+    const poll = window.setInterval(() => {
+      if (pending && document.visibilityState === "visible") refresh();
+    }, 3000);
     window.addEventListener("gauntlex-progress", refresh);
     window.addEventListener("gauntlex-course-changed", refresh);
     return () => {
       mounted = false;
+      window.clearInterval(poll);
       window.removeEventListener("gauntlex-progress", refresh);
       window.removeEventListener("gauntlex-course-changed", refresh);
     };

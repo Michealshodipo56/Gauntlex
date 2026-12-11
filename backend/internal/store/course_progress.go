@@ -13,6 +13,7 @@ var (
 	ErrCourseNotEnrolled   = errors.New("course is not enrolled")
 	ErrCourseUnitLocked    = errors.New("course unit is locked")
 	ErrCourseUnitUnchecked = errors.New("pass formal evaluation and the audit before completing this challenge")
+	ErrTypeScriptUnchecked = errors.New("pass this TypeScript unit's server checks before completing it")
 )
 
 func (s *Store) ActiveLearningPath(ctx context.Context, userID string) (string, error) {
@@ -144,6 +145,9 @@ func (s *Store) CompleteCourseUnit(ctx context.Context, userID, courseID, slug s
 	}
 	if IsAuthoredCourse(courseID) {
 		return ErrCourseUnitUnchecked
+	}
+	if courseID == "typescript" && !checksPassed {
+		return ErrTypeScriptUnchecked
 	}
 	if _, err = tx.Exec(ctx, `UPDATE user_course_progress SET status='completed',attempts=attempts+1,completed_at=COALESCE(completed_at,now()),updated_at=now() WHERE user_id=$1 AND course_id=$2 AND unit_slug=$3`, userID, courseID, slug); err != nil {
 		return err

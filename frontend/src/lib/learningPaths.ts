@@ -124,6 +124,12 @@ export function authDestination(
     : "/dashboard";
 }
 
+export function signupCallbackURL(origin: string) {
+  // Signup always enters the learning-path chooser. Never derive a redirect
+  // from an untrusted query string or the separate Auth service's origin.
+  return new URL(authDestination("sign-up", null), origin).toString();
+}
+
 export interface SignupDraft {
   firstName: string;
   lastName: string;

@@ -3,6 +3,7 @@ package httpserver
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
 	"strings"
@@ -11,9 +12,11 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/Michealshodipo56/gauntlex/backend/internal/ai"
 	"github.com/Michealshodipo56/gauntlex/backend/internal/curriculum"
+	"github.com/Michealshodipo56/gauntlex/backend/internal/guide"
 	"github.com/Michealshodipo56/gauntlex/backend/internal/sandbox"
 	"github.com/Michealshodipo56/gauntlex/backend/internal/store"
 )
@@ -224,14 +227,36 @@ func (s *Server) handleGuide(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var contextPrompt string
+	contextPrompt := guideRole + guideWorkspaceRules
+	var openedTitle, brief string
+	var attempts int
 	switch input.Mode {
 	case "playground":
-		contextPrompt = "You are Gauntlex AI Guide in the Playground. The learner is experimenting freely and is NOT working on a curriculum task. Answer only about the code, question, and terminal output they provide. Never mention curriculum assignments, task briefs, expected outputs from a learning path, or what an assignment asks for. Be concise, Socratic, encouraging, and ask a useful follow-up question. Do not paste the learner's full source back. Quote at most a few short lines. Always finish your last sentence.\n" + guideWorkspaceRules
-	default:
+		contextPrompt += "\nYou are in the Playground, not in a course workspace. Help with the provided code, question, or terminal output. You may answer explicitly asked platform questions, but do not assume an assignment is open or claim Playground work affects progress."
+	case "platform":
+		if input.SubjectSlug != "" {
+			http.Error(w, "platform mode does not accept a subject slug", http.StatusBadRequest)
+			return
+		}
+		contextPrompt += "\nThis is the general AI Guide page. No task workspace is open here. Use the recorded active course and current task when answering learner progress questions."
+	case "", "course":
 		if input.SubjectSlug == "" {
 			http.Error(w, "subject slug is required", http.StatusBadRequest)
 			return
+		}
+		if strings.HasPrefix(input.SubjectSlug, "typescript-") {
+			title, err := s.store.GuideTypeScriptUnit(r.Context(), userID, input.SubjectSlug)
+			if errors.Is(err, pgx.ErrNoRows) {
+				http.Error(w, "task is locked or unavailable in the active course", http.StatusForbidden)
+				return
+			}
+			if err != nil {
+				http.Error(w, "could not look up the task", http.StatusServiceUnavailable)
+				return
+			}
+			openedTitle = title
+			contextPrompt += "\nThis is a focused TypeScript challenge. Use the instructions and controls on this course screen. Do not tell this learner to use the Core/Python submit-and-audit flow."
+			break
 		}
 		subject, err := s.store.SubjectBySlug(r.Context(), input.SubjectSlug)
 		if err != nil {
@@ -248,20 +273,40 @@ func (s *Server) handleGuide(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "trusted task context unavailable", http.StatusInternalServerError)
 			return
 		}
-		attempts := s.store.AttemptsForSubject(r.Context(), userID, subject.ID)
-
-		contextPrompt = "You are Gauntlex AI Guide. Help learners reason about programming tasks without giving them a complete solution or runnable answer. Be concise, Socratic, encouraging, and ask a useful follow-up question. Do not paste the learner's full source back. Quote at most a few short lines. Always finish your last sentence.\n" + guideWorkspaceRules
+		openedTitle, brief = subject.Title, trusted.Brief
+		attempts = s.store.AttemptsForSubject(r.Context(), userID, subject.ID)
 		if strings.HasPrefix(input.SubjectSlug, "python-") {
-			contextPrompt += "\nThis is a Python task in the standard task workspace. To try the program, the learner types a command such as `python main.py` or `python3 main.py` in the terminal, using the filename open in the editor. This screen has no Run button."
+			contextPrompt += "\nThis is a Python task in the standard task workspace. Try the program by typing a command such as `python main.py` using the filename open in the editor. This screen has no Run button."
 		}
 		if strings.HasPrefix(input.SubjectSlug, "shell-") {
-			contextPrompt += "\nThis is a Shell task in the Shell workspace. The learner creates and edits files in the file panel, makes a script runnable with `chmod +x` when needed, and tries commands such as `bash solution.sh` or `./solution.sh` in the terminal, which shows stdout, stderr and the exit status. Each command runs in an isolated sandbox: files and the current directory persist between commands, but shell variables and background processes do not. The terminal also understands `check`, which runs the same checks as the \"Run challenge checks\" button. The task's deliverable file names are in the task contract. Never write the whole script for the learner; point at the command, option, quoting rule or exit-status behavior to reconsider."
+			contextPrompt += "\nThis is the Shell workspace. Edit files and try Bash commands in the terminal. Use Run challenge checks or the terminal check command before the audit; do not tell this learner to use the standard Submit for Evaluation button."
 		}
-		contextPrompt += "\n\nActive subject: " + input.SubjectSlug + "\nSubject brief:\n" + limitText(trusted.Brief, 12000)
-		if attempts > 0 {
-			contextPrompt += "\nThe learner has made failed attempts. Increase hint specificity while still withholding a complete runnable solution."
+	default:
+		http.Error(w, "unrecognized Guide mode", http.StatusBadRequest)
+		return
+	}
+
+	question := guideQuestion(input.Message)
+	context := guideContext{References: guide.Retrieve(question)}
+	openedSlug := ""
+	if openedTitle != "" {
+		openedSlug = input.SubjectSlug
+		context.Opened = &guideOpenedTask{Slug: openedSlug, Title: openedTitle, PublicBrief: guide.Truncate(brief, 8000), Attempts: attempts}
+	}
+	if input.Mode != "playground" {
+		ctx, cancel := contextWithGuideLookupTimeout(r.Context())
+		path, pathErr := s.store.ActiveLearningPath(ctx, userID)
+		progress, progressErr := s.store.GuideProgress(ctx, userID, question, openedSlug)
+		cancel()
+		if pathErr == nil && progressErr == nil {
+			context.ActiveCourse = path
+			context.LearnerProgress = progress
+			context.ProgressAvailable = true
+		} else {
+			log.Printf("Guide progress lookup failed: path=%v, progress=%v", pathErr, progressErr)
 		}
 	}
+	contextPrompt += formatGuideContext(context)
 
 	response, err := s.ai.Complete(r.Context(), ai.CompleteRequest{
 		Messages: []ai.Message{

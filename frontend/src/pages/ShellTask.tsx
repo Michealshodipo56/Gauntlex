@@ -266,7 +266,7 @@ function WorkspaceBody({
 
   const completed = progress.completed.includes(unit.slug);
   const summary = progress.submissions[unit.slug];
-  const awaitingAudit = !completed && Boolean(summary && ["awaiting_audit", "audit_in_progress"].includes(summary.status));
+  const awaitingAudit = !completed && Boolean(summary?.auditId && ["awaiting_audit", "audit_in_progress"].includes(summary.status));
   const next = nextShellUnit(unit);
   const previous = previousShellUnit(unit);
   const activeEntry = findEntry(workspace, activePath);
@@ -394,6 +394,10 @@ function WorkspaceBody({
       window.dispatchEvent(new CustomEvent("gauntlex-progress"));
       if (result.submission.status === "test_failed") {
         setFailureFeedback(feedback || "The server checks did not pass.");
+        return;
+      }
+      if (!result.audit) {
+        setSubmitError("Evaluation is in progress or the audit is being prepared. Your attempt is saved; check back shortly.");
         return;
       }
       setSuccessfulSubmissionId(result.submission.id);
@@ -798,6 +802,9 @@ function WorkspaceBody({
               <button onClick={() => void openAudit()} className="mt-3 w-full rounded-lg border border-violet-400 py-3 text-sm font-bold text-violet-200">
                 Proceed with pending Audit <ArrowRight className="ml-2 inline" size={15} />
               </button>
+            )}
+            {!completed && summary?.status === "awaiting_audit" && !summary.auditId && (
+              <button onClick={() => void openAudit()} className="mt-3 w-full rounded-lg border border-violet-400 py-3 text-sm font-bold text-violet-200">Prepare audit questions</button>
             )}
             {submitError && <p role="alert" className="mt-3 text-xs leading-5 text-red-300">{submitError}</p>}
             {completed && next && <Link to={shellTaskHref(next)} className="mt-3 block w-full rounded-lg bg-lime py-3 text-center text-sm font-bold text-[#10130a]">Continue to {next.id}</Link>}
