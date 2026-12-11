@@ -41,6 +41,10 @@ func (s *Server) handleSelectLearningPath(w http.ResponseWriter, r *http.Request
 		http.Error(w, "Choose a valid learning path.", 400)
 		return
 	}
+	if input.Path == "typescript" && !typeScriptCourseOpen {
+		http.Error(w, "TypeScript is temporarily closed while its task checks are completed.", http.StatusLocked)
+		return
+	}
 	input.FirstName = strings.TrimSpace(input.FirstName)
 	input.LastName = strings.TrimSpace(input.LastName)
 	input.Username = strings.ToLower(strings.TrimSpace(input.Username))

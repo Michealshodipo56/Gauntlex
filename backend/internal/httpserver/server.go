@@ -244,6 +244,10 @@ func (s *Server) handleGuide(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "subject slug is required", http.StatusBadRequest)
 			return
 		}
+		if strings.HasPrefix(input.SubjectSlug, "typescript-") && !typeScriptCourseOpen {
+			http.Error(w, "TypeScript is temporarily closed while its task checks are completed.", http.StatusLocked)
+			return
+		}
 		if strings.HasPrefix(input.SubjectSlug, "typescript-") {
 			title, err := s.store.GuideTypeScriptUnit(r.Context(), userID, input.SubjectSlug)
 			if errors.Is(err, pgx.ErrNoRows) {

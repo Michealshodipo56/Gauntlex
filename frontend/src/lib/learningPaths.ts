@@ -48,11 +48,11 @@ export const learningPaths: LearningPath[] = [
   {
     id: "typescript",
     name: "TypeScript",
-    subtitle: "427 ordered units across 22 modules",
+    subtitle: "Coming soon",
     description:
-      "Build confidence from primitive annotations through generics, type transformations, recursive types, and compiler-scale constraints.",
+      "This course is paused while we finish its task-specific evaluation checks. Your existing progress is saved.",
     color: "#3178C6",
-    available: true,
+    available: false,
   },
   {
     id: "react",
@@ -107,7 +107,7 @@ export const learningPaths: LearningPath[] = [
 export const findLearningPath = (id: string) =>
   learningPaths.find((path) => path.id === id);
 export const learningPathDestination = (id: string) =>
-  id === "typescript" || id === "python" || id === "shell"
+  id === "python" || id === "shell"
     ? "/curriculum"
     : findLearningPath(id)?.available
       ? "/dashboard"

@@ -40,7 +40,7 @@ import { AccountMenu } from "../components/platform/AccountMenu";
 import { SelectMenu } from "../components/platform/SelectMenu";
 import { ProgressState } from "../components/platform/ProgressState";
 import { useLearningPaths } from "../lib/useLearningPaths";
-import { TypeScriptCurriculum } from "./TypeScriptCurriculum";
+import { TypeScriptPaused } from "../components/platform/TypeScriptPaused";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 type ModStatus = "completed" | "current" | "locked";
@@ -910,7 +910,7 @@ function CoreCurriculumBrowser() {
 export function CurriculumBrowser() {
   const { activePath } = useLearningPaths();
   return activePath === "typescript" ? (
-    <TypeScriptCurriculum />
+    <TypeScriptPaused />
   ) : (
     <CoreCurriculumBrowser key={activePath} />
   );

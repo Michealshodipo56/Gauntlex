@@ -9,7 +9,7 @@
     "title": "Select or switch learning paths",
     "path": "/learn",
     "terms": ["switch course", "choose path", "learning paths", "enrol", "enroll", "switch tracks", "change language", "available courses", "coming soon", "other tracks", "restore progress"],
-    "content": "Gauntlex Core, Python, Shell and TypeScript are the selectable learning paths. Use Learning Paths to select or switch your active course; each course keeps separate progress. If a course or task is marked Coming soon or unavailable, it cannot be completed yet. Go to Dashboard to resume the active course."
+    "content": "Gauntlex Core, Python and Shell are selectable learning paths. TypeScript is temporarily closed while task-specific verification is completed; existing progress is saved. Use Learning Paths to switch to an available course. Each course keeps separate progress. If a course or task is marked Coming soon or unavailable, it cannot be completed yet."
   },
   {
     "title": "Dashboard and curriculum",
@@ -21,7 +21,7 @@
     "title": "Progress and completion states",
     "path": "/progress",
     "terms": ["progress", "completed", "have i done", "what did i finish", "finished", "attempts", "results", "passed", "xp", "streak", "pending audit", "history"],
-    "content": "Progress records completed tasks, attempts and the next available task for the active course. A successful terminal run alone does not mark a challenge complete. Submitted or awaiting audit does not mean completed. An audit pass completes a Core, Python or Shell challenge; TypeScript uses its focused course completion flow."
+    "content": "Progress records completed tasks, attempts and the next available task for the active course. A successful terminal run alone does not mark a challenge complete. Submitted or awaiting audit does not mean completed. An audit pass completes a Core, Python or Shell challenge. TypeScript is temporarily closed; its previous progress remains saved."
   },
   {
     "title": "Evaluation, audits and unlocks",
@@ -45,7 +45,7 @@
     "title": "TypeScript focused challenges",
     "path": "/curriculum",
     "terms": ["typescript", "tsx", "external exercise", "complete unit", "mark complete", "type checking", "focused workspace"],
-    "content": "TypeScript exercises use their own focused workspace and are completed through that screen, not the general Core/Python submit-and-audit flow. Read the objective and instructions for the current unit; follow the unit's own run and completion controls. Some units refer to an external exercise source."
+    "content": "TypeScript is temporarily closed while each unit's server-verified checks are completed. Existing learner progress is saved. Do not instruct learners to open or complete TypeScript tasks until the course reopens. They can choose Gauntlex Core, Python or Shell in Learning Paths."
   },
   {
     "title": "Playground",
