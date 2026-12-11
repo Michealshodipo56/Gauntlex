@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Michealshodipo56/gauntlex/backend/internal/sandbox"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -56,18 +57,32 @@ func TestCourseCompletionRejectsUnknownCatalogEntries(t *testing.T) {
 	}
 }
 
-func TestTypeScriptCompletionIsPausedWithoutErasingProgress(t *testing.T) {
+func TestTypeScriptCompletionRequiresServerChecksAndUnlocksOnPass(t *testing.T) {
 	f := newShellFixture(t)
 	if err := f.store.SelectLearningPath(f.ctx, f.user, "typescript", "", "", ""); err != nil {
 		t.Fatal(err)
 	}
 	params := map[string]string{"courseID": "typescript", "unitSlug": "typescript-b1-1"}
-	response := f.call(f.server.handleCompleteCourseUnit, params, map[string]any{"files": map[string]string{"main.ts": "let username: string = 'Ada';"}})
-	if response.Code != http.StatusLocked {
-		t.Fatalf("paused course completion: %d %s", response.Code, response.Body.String())
+	complete := func(code string) *httptest.ResponseRecorder {
+		return f.call(f.server.handleCompleteCourseUnit, params, map[string]any{"files": map[string]string{"main.ts": code}})
+	}
+	if response := complete("// run succeeded"); response.Code != http.StatusBadRequest {
+		t.Fatalf("run-only completion: %d %s", response.Code, response.Body.String())
+	}
+	f.runner.override = &sandbox.Result{ExitCode: 1}
+	if response := complete("let username: string = ''; "); response.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("incorrect source: %d %s", response.Code, response.Body.String())
 	}
 	progress, err := f.store.CourseProgressForUser(f.ctx, f.user, "typescript")
 	if err != nil || len(progress.Completed) != 0 || progress.Current != "typescript-b1-1" {
-		t.Fatalf("paused course changed progress: %+v %v", progress, err)
+		t.Fatalf("incorrect solution unlocked next task: %+v %v", progress, err)
+	}
+	f.runner.override = &sandbox.Result{Passed: true, ExitCode: 0}
+	if response := complete("let username: string = 'Ada';"); response.Code != http.StatusOK {
+		t.Fatalf("correct source: %d %s", response.Code, response.Body.String())
+	}
+	progress, err = f.store.CourseProgressForUser(f.ctx, f.user, "typescript")
+	if err != nil || len(progress.Completed) != 1 || progress.Current != "typescript-b1-2" {
+		t.Fatalf("passing checks did not unlock next task: %+v %v", progress, err)
 	}
 }

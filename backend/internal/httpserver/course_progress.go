@@ -45,10 +45,6 @@ func (s *Server) handleCompleteCourseUnit(w http.ResponseWriter, r *http.Request
 		http.Error(w, "course unit not found", http.StatusNotFound)
 		return
 	}
-	if courseID == "typescript" && !typeScriptCourseOpen {
-		http.Error(w, "TypeScript is temporarily closed while its task checks are completed.", http.StatusLocked)
-		return
-	}
 	if courseID == "typescript" {
 		var input struct {
 			Files map[string]string `json:"files"`
