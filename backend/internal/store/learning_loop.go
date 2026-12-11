@@ -161,6 +161,53 @@ func (s *Store) SubmissionForUser(ctx context.Context, userID, id string) (*Subm
 	return &submission, err
 }
 
+// RecoverStaleEvaluation releases a durable attempt after its worker was
+// interrupted (for example, an API restart). A live evaluation has a 45s
+// deadline; the longer lease prevents a retry from running it twice.
+func (s *Store) RecoverStaleEvaluation(ctx context.Context, userID, slug string) error {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	var id, subjectID, courseID string
+	err = tx.QueryRow(ctx, `SELECT su.id,COALESCE(su.subject_id::text,''),COALESCE(su.course_id,'')
+	 FROM submissions su LEFT JOIN subjects subject ON subject.id=su.subject_id
+	 WHERE su.user_id=$1 AND COALESCE(subject.slug,su.unit_slug)=$2
+	 AND su.status IN ('submitted','testing') AND su.updated_at < now()-interval '90 seconds'
+	 ORDER BY su.attempt_number DESC LIMIT 1 FOR UPDATE OF su`, userID, slug).Scan(&id, &subjectID, &courseID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return tx.Commit(ctx)
+	}
+	if err != nil {
+		return err
+	}
+	if _, err = tx.Exec(ctx, `UPDATE submissions SET status='test_failed',learner_feedback='The evaluation was interrupted. Submit again to retry.',updated_at=now() WHERE id=$1 AND status IN ('submitted','testing')`, id); err != nil {
+		return err
+	}
+	if courseID == "" {
+		if _, err = tx.Exec(ctx, `UPDATE user_progress SET status='test_failed',updated_at=now() WHERE user_id=$1 AND subject_id=$2 AND status IN ('submitted','testing')`, userID, subjectID); err != nil {
+			return err
+		}
+	}
+	return tx.Commit(ctx)
+}
+
+func (s *Store) PendingSubmissionForUser(ctx context.Context, userID, slug string) (*Submission, error) {
+	var id string
+	err := s.pool.QueryRow(ctx, `SELECT su.id FROM submissions su LEFT JOIN subjects subject ON subject.id=su.subject_id
+	 WHERE su.user_id=$1 AND COALESCE(subject.slug,su.unit_slug)=$2
+	 AND su.status IN ('submitted','testing','awaiting_audit','audit_in_progress')
+	 ORDER BY su.attempt_number DESC LIMIT 1`, userID, slug).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return s.SubmissionForUser(ctx, userID, id)
+}
+
 func (s *Store) AuditForSubmission(ctx context.Context, userID, submissionID string) (*AuditSession, error) {
 	var id string
 	err := s.pool.QueryRow(ctx, `SELECT id FROM audit_sessions WHERE submission_id=$1 AND user_id=$2`, submissionID, userID).Scan(&id)

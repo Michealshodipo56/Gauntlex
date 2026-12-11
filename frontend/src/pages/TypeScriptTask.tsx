@@ -219,11 +219,17 @@ function FocusedTask() {
 
   const complete = async () => {
     if (completing) return;
+    if (status === "completed") {
+      if (next) navigate(taskHref(next));
+      else navigate("/progress");
+      return;
+    }
     setCompleting(true);
     setCompletionError("");
     try {
       await api(`/api/courses/${courseId}/units/${unit.slug}/complete`, {
         method: "POST",
+        body: JSON.stringify({ files: { [filename]: code } }),
       });
       window.dispatchEvent(new Event("gauntlex-progress"));
       if (next) navigate(taskHref(next));
@@ -275,8 +281,7 @@ function FocusedTask() {
     }
   };
 
-  const ready =
-    status === "completed" || (unit.external ? sourceOpened : successfulRun);
+  const ready = status === "completed" || (isPython ? (unit.external ? sourceOpened : successfulRun) : Boolean(code.trim()));
 
   return (
     <div
@@ -660,6 +665,8 @@ function FocusedTask() {
             <p className="mt-3 text-xs leading-5 text-slate-400">
               {status === "completed"
                 ? "Your progress is saved. Continue whenever you are ready."
+                : !isPython
+                  ? "Submit your code for the server's task-specific checks. A successful Run alone does not complete a unit."
                 : unit.external
                   ? "Open the authored exercise before continuing."
                   : isPython ? "Pass the challenge checks before continuing." : "Run your solution successfully from the terminal before continuing."}

@@ -42,6 +42,9 @@ func TestGuideProgressUsesOwnedUnlockedAndCompletedTasks(t *testing.T) {
 	if _, err := st.GuideTypeScriptUnit(ctx, "guide-owner", otherSlug); err == nil {
 		t.Fatal("locked TypeScript unit exposed")
 	}
+	if err := st.RecordCourseUnitCheck(ctx, "guide-owner", "typescript", ownerSlug, true); err != nil {
+		t.Fatal(err)
+	}
 	if err := st.CompleteCourseUnit(ctx, "guide-owner", "typescript", ownerSlug); err != nil {
 		t.Fatal(err)
 	}

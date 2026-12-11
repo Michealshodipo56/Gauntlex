@@ -127,8 +127,25 @@ func (s *Server) handleSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	learnerFiles, _ := json.Marshal(storedFiles)
+	if err = s.store.RecoverStaleEvaluation(r.Context(), userID, subject.Slug); err != nil {
+		http.Error(w, "could not recover evaluation", 500)
+		return
+	}
+	if pending, pendingErr := s.store.PendingSubmissionForUser(r.Context(), userID, subject.Slug); pendingErr != nil {
+		http.Error(w, "could not check pending evaluation", 500)
+		return
+	} else if pending != nil {
+		s.respondWithPendingSubmission(w, r, userID, pending)
+		return
+	}
 	submission, err := s.store.CreateSubmission(r.Context(), userID, *subject, string(formal.Language), learnerFiles)
 	if errors.Is(err, store.ErrSubjectLocked) {
+		// Another request may have created the attempt between the lookup and
+		// the transactional progress lock. Return it instead of evaluating twice.
+		if pending, e := s.store.PendingSubmissionForUser(r.Context(), userID, subject.Slug); e == nil && pending != nil {
+			s.respondWithPendingSubmission(w, r, userID, pending)
+			return
+		}
 		http.Error(w, "task is locked or already being evaluated", 403)
 		return
 	}
@@ -137,12 +154,16 @@ func (s *Server) handleSubmit(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "failed to create submission", 500)
 		return
 	}
-	if err = s.store.TransitionSubmission(r.Context(), userID, submission.ID, store.SubmissionSubmitted, store.SubmissionTesting); err != nil {
+	// The worker and result write must outlive an HTTP disconnect. The outer
+	// deadline bounds resource usage; a process crash is released by the lease.
+	evaluationCtx, evaluationCancel := context.WithTimeout(context.WithoutCancel(r.Context()), 60*time.Second)
+	defer evaluationCancel()
+	if err = s.store.TransitionSubmission(evaluationCtx, userID, submission.ID, store.SubmissionSubmitted, store.SubmissionTesting); err != nil {
 		http.Error(w, "failed to begin formal evaluation", 409)
 		return
 	}
 	submission.Status = store.SubmissionTesting
-	ctx, cancel := context.WithTimeout(r.Context(), 45*time.Second)
+	ctx, cancel := context.WithTimeout(evaluationCtx, 45*time.Second)
 	defer cancel()
 	result, runErr := s.runner.Run(ctx, formal)
 	if runErr != nil {
@@ -161,7 +182,7 @@ func (s *Server) handleSubmit(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	internal, _ := json.Marshal(map[string]any{"stdout": result.Stdout, "stderr": result.Stderr, "exitCode": result.ExitCode, "timedOut": result.TimedOut, "durationMs": result.DurationMS})
-	if err = s.store.RecordFormalResult(r.Context(), userID, *submission, passed, result.ExitCode, result.TimedOut, result.DurationMS, feedback, internal); err != nil {
+	if err = s.store.RecordFormalResult(evaluationCtx, userID, *submission, passed, result.ExitCode, result.TimedOut, result.DurationMS, feedback, internal); err != nil {
 		http.Error(w, "failed to store test result", 500)
 		return
 	}
@@ -173,12 +194,20 @@ func (s *Server) handleSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 	submission.Status = store.SubmissionAwaitingAudit
 	submission.LearnerFeedback = feedback
-	audit, err := s.prepareAudit(r.Context(), userID, *submission, *subject)
+	audit, err := s.prepareAudit(evaluationCtx, userID, *submission, *subject)
 	if err != nil {
 		writeJSON(w, 201, submissionResponse{Submission: submission})
 		return
 	}
 	writeJSON(w, 201, submissionResponse{Submission: submission, Audit: audit})
+}
+
+func (s *Server) respondWithPendingSubmission(w http.ResponseWriter, r *http.Request, userID string, pending *store.Submission) {
+	response := submissionResponse{Submission: pending}
+	if pending.Status == store.SubmissionAwaitingAudit || pending.Status == store.SubmissionAuditInProgress {
+		response.Audit, _ = s.store.AuditForSubmission(r.Context(), userID, pending.ID)
+	}
+	writeJSON(w, http.StatusAccepted, response)
 }
 
 func safeTestFeedback(result *sandbox.Result, passed bool) string {

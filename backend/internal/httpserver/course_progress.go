@@ -45,13 +45,57 @@ func (s *Server) handleCompleteCourseUnit(w http.ResponseWriter, r *http.Request
 		http.Error(w, "course unit not found", http.StatusNotFound)
 		return
 	}
+	if courseID == "typescript" {
+		var input struct {
+			Files map[string]string `json:"files"`
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, sandbox.MaxRequestBytes)
+		decoder := json.NewDecoder(r.Body)
+		decoder.DisallowUnknownFields()
+		if decoder.Decode(&input) != nil || len(input.Files) != 1 {
+			http.Error(w, "submit the TypeScript source for server verification", http.StatusBadRequest)
+			return
+		}
+		request, err := courses.PrepareTypeScriptCheck(slug, input.Files["main.ts"])
+		if errors.Is(err, courses.ErrTypeScriptCheckUnavailable) {
+			http.Error(w, err.Error(), http.StatusUnprocessableEntity)
+			return
+		}
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		if !s.authoredUnitUnlocked(w, r, userID, courseID, slug) {
+			return
+		}
+		if s.runner == nil {
+			http.Error(w, "secure execution service is unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 45*time.Second)
+		defer cancel()
+		result, err := s.runner.Run(ctx, request)
+		if err != nil {
+			http.Error(w, "TypeScript checks are temporarily unavailable", http.StatusBadGateway)
+			return
+		}
+		passed := result.Passed && result.ExitCode == 0 && !result.TimedOut
+		if err := s.store.RecordCourseUnitCheck(r.Context(), userID, courseID, slug, passed); err != nil {
+			http.Error(w, "could not record TypeScript check", http.StatusConflict)
+			return
+		}
+		if !passed {
+			http.Error(w, "The solution did not pass this unit's server checks. Review the objective and retry.", http.StatusUnprocessableEntity)
+			return
+		}
+	}
 	if err := s.store.CompleteCourseUnit(r.Context(), userID, courseID, slug); err != nil {
 		switch {
 		case errors.Is(err, store.ErrCourseNotEnrolled):
 			http.Error(w, "switch to this course before updating its progress", http.StatusConflict)
 		case errors.Is(err, store.ErrCourseUnitLocked):
 			http.Error(w, "course unit is locked", http.StatusForbidden)
-		case errors.Is(err, store.ErrCourseUnitUnchecked):
+		case errors.Is(err, store.ErrCourseUnitUnchecked), errors.Is(err, store.ErrTypeScriptUnchecked):
 			http.Error(w, err.Error(), http.StatusConflict)
 		default:
 			http.Error(w, "could not update course progress", http.StatusInternalServerError)

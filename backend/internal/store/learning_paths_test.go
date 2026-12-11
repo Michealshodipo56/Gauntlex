@@ -56,6 +56,12 @@ func TestLearningPathSelectionAndProfile(t *testing.T) {
 	if err != nil || progress.Total != 427 || progress.Current != "typescript-b1-1" {
 		t.Fatalf("initial TypeScript progress: %+v, %v", progress, err)
 	}
+	if err = st.CompleteCourseUnit(ctx, userID, "typescript", "typescript-b1-1"); !errors.Is(err, ErrTypeScriptUnchecked) {
+		t.Fatalf("unchecked TypeScript unit completed: %v", err)
+	}
+	if err = st.RecordCourseUnitCheck(ctx, userID, "typescript", "typescript-b1-1", true); err != nil {
+		t.Fatal(err)
+	}
 	if err = st.CompleteCourseUnit(ctx, userID, "typescript", "typescript-b1-1"); err != nil {
 		t.Fatal(err)
 	}

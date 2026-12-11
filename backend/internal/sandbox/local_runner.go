@@ -75,6 +75,8 @@ func (l *LocalRunner) Run(ctx context.Context, req SubmitRequest) (*Result, erro
 func localCommand(req SubmitRequest) (string, []string, error) {
 	if req.Mode == "test" {
 		switch req.Language {
+		case LanguageTypeScript:
+			return "sh", []string{"-lc", "tsc --strict --noEmit --skipLibCheck main.ts && tsx main.ts"}, nil
 		case LanguageGo:
 			if err := ensureGoMod(req); err != nil {
 				return "", nil, err

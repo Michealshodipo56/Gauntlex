@@ -6,7 +6,7 @@ import { Mail, Lock, Eye, EyeOff, User } from "lucide-react";
 import { FcGoogle } from "react-icons/fc";
 import { SiGithub } from "react-icons/si";
 import boyImg from "../../assets/boy.webp";
-import { authDestination, readSignupDraft, SIGNUP_DRAFT_KEY } from "../../lib/learningPaths";
+import { authDestination, readSignupDraft, signupCallbackURL, SIGNUP_DRAFT_KEY } from "../../lib/learningPaths";
 
 interface AuthLayoutProps {
   mode: "sign-in" | "sign-up";
@@ -62,7 +62,10 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
         return;
       } else {
         saveDraft(email.trim().toLowerCase());
-        const created = authResultData(await authClient.signUp.email({ email, password, name: `${firstName.trim()} ${lastName.trim()}` }));
+        // Neon Auth needs an absolute, trusted same-site callback when the
+        // signup request originates from a separate Auth host.
+        const callbackURL = signupCallbackURL(window.location.origin);
+        const created = authResultData(await authClient.signUp.email({ email, password, name: `${firstName.trim()} ${lastName.trim()}`, callbackURL }));
         if (!created?.user) {
           setErrorMsg("Your account could not be created. Please try again.");
           return;

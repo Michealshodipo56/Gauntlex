@@ -64,6 +64,12 @@ test("rejects traversal and unsupported languages", () => {
   assert.throws(() => validateSubmission({ language: "brainfuck", mode: "run", files: { "main.bf": "+" } }), /unsupported language/);
 });
 
+test("formal TypeScript evaluation typechecks before running trusted assertions", () => {
+  const checked = validateSubmission({ language: "typescript", mode: "test", files: { "main.ts": "let username: string = 'Ada';" } });
+  assert.match(checked.command, /^tsc --strict --noEmit/);
+  assert.match(checked.command, /&& tsx main.ts$/);
+});
+
 test("runs in a network-disabled disposable sandbox", async () => {
   const calls = [];
   let killed = false;

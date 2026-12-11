@@ -37,6 +37,44 @@ type shellRunner struct {
 	override *sandbox.Result
 }
 
+type disconnectRunner struct {
+	inner      *shellRunner
+	disconnect context.CancelFunc
+}
+
+func (r *disconnectRunner) Run(ctx context.Context, request sandbox.SubmitRequest) (*sandbox.Result, error) {
+	r.disconnect()
+	return r.inner.Run(ctx, request)
+}
+
+func TestFormalEvaluationSurvivesLeavingPage(t *testing.T) {
+	f := newShellFixture(t)
+	slug := courses.ShellCatalog[0].Slug
+	files, modes := shellSolution(t, slug, false)
+	payload, _ := json.Marshal(submitRequest{SubjectSlug: slug, Files: files, Modes: modes})
+	request := httptest.NewRequest(http.MethodPost, "/api/submissions", bytes.NewReader(payload))
+	ctx, cancel := context.WithCancel(context.WithValue(request.Context(), userIDContextKey, f.user))
+	defer cancel()
+	f.server.runner = &disconnectRunner{inner: f.runner, disconnect: cancel}
+	response := httptest.NewRecorder()
+	f.server.handleSubmit(response, request.WithContext(ctx))
+	if response.Code != http.StatusCreated {
+		t.Fatalf("client disconnect canceled formal result: %d %s", response.Code, response.Body.String())
+	}
+	var result submissionResponse
+	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
+		t.Fatal(err)
+	}
+	if result.Submission.Status != store.SubmissionAwaitingAudit || result.Audit == nil {
+		t.Fatalf("audit not confirmed after disconnect: %+v", result)
+	}
+	// The duplicate POST is reconciled with the saved attempt, not run again.
+	retry := f.call(f.server.handleSubmit, nil, submitRequest{SubjectSlug: slug, Files: files, Modes: modes})
+	if retry.Code != http.StatusAccepted || f.runner.count("test") != 1 {
+		t.Fatalf("retry duplicated formal execution: %d; checks=%d", retry.Code, f.runner.count("test"))
+	}
+}
+
 func (r *shellRunner) Run(_ context.Context, request sandbox.SubmitRequest) (*sandbox.Result, error) {
 	r.mu.Lock()
 	r.requests = append(r.requests, request)
