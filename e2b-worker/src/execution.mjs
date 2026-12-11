@@ -16,7 +16,9 @@ export const limits = Object.freeze({
 const commands = Object.freeze({
   go: { run: "go run ./*.go", test: "go test ./..." },
   javascript: { run: "node main.js", test: "npm test --silent" },
-  typescript: { run: "tsx main.ts", test: "tsc --strict --noEmit --skipLibCheck main.ts && tsx main.ts" },
+  // The sandbox's global TypeScript 7 launcher is extensionless under an ESM
+  // package, which Node 20 cannot execute. Its .js compiler entry point works.
+  typescript: { run: "tsx main.ts", test: 'node "$(npm root -g)/typescript/lib/tsc.js" --strict --noEmit --skipLibCheck main.ts && tsx main.ts' },
   python: { run: "python3 main.py", test: "python3 -m pytest tests -q --tb=no -p no:cacheprovider" },
   rust: { run: "rustc main.rs -o /tmp/gauntlex-app && /tmp/gauntlex-app", test: "cargo test" },
   shell: { run: "sh main.sh", test: "sh ./run_tests.sh" },
