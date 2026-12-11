@@ -5,8 +5,9 @@ set -Eeuo pipefail
 umask 077
 
 revision="${1:-}"
-if [[ ! "$revision" =~ ^[0-9a-f]{40}$ ]]; then
-  echo "Usage: sudo bash deploy-gauntlex-oracle.sh <40-character-merged-commit>" >&2
+expected_prior="${2:-}"
+if [[ ! "$revision" =~ ^[0-9a-f]{40}$ || ! "$expected_prior" =~ ^[0-9a-f]{40}$ ]]; then
+  echo "Usage: sudo bash deploy-gauntlex-oracle.sh <merged-commit> <expected-prior-commit>" >&2
   exit 2
 fi
 
@@ -15,7 +16,6 @@ binary="$root/bin/server"
 worker="$root/e2b-worker/src/execution.mjs"
 release="$root/releases/$revision"
 backup="$root/backups/$(date -u +%Y%m%dT%H%M%SZ)-$revision"
-old_binary_sha=681ec3b9d1f971f2203a33398c2809203b0f69fd35031461fbab0eb85579c5bd
 api_url=https://gauntlex-api.145-241-223-113.nip.io
 modified=0
 completed=0
@@ -63,13 +63,15 @@ systemctl cat gauntlex-backend.service | grep -Fxq "ExecStart=$binary"
 systemctl cat gauntlex-e2b-worker.service | grep -Fxq 'ExecStart=/usr/bin/npm start'
 systemctl is-active --quiet gauntlex-backend.service
 systemctl is-active --quiet gauntlex-e2b-worker.service
-[[ "$(sha256sum "$binary" | cut -d' ' -f1)" == "$old_binary_sha" ]] || {
-  echo "Current binary differs from recorded rollback target; no files changed" >&2
+[[ -f "$root/deployed-revision" && "$(cat "$root/deployed-revision")" == "$expected_prior" ]] || {
+  echo "Current Gauntlex revision differs from expected rollback target; no files changed" >&2
   exit 2
 }
+old_binary_sha="$(sha256sum "$binary" | cut -d' ' -f1)"
 [[ -f "$worker" && -d "$root/e2b-worker/node_modules" ]]
 [[ ! -e "$release" ]]
 echo "Rollback binary SHA256: $old_binary_sha"
+echo "Rollback source revision: $expected_prior"
 echo "Target source revision: $revision"
 
 # All network and compilation work occurs before changing either live file.
@@ -101,7 +103,7 @@ mkdir -p "$backup"
 cp -p "$binary" "$backup/server"
 cp -p "$worker" "$backup/execution.mjs"
 sha256sum "$backup/server" "$backup/execution.mjs" > "$backup/SHA256SUMS"
-printf 'prior_binary_sha256=%s\ntarget_commit=%s\n' "$old_binary_sha" "$revision" > "$backup/revision.txt"
+printf 'prior_binary_sha256=%s\nprior_commit=%s\ntarget_commit=%s\n' "$old_binary_sha" "$expected_prior" "$revision" > "$backup/revision.txt"
 echo "Rollback files: $backup"
 
 modified=1

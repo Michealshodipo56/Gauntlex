@@ -66,7 +66,7 @@ test("rejects traversal and unsupported languages", () => {
 
 test("formal TypeScript evaluation typechecks before running trusted assertions", () => {
   const checked = validateSubmission({ language: "typescript", mode: "test", files: { "main.ts": "let username: string = 'Ada';" } });
-  assert.match(checked.command, /^tsc --strict --noEmit/);
+  assert.match(checked.command, /^node "\$\(npm root -g\)\/typescript\/lib\/tsc\.js" --strict --noEmit/);
   assert.match(checked.command, /&& tsx main.ts$/);
 });
 
