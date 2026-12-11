@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { AppShell } from "../components/platform/AppShell";
 import { learningTasks, type LearningTask } from "../lib/platformData";
 import { useApi } from "../lib/useApi";
-import { useCurriculumProgress } from "../lib/useCurriculumProgress";
 
 const Panel = ({ children, className = "" }: { children: ReactNode; className?: string }) => <section className={`rounded-2xl border border-border bg-white p-5 shadow-[0_8px_28px_rgba(24,18,64,.04)] ${className}`}>{children}</section>;
 const Status = ({ task }: { task: LearningTask }) => task.status === "done" ? <Check className="text-lime-600" /> : task.status === "current" ? <Play className="fill-violet-bright text-violet-bright" /> : <Lock className="text-slate-400" />;
@@ -15,15 +14,14 @@ export function ProgressPage() { const [filter, setFilter] = useState("All Proje
 
 export function GuidePage() {
   const api = useApi();
-	const progress = useCurriculumProgress();
-  const [messages, setMessages] = useState<string[]>(["Hi Alex — I’m here to help you think through the next step, without handing you the answer."]);
+  const [messages, setMessages] = useState<string[]>(["Ask about Gauntlex, your learning progress, or a concept you’re working through."]);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const send = async () => {
     const question = draft.trim();
     if (!question || sending) return;
     setDraft(""); setSending(true); setMessages(m => [...m, `You: ${question}`]);
-    try { if(!progress.current)throw new Error("No unlocked task is available for Guide context.");const response = await api<{ message: string }>("/api/guide", { method: "POST", body: JSON.stringify({ message: question,subjectSlug:progress.current }) }); const reply=typeof response.message==="string"?response.message.trim():"";if(!reply)throw new Error("The AI Guide returned an empty response. Please retry.");setMessages(m => [...m, reply]); }
+    try { const response = await api<{ message: string }>("/api/guide", { method: "POST", body: JSON.stringify({ message: question,mode:"platform" }) }); const reply=typeof response.message==="string"?response.message.trim():"";if(!reply)throw new Error("The AI Guide returned an empty response. Please retry.");setMessages(m => [...m, reply]); }
     catch(error) { setMessages(m => [...m, `Guide error: ${error instanceof Error?error.message:"The AI Guide is unavailable. Please retry."}`]); }
     finally { setSending(false); }
   };

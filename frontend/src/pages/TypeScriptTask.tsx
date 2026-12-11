@@ -260,7 +260,7 @@ function FocusedTask() {
         .join("\n\n");
       const response = await api<{ message: string }>("/api/guide", {
         method: "POST",
-        body: JSON.stringify({ message, mode: "playground" }),
+        body: JSON.stringify({ message, subjectSlug: unit.slug }),
       });
       const reply = response.message?.trim();
       if (!reply) throw new Error("The AI Guide returned an empty response.");

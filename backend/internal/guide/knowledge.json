@@ -1,0 +1,62 @@
+[
+  {
+    "title": "The Gauntlex learning loop",
+    "path": "/about",
+    "terms": ["what is gauntlex", "how it works", "how does gauntlex work", "learn by building", "platform overview", "hint", "no solution", "project based", "start learning", "getting started"],
+    "content": "Gauntlex is a project-based coding platform. Choose a learning path, open the unlocked challenge, read its brief, work in the editor and try your code. The AI Guide helps with concepts, debugging and hints without writing a complete solution. The evaluation and unlock requirements differ by course."
+  },
+  {
+    "title": "Select or switch learning paths",
+    "path": "/learn",
+    "terms": ["switch course", "choose path", "learning paths", "enrol", "enroll", "switch tracks", "change language", "available courses", "coming soon", "other tracks", "restore progress"],
+    "content": "Gauntlex Core, Python, Shell and TypeScript are the selectable learning paths. Use Learning Paths to select or switch your active course; each course keeps separate progress. If a course or task is marked Coming soon or unavailable, it cannot be completed yet. Go to Dashboard to resume the active course."
+  },
+  {
+    "title": "Dashboard and curriculum",
+    "path": "/dashboard",
+    "terms": ["dashboard", "resume", "where should i start", "curriculum", "next exercise", "current project", "open current", "what am i working on"],
+    "content": "The Dashboard resumes the active course. Curriculum (/curriculum) lists challenges and their status; open an unlocked challenge or review a completed one. A visible locked or gated challenge is not necessarily available to submit. The Guide may describe verified progress for your own account only."
+  },
+  {
+    "title": "Progress and completion states",
+    "path": "/progress",
+    "terms": ["progress", "completed", "have i done", "what did i finish", "finished", "attempts", "results", "passed", "xp", "streak", "pending audit", "history"],
+    "content": "Progress records completed tasks, attempts and the next available task for the active course. A successful terminal run alone does not mark a challenge complete. Submitted or awaiting audit does not mean completed. An audit pass completes a Core, Python or Shell challenge; TypeScript uses its focused course completion flow."
+  },
+  {
+    "title": "Evaluation, audits and unlocks",
+    "path": "/curriculum",
+    "terms": ["audit", "auditor", "hidden tests", "oral defense", "submit for evaluation", "when does the next task unlock", "prerequisite", "locked", "unlock", "failed evaluation", "who assesses submissions", "retry"],
+    "content": "For Core and Python, use Submit for Evaluation in the task workspace. Core, Python and Shell must pass the formal checks and then the AI Auditor's questions about the learner's implementation before the next challenge unlocks. Shell uses Run challenge checks before the audit. The Auditor is distinct from the Guide. Audit Practice does not affect progress. A failed evaluation is feedback to revise and retry; do not infer a pass from a successful terminal run."
+  },
+  {
+    "title": "Core and Python task workspaces",
+    "path": "/curriculum",
+    "terms": ["core", "python", "editor", "terminal", "save button", "run button", "run code", "python main", "file", "workspace"],
+    "content": "In the standard Core and Python workspace, edit the project's files in the editor and run commands in the terminal using the file shown in the editor. There is no separate Save step and no dedicated Run button on the standard task screen. Submit for Evaluation sends the current editor contents for trusted evaluation when ready."
+  },
+  {
+    "title": "Shell workspace",
+    "path": "/curriculum",
+    "terms": ["shell", "bash", "terminal commands", "shell variables", "background processes", "run challenge checks", "chmod", "exit status", "scripts", "stdout", "stderr"],
+    "content": "Shell has a file panel, script editor and terminal. Run the brief's command with the required filename, for example bash solution.sh. The terminal shows output, errors and exit status. Files and the current directory persist between Shell commands but shell variables and background processes do not. Use Run challenge checks (or the terminal's check command), then the audit. Provide conceptual hints, never a finished script."
+  },
+  {
+    "title": "TypeScript focused challenges",
+    "path": "/curriculum",
+    "terms": ["typescript", "tsx", "external exercise", "complete unit", "mark complete", "type checking", "focused workspace"],
+    "content": "TypeScript exercises use their own focused workspace and are completed through that screen, not the general Core/Python submit-and-audit flow. Read the objective and instructions for the current unit; follow the unit's own run and completion controls. Some units refer to an external exercise source."
+  },
+  {
+    "title": "Playground",
+    "path": "/playground",
+    "terms": ["playground", "sandbox", "experiment", "standalone code", "free coding", "run snippet", "practice without task"],
+    "content": "The Playground is for experimenting with code outside the curriculum and has its own Run button. Playground runs do not complete curriculum challenges. Do not treat Playground source or output as a curriculum task or claim it changes formal progress."
+  },
+  {
+    "title": "Notebook, settings and notifications",
+    "path": "/settings",
+    "terms": ["notebook", "notes", "notifications", "settings", "account preferences", "profile", "password"],
+    "content": "Notebook (/notebook) is for learner notes. Notifications (/notifications) shows platform updates. Settings is where the learner manages their account and preferences. Do not invent a setting, show private notes or credentials, or claim to have taken an account action."
+  }
+]
