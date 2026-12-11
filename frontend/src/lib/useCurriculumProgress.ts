@@ -1,6 +1,7 @@
 import {
   createContext,
   createElement,
+  useCallback,
   useContext,
   useEffect,
   useState,
@@ -14,6 +15,7 @@ import { useLearningPaths } from "./useLearningPaths";
 export type CurriculumProgressState = SavedProgress & {
   isLoading: boolean;
   error: string;
+  acceptVerifiedProgress: (state: Partial<SavedProgress>) => void;
 };
 
 const emptyProgress = (): SavedProgress => ({
@@ -66,11 +68,21 @@ export function CurriculumProgressProvider({
   const learning = useLearningPaths();
   const { userId, isLoaded } = useAuth();
   const [owner, setOwner] = useState<string | null>(null);
-  const [progress, setProgress] = useState<CurriculumProgressState>(() => ({
+  const [progress, setProgress] = useState<Omit<CurriculumProgressState, "acceptVerifiedProgress">>(() => ({
     ...emptyProgress(),
     isLoading: true,
     error: "",
   }));
+
+  // Completion returns the server's new snapshot. Publish it before changing
+  // routes so the newly unlocked unit never renders against the old cache.
+  const acceptVerifiedProgress = useCallback((state: Partial<SavedProgress>) => {
+    setProgress({
+      ...normalizeProgress(state),
+      isLoading: false,
+      error: "",
+    });
+  }, []);
 
   useEffect(() => {
     setOwner(userId);
@@ -125,10 +137,10 @@ export function CurriculumProgressProvider({
     };
   }, [api, userId, isLoaded, learning.activePath]);
 
-  const value =
+  const value: CurriculumProgressState =
     owner === userId
-      ? progress
-      : { ...emptyProgress(), isLoading: true, error: "" };
+      ? { ...progress, acceptVerifiedProgress }
+      : { ...emptyProgress(), isLoading: true, error: "", acceptVerifiedProgress };
   return createElement(ProgressContext.Provider, { value }, children);
 }
 
