@@ -67,7 +67,7 @@ export function LearningPathsPage() {
             What do you want to build?
           </h1>
           <p className="relative mt-4 max-w-xl text-sm leading-7 text-slate-300">
-            Choose Gauntlex Core, Python, Shell, or TypeScript. Every course keeps its
+            Choose Gauntlex Core, Python, or Shell. Every course keeps its
             own progress, so you can switch paths and return whenever you want.
           </p>
           <div className="relative mt-6 inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-xs text-slate-300">
@@ -146,7 +146,11 @@ export function LearningPathsPage() {
                   >
                     <LearningPathIcon id={path.id} />
                   </span>
-                  {selected ? (
+                  {!path.available ? (
+                    <span className="rounded-full bg-slate-100 px-3 py-1 text-[10px] font-bold text-slate-500">
+                      Coming soon
+                    </span>
+                  ) : selected ? (
                     <span className="rounded-full bg-lime/30 px-3 py-1 text-[10px] font-bold text-slate-800">
                       Active course
                     </span>
@@ -202,7 +206,7 @@ export function LearningPathsPage() {
                 </span>
                 {!path.available && (
                   <span className="mt-2 text-[11px] text-slate-400">
-                    A separate curriculum is on the way.
+                    {path.id === "typescript" ? "Your existing progress is saved." : "A separate curriculum is on the way."}
                   </span>
                 )}
               </button>
@@ -220,7 +224,7 @@ export function LearningPathsPage() {
             </button>
           </div>
         )}
-        {learning.activePath && (
+        {learning.activePath && findLearningPath(learning.activePath)?.available && (
           <div className="mt-8 text-center">
             <Link
               className="text-sm font-bold text-violet-strong"

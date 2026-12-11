@@ -144,6 +144,7 @@ test("fallback does not hide authentication or server failures, or failed profil
 
 test("unreleased curricula cannot be selected through compatibility mode", async () => {
   await assert.rejects(saveLearningSelection(async () => { assert.fail("must not call API"); }, "javascript"), /coming soon/);
+  await assert.rejects(saveLearningSelection(async () => { assert.fail("must not call API"); }, "typescript"), /coming soon/);
 });
 
 test("signup always opens course selection; login preserves safe internal destinations", () => {
@@ -154,7 +155,7 @@ test("signup always opens course selection; login preserves safe internal destin
   assert.equal(signupCallbackURL("https://gauntlex.vercel.app"), "https://gauntlex.vercel.app/learn");
 });
 
-test("Gauntlex Core, TypeScript, and Python are released curricula", () => {
+test("Gauntlex Core, Python, and Shell remain open while TypeScript is paused", () => {
   assert.equal(learningPaths[0].id, "full-stack");
   assert.equal(learningPaths[0].available, true);
   assert.equal(new Set(learningPaths.map(path => path.id)).size, learningPaths.length);
@@ -162,9 +163,10 @@ test("Gauntlex Core, TypeScript, and Python are released curricula", () => {
     assert.equal(Object.hasOwn(path, "lessons"), false);
     assert.equal(findLearningPath(path.id), path);
   }
-  assert.equal(findLearningPath("typescript")?.available, true);
+  assert.equal(findLearningPath("typescript")?.available, false);
   assert.equal(findLearningPath("python")?.available, true);
-  assert.equal(learningPathDestination("typescript"), "/curriculum");
+  assert.equal(findLearningPath("shell")?.available, true);
+  assert.equal(learningPathDestination("typescript"), "/learn");
   assert.equal(learningPathDestination("python"), "/curriculum");
   for (const path of learningPaths.filter(path => !path.available)) assert.equal(learningPathDestination(path.id), "/learn");
   assert.equal(learningPathDestination("full-stack"), "/dashboard");

@@ -37,3 +37,25 @@ func TestLearningPathsRequireIdentity(t *testing.T) {
 		}
 	}
 }
+
+func TestTypeScriptSelectionIsPaused(t *testing.T) {
+	server := &Server{}
+	request := httptest.NewRequest(http.MethodPut, "/api/me/learning-paths", strings.NewReader(`{"path":"typescript"}`))
+	request = request.WithContext(context.WithValue(request.Context(), userIDContextKey, "learner"))
+	response := httptest.NewRecorder()
+	server.handleSelectLearningPath(response, request)
+	if response.Code != http.StatusLocked {
+		t.Fatalf("paused course selection: %d %s", response.Code, response.Body.String())
+	}
+}
+
+func TestTypeScriptCourseGuideIsPaused(t *testing.T) {
+	server := &Server{}
+	request := httptest.NewRequest(http.MethodPost, "/api/guide", strings.NewReader(`{"message":"Help","mode":"course","subjectSlug":"typescript-b1-1"}`))
+	request = request.WithContext(context.WithValue(request.Context(), userIDContextKey, "learner"))
+	response := httptest.NewRecorder()
+	server.handleGuide(response, request)
+	if response.Code != http.StatusLocked {
+		t.Fatalf("paused course guide: %d %s", response.Code, response.Body.String())
+	}
+}
