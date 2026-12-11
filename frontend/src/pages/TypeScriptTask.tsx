@@ -30,6 +30,7 @@ import {
 import { TaskWorkspace } from "./TaskWorkspace";
 import { ShellTask } from "./ShellTask";
 import { useApi } from "../lib/useApi";
+import { type SavedProgress } from "../lib/curriculum";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
 import { useLearningPaths } from "../lib/useLearningPaths";
 
@@ -227,10 +228,11 @@ function FocusedTask() {
     setCompleting(true);
     setCompletionError("");
     try {
-      await api(`/api/courses/${courseId}/units/${unit.slug}/complete`, {
+      const verifiedProgress = await api<Partial<SavedProgress>>(`/api/courses/${courseId}/units/${unit.slug}/complete`, {
         method: "POST",
         body: JSON.stringify({ files: { [filename]: code } }),
       });
+      progress.acceptVerifiedProgress(verifiedProgress);
       window.dispatchEvent(new Event("gauntlex-progress"));
       if (next) navigate(taskHref(next));
       else navigate("/progress");
