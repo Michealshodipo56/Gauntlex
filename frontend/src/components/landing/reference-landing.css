@@ -40,14 +40,15 @@
 .reference-hero-signoff { display: flex; align-items: center; gap: 40px; margin-top: 12px; font-size: 12px; font-weight: 650; }
 .reference-social-dots { display: flex; gap: 4px; }
 .reference-social-dots svg { width: 14px; height: 14px; padding: 3px; box-sizing: content-box; color: #fff; background: #101016; border-radius: 50%; }
-.reference-hero-art { position: relative; align-self: end; min-width: 0; height: 430px; width: calc(100% + 28px); margin-right: -28px; isolation: isolate; }
+/* Let the art fill the whole hero row when the copy pushes it beyond its minimum height. */
+.reference-hero-art { position: relative; align-self: stretch; min-width: 0; min-height: 430px; width: calc(100% + 28px); margin-right: -28px; isolation: isolate; }
 .reference-hero-scene { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; }
-.reference-hero-student { position: absolute; z-index: 2; left: 5%; bottom: -1px; display: block; width: min(80%, 400px); height: auto; }
+.reference-hero-student { position: absolute; z-index: 2; left: 5%; bottom: -1px; display: block; width: min(86%, 460px); height: auto; max-height: calc(100% - 12px); object-fit: contain; object-position: left bottom; }
 .reference-hero-art-dot { position: absolute; z-index: 1; border-radius: 50%; background: var(--reference-lime); }.reference-hero-art-dot.art-dot-one { top: 61px; left: 20%; width: 20px; height: 20px; }.reference-hero-art-dot.art-dot-two { top: 13px; right: 24%; width: 11px; height: 11px; }
 .reference-hero-envelope { position: absolute; z-index: 1; left: 13%; top: 60%; color: #9674ff; }
 .reference-hero-terminal, .reference-hero-code-bubble, .reference-hero-braces { position: absolute; z-index: 3; display: grid; place-items: center; color: var(--reference-lime); font-family: var(--font-mono, monospace); font-weight: 900; background: linear-gradient(130deg, #6533ff, #4815e7); box-shadow: 0 10px 23px #4a23db22; }
 .reference-hero-terminal::after, .reference-hero-code-bubble::after, .reference-hero-braces::after { content: ""; position: absolute; right: 0; bottom: -14px; border-top: 19px solid #4b17e9; border-left: 18px solid transparent; }
-.reference-hero-terminal { top: 20px; left: 45%; width: 64px; height: 64px; border-radius: 50%; background: var(--reference-lime); color: var(--reference-purple); font-size: 31px; letter-spacing: -.18em; padding-right: 9px; }.reference-hero-terminal::after { right: 14px; bottom: -11px; border-top: 17px solid var(--reference-lime); border-left: 12px solid transparent; }
+.reference-hero-terminal { top: 20px; left: 57%; width: 64px; height: 64px; border-radius: 50%; background: var(--reference-lime); color: var(--reference-purple); font-size: 31px; letter-spacing: -.18em; padding-right: 9px; }.reference-hero-terminal::after { right: 14px; bottom: -11px; border-top: 17px solid var(--reference-lime); border-left: 12px solid transparent; }
 .reference-hero-code-bubble { top: 135px; left: 1%; width: 111px; height: 77px; border-radius: 15px; }
 .reference-hero-braces { top: 112px; right: 18%; width: 76px; height: 55px; border-radius: 13px; font-size: 28px; letter-spacing: -.15em; padding-right: 6px; }
 
@@ -134,7 +135,7 @@
   .reference-wrap { width: min(600px, calc(100% - 36px)); }
   .reference-hero-bottom-lines { display: none; }
   .reference-hero-grid, .reference-process-grid, .reference-language-card { grid-template-columns: 1fr; }
-  .reference-hero-grid { min-height: 0; }.reference-hero-copy { padding: 48px 0 16px; }.reference-hero h1 { font-size: clamp(55px, 12vw, 76px); }.reference-hero-description { max-width: 470px; font-size: 14px; }.reference-hero-features { max-width: 470px; }.reference-hero-art { height: clamp(315px, 78vw, 420px); width: calc(100% + 18px); margin-right: -18px; }.reference-hero-student { left: 6%; width: min(78%, 375px); }.reference-hero-code-bubble { top: 29%; }.reference-hero-braces { top: 26%; }
+  .reference-hero-grid { min-height: 0; }.reference-hero-copy { padding: 48px 0 16px; }.reference-hero h1 { font-size: clamp(55px, 12vw, 76px); }.reference-hero-description { max-width: 470px; font-size: 14px; }.reference-hero-features { max-width: 470px; }.reference-hero-art { min-height: 0; height: clamp(315px, 78vw, 420px); width: calc(100% + 18px); margin-right: -18px; }.reference-hero-student { left: 6%; width: min(78%, 375px); max-height: none; }.reference-hero-terminal { left: 45%; }.reference-hero-code-bubble { top: 29%; }.reference-hero-braces { top: 26%; }
   .reference-process-grid { gap: 26px; padding: 48px 0; }.reference-process-copy { padding: 0; }.reference-process h2 { font-size: clamp(35px, 8vw, 50px); }.reference-process-copy > p { max-width: 560px; }.reference-process-steps { max-width: 550px; }.reference-editor-wrap { justify-self: center; }
   .reference-journey { padding: 40px 0 30px; }.reference-growth { display: none; }.reference-tracks { grid-template-columns: repeat(3, 1fr); gap: 14px 0; }.reference-track { min-height: 96px; }.reference-track:nth-child(3n) { border-right: 0; }.reference-track > span { width: 52px; height: 52px; }.reference-track strong { font-size: 11px; }
   .reference-language-section { padding-bottom: 25px; }.reference-language-card { height: auto; }.reference-language-art { height: 230px; }.reference-language-copy { padding: 10px 25px 27px; }.reference-language-copy h2 { font-size: 37px; }
