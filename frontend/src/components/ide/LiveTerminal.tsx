@@ -265,7 +265,6 @@ function LiveTerminal({ onReconnect, stale, signedIn }, ref) {
       life.id = id;
       boot.current = {snapshot: signature, used: false};
       setStatus("live");
-      print("Connected. Ctrl+C interrupts the current program.");
       enqueue(size());
       if (command) input(command + "\r");
       // Do not focus the touch keyboard until the user taps the terminal.

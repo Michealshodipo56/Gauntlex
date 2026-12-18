@@ -4,7 +4,7 @@ export const terminalLimits = Object.freeze({
   lifetimeMs: 300_000, idleMs: 90_000, retentionMs: 15_000,
   files: 64, dirs: 100, fileBytes: 100_000, workspaceBytes: 200_000,
   inputBytes: 16_384, outputBytes: 128_000, maxProducedBytes: 2_000_000,
-  waitMs: 1_200, waiters: 2, reruns: 30, commandBytes: 2_048,
+  waitMs: 1_200, waiters: 2, reruns: 30, commandBytes: 2_048, tabsPerOwner: 2, bootstrapMs: 4_000,
 });
 
 const code = (status, message) => Object.assign(new Error(message), { status, terminal: true });
@@ -124,41 +124,134 @@ export function createPlaygroundTerminal({ sandboxFactory, template, apiKey, cap
     if (entries.length) await session.sandbox.files.write(entries.map(([path, data]) => ({path: root + "/" + path, data})), sandboxUser);
   }
 
-  async function attachPTY(session, root, dimensions) {
-    // Each PTY owns only its own output and exit callbacks, never its successor.
-    const generation = ++session.generation;
-    const handle = await session.sandbox.pty.create({
-      ...dimensions, ...sandboxUser, cwd: root, timeoutMs: terminalLimits.lifetimeMs,
-      envs: { TERM: "xterm-256color", GOCACHE: "/tmp/go-cache", CARGO_TARGET_DIR: "/tmp/cargo-target" },
-      onData: chunk => {
-        if (session.closed || generation !== session.generation) return;
-        if (session.cursor + chunk.length > terminalLimits.maxProducedBytes) {
-          void close(session, "Terminal output limit reached.");
-          return;
-        }
-        appendOutput(session, chunk);
-      },
-    });
-    if (session.closed) {
+  function acceptOutput(session, chunk) {
+    if (session.cursor + chunk.length > terminalLimits.maxProducedBytes) {
+      void close(session, "Terminal output limit reached.");
+    } else {
+      appendOutput(session, chunk);
+    }
+  }
+
+  async function retirePTY(session, handle) {
+    try {
+      await session.sandbox.pty.kill(handle.pid, {requestTimeoutMs: 2_500});
+    } catch {
+      // An already-exited/disconnected PTY is irrelevant after promotion.
+      // Its VM is always terminated when this terminal closes or expires.
+    } finally {
       await handle.disconnect().catch(() => {});
+    }
+  }
+
+  async function sendBootstrap(session, pid, bytes) {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await session.sandbox.pty.sendInput(pid, bytes, {requestTimeoutMs: 3_000});
+        return;
+      } catch (error) {
+        // NotFound from envd explicitly means there was no process to send to.
+        // Never replay a command after a timeout or an ambiguous network failure.
+        if (attempt !== 0 || error?.name !== "NotFoundError" ||
+            !/\b(?:process|pty)\b[^\n]{0,60}\bnot found\b|\bno such (?:process|pty)\b/i.test(error.message)) throw error;
+        await new Promise(resolve => setTimeout(resolve, 80));
+      }
+    }
+  }
+
+  async function preparePTY(session, root, dimensions) {
+    const nonce = randomUUID().replaceAll("-", "");
+    const marker = Buffer.from("\x1egauntlex-ready-" + nonce + "\x1f");
+    const candidate = {handle: null, output: Buffer.alloc(0), received: 0, overflow: false, ready: false, exited: false, finish: ""};
+    let notify;
+    const ready = new Promise(resolve => { notify = resolve; });
+    let timeout;
+    function finish(message) {
+      candidate.exited = true;
+      candidate.finish = message;
+      notify(false);
+      if (session.handle === candidate.handle && !session.closed) void close(session, message);
+    }
+
+    try {
+      candidate.handle = await session.sandbox.pty.create({
+        ...dimensions, ...sandboxUser, cwd: root, timeoutMs: terminalLimits.lifetimeMs,
+        envs: { TERM: "xterm-256color", GOCACHE: "/tmp/go-cache", CARGO_TARGET_DIR: "/tmp/cargo-target" },
+        onData: chunk => {
+          if (session.closed || candidate.exited) return;
+          if (candidate.handle && session.handle === candidate.handle) {
+            acceptOutput(session, chunk);
+            return;
+          }
+          candidate.received += chunk.length;
+          if (candidate.received > terminalLimits.maxProducedBytes) {
+            candidate.overflow = true;
+            notify(false);
+            return;
+          }
+          // Do not expose an uninitialized login prompt or launcher echo. Keep
+          // just the marker suffix across chunks until Bash confirms readiness.
+          if (!candidate.ready) {
+            const pending = Buffer.concat([candidate.output, chunk]);
+            const index = pending.indexOf(marker);
+            if (index === -1) {
+              candidate.output = Buffer.from(pending.subarray(Math.max(0, pending.length - marker.length + 1)));
+              return;
+            }
+            candidate.ready = true;
+            chunk = pending.subarray(index + marker.length);
+            candidate.output = Buffer.alloc(0);
+            notify(true);
+          }
+          const incoming = Buffer.from(chunk.subarray(Math.max(0, chunk.length - terminalLimits.outputBytes)));
+          const keep = terminalLimits.outputBytes - incoming.length;
+          candidate.output = Buffer.concat([candidate.output.subarray(Math.max(0, candidate.output.length - keep)), incoming]);
+        },
+      });
+      void candidate.handle.wait().then(() => finish("Shell exited."), () => finish("Terminal session ended."));
+      if (session.closed) throw code(410, "The terminal has closed.");
+
+      // E2B's SDK starts Bash with -il and has no command/rcfile option. Exec a
+      // clean interactive Bash on the same PTY, using independently chosen
+      // static prompt text rather than trusting image login scripts.
+      // The raw marker contains controls that cannot appear in the echoed line.
+      const bootstrap = "cd -- '" + root + "' && exec env PS1='gauntlex $ ' PS2='> ' HISTFILE=/dev/null " +
+        "PROMPT_COMMAND='printf \"\\036gauntlex-ready-" + nonce + "\\037\"; unset PROMPT_COMMAND' /bin/bash --noprofile --norc -i\r";
+      await sendBootstrap(session, candidate.handle.pid, Buffer.from(bootstrap));
+      const timed = new Promise(resolve => { timeout = setTimeout(() => resolve(false), terminalLimits.bootstrapMs); });
+      if (!await Promise.race([ready, timed]) || candidate.exited || candidate.overflow || session.closed) {
+        throw code(502, "The replacement shell did not finish starting.");
+      }
+      return candidate;
+    } catch (error) {
+      if (candidate.handle) void retirePTY(session, candidate.handle);
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  function activatePTY(session, candidate, previous = null) {
+    if (session.closed) {
+      void retirePTY(session, candidate.handle);
       throw code(410, "The terminal has closed.");
     }
-    session.handle = handle;
-    const finish = message => {
-      if (generation === session.generation) return close(session, message);
-    };
-    void handle.wait().then(() => finish("Shell exited."), () => finish("Terminal session ended."));
+    session.handle = candidate.handle;
+    if (previous && session.cursor) acceptOutput(session, Buffer.from("\r\n"));
+    if (candidate.output.length && !session.closed) acceptOutput(session, candidate.output);
+    candidate.output = Buffer.alloc(0);
+    if (candidate.exited) void close(session, candidate.finish);
+    if (previous) void retirePTY(session, previous);
   }
 
   async function open(owner, input) {
     const dimensions = size(input);
     const project = snapshot(input);
     const live = [...sessions.values()].filter(s => !s.closed || s.releasing);
-    if (live.some(s => s.owner === owner)) throw code(409, "Close your current terminal before opening another.");
+    if (live.filter(s => s.owner === owner).length >= terminalLimits.tabsPerOwner) throw code(409, "Close one of your two terminals before opening another.");
     if (live.length >= capacity || sessions.size >= capacity * 4) throw code(429, "Playground terminal capacity reached. Try again shortly.");
     const started = Date.now();
     const session = {id: randomUUID(), owner, output: Buffer.alloc(0), cursor: 0, closed: false, lastSeen: started,
-      expires: started + terminalLimits.lifetimeMs, generation: 0, reruns: 0, waiters: new Set(), inputWindow: started, inputCount: 0, readWindow: started, reads: 0, writing: false };
+      expires: started + terminalLimits.lifetimeMs, reruns: 0, waiters: new Set(), inputWindow: started, inputCount: 0, readWindow: started, reads: 0, writing: false };
     sessions.set(session.id, session);
     try {
       session.sandbox = await sandboxFactory(template, {
@@ -167,7 +260,7 @@ export function createPlaygroundTerminal({ sandboxFactory, template, apiKey, cap
       });
       await session.sandbox.files.makeDir(workspace, sandboxUser);
       await stage(session, workspace, project);
-      await attachPTY(session, workspace, dimensions);
+      activatePTY(session, await preparePTY(session, workspace, dimensions));
       session.lastSeen = Date.now();
       return {id: session.id};
     } catch (error) {
@@ -190,7 +283,8 @@ export function createPlaygroundTerminal({ sandboxFactory, template, apiKey, cap
     session.restarting = true;
     session.lastSeen = Date.now();
     session.reruns += 1;
-    let retiring = false;
+    let candidate;
+    let phase = "snapshot";
     try {
       // mktemp atomically creates a private, fresh directory inside this VM.
       // Never copy files over an older run, where code could have made symlinks.
@@ -201,20 +295,25 @@ export function createPlaygroundTerminal({ sandboxFactory, template, apiKey, cap
       if (session.closed) throw code(410, "The terminal has closed.");
 
       const previous = session.handle;
-      ++session.generation;
-      retiring = true;
-      // Ignore stale callbacks before killing the old PTY, including delayed exit.
-      await session.sandbox.pty.kill(previous.pid, {requestTimeoutMs: 5_000});
-      await previous.disconnect().catch(() => {});
+      phase = "shell";
+      candidate = await preparePTY(session, root, dimensions);
+      if (candidate.exited || session.closed) throw code(410, "The terminal has closed.");
+      phase = "command";
+      if (candidate.overflow) throw code(502, "The replacement shell produced too much output.");
+      await session.sandbox.pty.sendInput(candidate.handle.pid, Buffer.from(command + "\r"), {requestTimeoutMs: 5_000});
       if (session.closed) throw code(410, "The terminal has closed.");
-      await attachPTY(session, root, dimensions);
-      if (session.closed) throw code(410, "The terminal has closed.");
-      await session.sandbox.pty.sendInput(session.handle.pid, Buffer.from(command + "\r"), {requestTimeoutMs: 5_000});
+      if (candidate.overflow) throw code(502, "The replacement shell produced too much output.");
+      activatePTY(session, candidate, previous);
       session.lastSeen = Date.now();
       return {};
     } catch (error) {
-      if (retiring && !session.closed) await close(session, "Could not restart the terminal.");
-      throw error;
+      if (candidate?.handle && candidate.handle !== session.handle) void retirePTY(session, candidate.handle);
+      if (session.closed) throw code(410, "The terminal has closed.");
+      // Return a stage and a safe next step, not the provider's potentially
+      // credential-bearing error text or the learner's command.
+      const hint = phase === "snapshot" ? "Could not prepare the files for this run." :
+        phase === "shell" ? "The replacement shell did not start." : "The new shell did not accept the Run command.";
+      throw code(502, hint + " Your current terminal is still open. Try Run again.");
     } finally {
       session.restarting = false;
     }

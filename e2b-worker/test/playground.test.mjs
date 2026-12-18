@@ -5,7 +5,7 @@ import { createPlaygroundTerminal, terminalLimits } from "../src/playground.mjs"
 const alice = "a".repeat(64);
 const bob = "b".repeat(64);
 
-function fixture(t, capacity = 3) {
+function fixture(t, capacity = 3, prompt = "") {
   const calls = [];
   const booted = [];
   const terminal = createPlaygroundTerminal({
@@ -33,7 +33,29 @@ function fixture(t, capacity = 3) {
             shell.terminals.push({opts, exit:shell.exit});
             return {pid, disconnect: async () => {}, wait: () => exited};
           },
-          sendInput: async (pid, bytes) => shell.writes.push([pid, bytes]),
+          sendInput: async (pid, bytes) => {
+            const terminal = shell.terminals[pid-42];
+            const bootstrap = bytes.toString().match(/gauntlex-ready-([a-f0-9]+)\\037/);
+            if (bootstrap) {
+              if (shell.bootstrapError) {
+                const error = shell.bootstrapError;
+                shell.bootstrapError = null;
+                throw error;
+              }
+              const marker = "\x1egauntlex-ready-" + bootstrap[1] + "\x1f";
+              // Simulate a fragmented marker preceded by a raw login prompt;
+              // neither should ever make it into the browser output stream.
+              terminal.opts.onData(Buffer.from("user@private: /tmp/private $ " + marker.slice(0, 15)));
+              terminal.opts.onData(Buffer.from(marker.slice(15) + prompt));
+              return;
+            }
+            if (shell.commandError) {
+              const error = shell.commandError;
+              shell.commandError = null;
+              throw error;
+            }
+            shell.writes.push([pid, bytes]);
+          },
           resize: async (...args) => calls.push(["resize", ...args]),
           kill: async pid => {
             calls.push(["stop-pty",pid]);
@@ -78,7 +100,7 @@ test("another account cannot access a terminal, and capacity and owner limits ho
   const f = fixture(t, 1);
   const {id} = await f.open(alice);
   for (const action of ["read","write","close"]) await assert.rejects(f.operate(bob, action, id), {status:404});
-  await assert.rejects(f.open(alice), {status:409});
+  await assert.rejects(f.open(alice), {status:429});
   await assert.rejects(f.open(bob), {status:429});
   await f.operate(alice,"close",id);
   await f.open(bob);
@@ -111,8 +133,8 @@ test("validates workspace conflicts, malformed input and cursors", async t => {
   await assert.rejects(f.operate(alice, "write", id, {cols:80}), {status:400});
 });
 
-test("two runs stage separate snapshots but reuse the isolated VM and stream cursor", async t => {
-  const f = fixture(t);
+test("three runs stage separate snapshots but reuse the isolated VM and clean prompt cursor", async t => {
+  const f = fixture(t, 3, "gauntlex $ ");
   const {id} = await f.open(alice);
   const firstShell = f.booted[0].terminals[0];
   firstShell.opts.onData(Buffer.from("initial"));
@@ -125,16 +147,19 @@ test("two runs stage separate snapshots but reuse the isolated VM and stream cur
   await run(2);
   nextShell.opts.onData(Buffer.from("more obsolete output"));
   f.booted[0].terminals[2].opts.onData(Buffer.from("second run"));
+  await run(3);
+  f.booted[0].terminals[3].opts.onData(Buffer.from("third run"));
   const result = await f.operate(alice, "read", id, {cursor: before.cursor});
+  const visible = "\r\ngauntlex $ first run\r\ngauntlex $ second run\r\ngauntlex $ third run";
   assert.equal(result.closed, false);
-  assert.equal(result.cursor, Buffer.byteLength("initialfirst runsecond run"));
-  assert.equal(Buffer.from(result.data,"base64").toString(), "first runsecond run");
+  assert.equal(result.cursor, before.cursor + Buffer.byteLength(visible));
+  assert.equal(Buffer.from(result.data,"base64").toString(), visible);
   assert.equal(f.booted.length, 1);
-  assert.deepEqual(f.booted[0].writes, [[43,Buffer.from("python3 main.py\r")],[44,Buffer.from("python3 main.py\r")]]);
+  assert.deepEqual(f.booted[0].writes, [43,44,45].map(pid=>[pid,Buffer.from("python3 main.py\r")]));
   const uploads = f.calls.filter(c => c[0] === "files").slice(1).map(([, entries]) => entries[0]);
-  assert.deepEqual(uploads.map(x=>x.path), ["/tmp/gauntlex-run.000000000001/main.py","/tmp/gauntlex-run.000000000002/main.py"]);
-  assert.deepEqual(uploads.map(x=>x.data), ["print(1)","print(2)"]);
-  assert.deepEqual(f.calls.filter(c => c[0] === "stop-pty").map(c => c[1]), [42,43]);
+  assert.deepEqual(uploads.map(x=>x.path), [1,2,3].map(i=>"/tmp/gauntlex-run.00000000000"+i+"/main.py"));
+  assert.deepEqual(uploads.map(x=>x.data), ["print(1)","print(2)","print(3)"]);
+  assert.deepEqual(f.calls.filter(c => c[0] === "stop-pty").map(c => c[1]), [42,43,44]);
   await assert.rejects(f.operate(bob, "restart", id, {command:"pwd"}), {status:404});
   await assert.rejects(f.operate(alice, "restart", id, {files:{},cols:80,rows:24,command:"pwd\nls"}), {status:400});
 });
@@ -154,4 +179,55 @@ test("waiting readers wake promptly on output or closure and are bounded per ses
   const waiting = f.operate(alice, "read", id, {waitMs:1200,cursor:5});
   await f.operate(alice, "close", id);
   assert.deepEqual(await waiting, {data:"",cursor:5,closed:true,longPoll:true});
+});
+
+test("two owner tabs have independent sandboxes, input streams and cleanup", async t => {
+  const f = fixture(t, 3, "gauntlex $ ");
+  const first = await f.open(alice, {"a.py":"first"});
+  const second = await f.open(alice, {"b.py":"second"});
+  assert.notEqual(first.id, second.id);
+  assert.equal(f.booted.length, 2);
+  await assert.rejects(f.open(alice), {status:409});
+  f.booted[0].emit(Buffer.from("only the first"));
+  f.booted[1].emit(Buffer.from("only the second"));
+  await f.operate(alice,"write",first.id,{data:"Aw=="}); // Ctrl+C
+  await f.operate(alice,"write",second.id,{data:Buffer.from("reply\r").toString("base64")});
+  assert.deepEqual(f.booted[0].writes, [[42,Buffer.from([3])]]);
+  assert.deepEqual(f.booted[1].writes, [[42,Buffer.from("reply\r")]]);
+  const packets = await Promise.all([first,second].map(item => f.operate(alice,"read",item.id)));
+  assert.deepEqual(packets.map(p=>Buffer.from(p.data,"base64").toString()), ["gauntlex $ only the first","gauntlex $ only the second"]);
+  await f.operate(alice,"close",first.id);
+  await assert.rejects(f.operate(alice,"read",first.id), {status:404});
+  assert.equal((await f.operate(alice,"read",second.id)).closed,false);
+  await f.operate(alice,"write",second.id,{data:"DQ=="});
+  assert.equal(f.booted[1].writes.length,2);
+  assert.equal((await f.open(alice)).id.length,36);
+});
+
+test("failed replacement does not close or disrupt the existing terminal", async t => {
+  const f = fixture(t);
+  const {id} = await f.open(alice);
+  const shell = f.booted[0];
+  const options = {files:{"test.py":"print(1)"},cols:80,rows:24,command:"python3 test.py"};
+  shell.bootstrapError = new Error("provider-header-must-not-escape");
+  await assert.rejects(f.operate(alice,"restart",id,options), error => {
+    assert.equal(error.status,502);
+    assert.match(error.message,/replacement shell did not start.*current terminal is still open/i);
+    assert.doesNotMatch(error.message,/provider-header/);
+    return true;
+  });
+  shell.commandError = new Error("ambiguous network acknowledgement");
+  await assert.rejects(f.operate(alice,"restart",id,options), {status:502});
+  assert.deepEqual(f.calls.filter(c=>c[0]==="stop-pty").map(c=>c[1]), [43,44]);
+  assert.equal(f.calls.filter(c=>c[0]==="kill").length,0);
+  shell.terminals[0].opts.onData(Buffer.from("still alive"));
+  assert.equal(Buffer.from((await f.operate(alice,"read",id)).data,"base64").toString(),"still alive");
+  await f.operate(alice,"write",id,{data:"Aw=="});
+  assert.deepEqual(shell.writes,[[42,Buffer.from([3])]]);
+
+  shell.bootstrapError = Object.assign(new Error("process not found"),{name:"NotFoundError"});
+  await f.operate(alice,"restart",id,options);
+  assert.deepEqual(shell.writes.at(-1),[45,Buffer.from("python3 test.py\r")]);
+  assert.equal((await f.operate(alice,"read",id)).closed,false);
+  assert.deepEqual(f.calls.filter(c=>c[0]==="stop-pty").map(c=>c[1]), [43,44,42]);
 });

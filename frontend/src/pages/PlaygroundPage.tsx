@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Check, ChevronDown, ChevronRight, Code2, FileCode, FilePlus, Folder, FolderOpen, FolderPlus, Play, Share2, SquarePen, TerminalSquare, Trash2, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, ChevronRight, Code2, FileCode, FilePlus, Folder, FolderOpen, FolderPlus, Play, Plus, Share2, SquarePen, TerminalSquare, Trash2, X } from "lucide-react";
 import { useApi } from "../lib/useApi";
 import { useUser } from "../lib/auth";
 import { Logo } from "../components/landing/Logo";
@@ -36,15 +36,19 @@ export function PlaygroundPage() {
   const [plainEditor, setPlainEditor] = useState(false);
   const [editorLoaded, setEditorLoaded] = useState(false);
   const [position, setPosition] = useState({ line: 1, column: 1 });
-  const [syncedWorkspace, setSyncedWorkspace] = useState("");
+  const [terminalTabs, setTerminalTabs] = useState([1]);
+  const [activeTerminal, setActiveTerminal] = useState(1);
+  const [syncedWorkspace, setSyncedWorkspace] = useState<Record<number, string>>({});
   const [batch, setBatch] = useState(false);
   const [batchBusy, setBatchBusy] = useState(false);
   const [stdin, setStdin] = useState("");
   const batchInFlight = useRef(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const onceDialog = useRef<HTMLDialogElement>(null);
-  const terminal = useRef<LiveTerminalHandle>(null);
-  const autoConnected = useRef(false);
+  const terminals = useRef(new Map<number, LiveTerminalHandle>());
+  const terminalSequence = useRef(1);
+  const autoConnected = useRef(new Set<number>());
+  const maxTerminalTabs = 2;
   const seenGuideKey = String(user?.id || "");
   const file = workspace.files.find(f => f.id === workspace.active);
   const runtime = file ? studioLanguage(file.path) : "plaintext";
@@ -149,24 +153,26 @@ export function PlaygroundPage() {
   const allFolders = new Set(workspace.dirs);
   for (const path of [...workspace.dirs, ...workspace.files.map(f => f.path)]) for (let p = parentPath(path); p; p = parentPath(p)) allFolders.add(p);
   function profileSignIn() { setAuth(true); }
-  const startLive = useCallback((command?: string, background = false) => {
+  const startLive = useCallback((command?: string, background = false, tab = activeTerminal) => {
     if (!isSignedIn) { setAuth(true); return; }
     if (batchInFlight.current) { setWorkspaceMessage("Wait for the one-off run to finish before opening a live terminal."); return; }
     try {
       const snapshot = snapshotWorkspace(workspace.files, workspace.dirs);
       setWorkspaceMessage("");
       if (!background) setView("terminal");
-      setSyncedWorkspace(sourceSignature);
-      autoConnected.current = true;
-      terminal.current?.start({ ...snapshot, command, background });
+      const handle = terminals.current.get(tab);
+      if (!handle) return;
+      setSyncedWorkspace(current => ({ ...current, [tab]: sourceSignature }));
+      autoConnected.current.add(tab);
+      handle.start({ ...snapshot, command, background });
     } catch (error) { setWorkspaceMessage(error instanceof Error ? error.message : "Couldn’t start a terminal."); }
-  }, [isSignedIn, workspace.files, workspace.dirs, sourceSignature]);
+  }, [isSignedIn, workspace.files, workspace.dirs, sourceSignature, activeTerminal]);
 
   useEffect(() => {
     if (!isSignedIn || (shareId && file?.id !== "shared")) return;
     const desktop = matchMedia("(min-width: 701px)");
     const connect = () => {
-      if (!autoConnected.current && (desktop.matches || view === "terminal")) startLive(undefined, true);
+      if (!autoConnected.current.has(activeTerminal) && (desktop.matches || view === "terminal")) startLive(undefined, true);
     };
     // Wait until the terminal's mount/cleanup cycle has settled in development.
     const timer = window.setTimeout(connect, 0);
@@ -175,7 +181,40 @@ export function PlaygroundPage() {
       window.clearTimeout(timer);
       desktop.removeEventListener("change", connect);
     };
-  }, [isSignedIn, shareId, file?.id, startLive, view]);
+  }, [isSignedIn, shareId, file?.id, startLive, view, activeTerminal]);
+
+  function addTerminal() {
+    if (!isSignedIn) { profileSignIn(); return; }
+    if (terminalTabs.length >= maxTerminalTabs) return;
+    const id = ++terminalSequence.current;
+    setTerminalTabs(previous => [...previous, id]);
+    setActiveTerminal(id);
+    setView("terminal");
+  }
+
+  function removeTerminal(id: number) {
+    if (terminalTabs.length <= 1) return;
+    const next = terminalTabs.filter(tab => tab !== id);
+    if (activeTerminal === id) setActiveTerminal(next.at(-1)!);
+    setTerminalTabs(next);
+    autoConnected.current.delete(id);
+    setSyncedWorkspace(prev => {
+      const { [id]: _removed, ...keep } = prev;
+      return keep;
+    });
+  }
+
+  function terminalTabKey(event: React.KeyboardEvent<HTMLButtonElement>, id: number) {
+    const index = terminalTabs.indexOf(id);
+    const next = event.key === "ArrowLeft" ? terminalTabs[(index + terminalTabs.length - 1) % terminalTabs.length]
+      : event.key === "ArrowRight" ? terminalTabs[(index + 1) % terminalTabs.length]
+      : event.key === "Home" ? terminalTabs[0]
+      : event.key === "End" ? terminalTabs.at(-1) : undefined;
+    if (next === undefined) return;
+    event.preventDefault();
+    setActiveTerminal(next);
+    document.getElementById("gxide-terminal-tab-" + next)?.focus();
+  }
 
   const runActive = useCallback(() => {
     if (entryCommand) startLive(entryCommand);
@@ -195,6 +234,7 @@ export function PlaygroundPage() {
     event.preventDefault();
     if (!file || !facade || batchInFlight.current) return;
     if (!isSignedIn) { setBatch(false); profileSignIn(); return; }
+    const destination = terminals.current.get(activeTerminal);
     batchInFlight.current = true;
     setBatchBusy(true); setBatch(false); setView("terminal");
     try {
@@ -202,12 +242,12 @@ export function PlaygroundPage() {
       if (workspace.files.length > 20) throw Error("Run once supports up to 20 files. Use the live terminal for larger projects.");
       const defaultPath = runtime === "java" ? "Main.java" : "main." + facade.extension;
       if (runtime !== "python" && file.path !== defaultPath && runtime !== "go") throw Error("Run once needs the standard entry file " + defaultPath + ". Live Run supports the current file.");
-      terminal.current?.print("Running " + file.path + " (one-off execution)…");
+      destination?.print("Running " + file.path + " (one-off execution)…");
       const result = await api<{ stdout: string; stderr: string; exitCode: number; durationMS: number; timedOut: boolean }>("/api/execute", {
         method: "POST", body: JSON.stringify({ files: snapshot.files, language: runtime, ...(runtime === "python" ? { runFile: file.path, stdin } : {}) }),
       });
-      terminal.current?.print([result.stdout, result.stderr, result.timedOut ? "Run timed out." : "Exited " + result.exitCode + " · " + result.durationMS + "ms"].filter(Boolean).join("\n"));
-    } catch (error) { terminal.current?.print(error instanceof Error ? error.message : "Execution failed."); }
+      destination?.print([result.stdout, result.stderr, result.timedOut ? "Run timed out." : "Exited " + result.exitCode + " · " + result.durationMS + "ms"].filter(Boolean).join("\n"));
+    } catch (error) { destination?.print(error instanceof Error ? error.message : "Execution failed."); }
     finally { batchInFlight.current = false; setBatchBusy(false); }
   }
 
@@ -271,7 +311,7 @@ export function PlaygroundPage() {
           <span className="gxide-path" title={file?.path}>{file?.path || "No file open"}</span><div className="gxide-spacer"/>
           {file && <button type="button" className="gxide-action gxide-basic" title={plainEditor ? "Switch to Monaco editor" : "Switch to basic editor"} onClick={() => { setEditorLoaded(false); setPlainEditor(!plainEditor); }}>{plainEditor ? "Monaco" : "Basic editor"}</button>}
           <button type="button" className="gxide-action" disabled={!facade || batchBusy} title="One-off run without a live terminal" onClick={() => setBatch(true)}>Run once</button>
-          <button type="button" className="gxide-run" disabled={!entryCommand || batchBusy} onClick={runActive} title="Run active file in a fresh terminal (Ctrl+Enter)"><Play size={15} fill="currentColor"/> <span>Run</span></button>
+          <button type="button" className="gxide-run" disabled={!entryCommand || batchBusy} onClick={runActive} title="Run the active file in the selected terminal (Ctrl+Enter)"><Play size={15} fill="currentColor"/> <span>Run</span></button>
         </header>
         {file ? <div className="gxide-code">
           {plainEditor ? <textarea aria-label="Source code" key={file.id} value={file.code} onChange={e => updateCode(file.id, e.target.value)} autoCapitalize="off" autoCorrect="off" spellCheck={false} /> :
@@ -280,7 +320,29 @@ export function PlaygroundPage() {
               options={{ ariaLabel: "Source code", automaticLayout: true, minimap: { enabled: false }, fontSize: 14, lineHeight: 23, scrollBeyondLastLine: false, wordWrap: "on", padding: { top: 14, bottom: 16 }, contextmenu: true, stickyScroll: { enabled: false }, tabSize: 2, accessibilitySupport: "auto" }}/></Suspense>}
         </div> : <div className="gxide-editor-empty"><Code2 size={26}/><p>Open a file from the explorer, or start a new one.</p><button type="button" className="gxide-action" onClick={() => showAction({ kind: "file", path: folder })}><FilePlus size={15}/> New file</button></div>}
       </section>
-      <div className="gxide-console"><LiveTerminal ref={terminal} signedIn={Boolean(isSignedIn)} onReconnect={() => startLive()} stale={!!syncedWorkspace && syncedWorkspace !== sourceSignature}/></div>
+      <div className="gxide-console">
+        <div className="gxide-terminal-tabs">
+          <div className="gxide-terminal-tablist" role="tablist" aria-label="Terminal tabs">
+            {terminalTabs.map(id => <div className={`gxide-terminal-tab ${activeTerminal === id ? "active" : ""}`} key={id}>
+              <button id={`gxide-terminal-tab-${id}`} role="tab" type="button" tabIndex={activeTerminal === id ? 0 : -1}
+                aria-selected={activeTerminal === id} aria-controls={`gxide-terminal-panel-${id}`}
+                onKeyDown={event => terminalTabKey(event, id)} onClick={() => setActiveTerminal(id)}>
+                <TerminalSquare size={14}/> Terminal {id}
+              </button>
+              {terminalTabs.length > 1 && <button type="button" className="gxide-icon" aria-label={`Close Terminal ${id} tab`} onClick={() => {
+                removeTerminal(id);
+                if (id === activeTerminal) document.getElementById("gxide-terminal-tab-" + terminalTabs.find(tab => tab !== id))?.focus();
+              }}><X size={13}/></button>}
+            </div>)}
+          </div>
+          <button type="button" className="gxide-icon gxide-new-terminal" disabled={batchBusy || terminalTabs.length >= maxTerminalTabs} aria-label="New terminal tab"
+            title={terminalTabs.length >= maxTerminalTabs ? "Two terminals are open" : "New terminal tab"} onClick={addTerminal}><Plus size={17}/></button>
+        </div>
+        {terminalTabs.map(id => <div key={id} id={`gxide-terminal-panel-${id}`} className="gxide-terminal-panel" role="tabpanel" aria-labelledby={`gxide-terminal-tab-${id}`} hidden={id !== activeTerminal}>
+          <LiveTerminal ref={handle => { if (handle) terminals.current.set(id, handle); else terminals.current.delete(id); }} signedIn={Boolean(isSignedIn)}
+            onReconnect={() => startLive(undefined, false, id)} stale={!!syncedWorkspace[id] && syncedWorkspace[id] !== sourceSignature}/>
+        </div>)}
+      </div>
     </main>
     <footer className="gxide-status"><span><Code2 size={13}/> {facade?.label || (runtime === "plaintext" ? "Plain text" : runtime)}</span>{file && !plainEditor && <span>Ln {position.line}, Col {position.column}</span>}<div className="gxide-spacer"/><span>UTF-8</span><span className="gxide-status-local">Browser workspace</span></footer>
     <StudioGuide key={seenGuideKey} userId={isSignedIn ? seenGuideKey || undefined : undefined} file={file} onSignIn={profileSignIn}/>

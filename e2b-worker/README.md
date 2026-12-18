@@ -76,7 +76,8 @@ Browser API under `/api/playground/terminal`:
   waiting reads per session. Responses for nonzero waits include `longPoll:true`.
 - `PUT /{id}`: same snapshot and dimensions as start, plus a single-line
   `command` (at most 2048 bytes). Stages a fresh working directory in the
-  existing VM, replaces the PTY, and submits the command. The session ID and
+  existing VM, prepares the new PTY and submits the command before retiring the old one. A
+  failed restart leaves the existing PTY open. The session ID and
   output cursor are unchanged; the browser may clear its display independently.
 - `POST /{id}`: send base64 `data`, a `cols`/`rows` pair, or both.
 - `DELETE /{id}`: terminate the sandbox and return `204`.
@@ -87,7 +88,7 @@ editor files and removed files are reflected without recreating the VM. Up to 30
 runs can use one terminal. Each session is limited
 to five minutes maximum and closes after 90 seconds without submitted input or
 a resize. Shell exit, explicit close, and the output limit also release it.
-Sessions do not survive a worker restart. A learner can open one terminal at a
+Sessions do not survive a worker restart. A learner can open two independent terminals at a
 time, and the worker allows at most four concurrent playground terminals.
 The existing curriculum check and one-shot execution routes are separate.
 
