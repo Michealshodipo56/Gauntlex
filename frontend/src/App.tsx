@@ -115,14 +115,17 @@ function NotFoundPage() {
 function PersistentPlayground() {
   const location = useLocation();
   const visible = /^\/playground\/?$/i.test(location.pathname);
-  const current = new URLSearchParams(location.search).get("share") || "";
-  const [last, setLast] = useState<string | null>(null);
-  useEffect(() => { if (visible) setLast(current); }, [visible, current]);
-  const workspace = visible ? current : last;
-  if (workspace === null) return null;
+  const share = new URLSearchParams(location.search).get("share");
+  const candidate = new URLSearchParams(location.hash.slice(1)).get("room");
+  const room = candidate?.match(/^[A-Za-z0-9_-]{20,128}$/) ? candidate : null;
+  const [last, setLast] = useState<{share:string|null;room:string|null} | null>(null);
+  useEffect(() => { if (visible) setLast({share,room}); }, [visible,share,room]);
+  const workspace = visible ? {share,room} : last;
+  if (!workspace) return null;
+  const key = workspace.room ? "room:"+workspace.room : "share:"+(workspace.share||"");
   return <div hidden={!visible}>
     <Suspense fallback={visible ? <PageLoader message="Loading Playground…" /> : null}>
-      <PlaygroundPage key={workspace} isVisible={visible} shareId={workspace || null}/>
+      <PlaygroundPage key={key} isVisible={visible} shareId={workspace.room ? null : workspace.share} roomId={workspace.room}/>
     </Suspense>
   </div>;
 }

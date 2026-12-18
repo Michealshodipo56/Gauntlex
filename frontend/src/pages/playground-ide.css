@@ -131,3 +131,15 @@
 .gxide-terminal-resizer:hover,.gxide-terminal-resizer:focus-visible{background:#262c38;outline:1px solid var(--accent);outline-offset:-1px}
 .gxide-terminal-resizer:hover span,.gxide-terminal-resizer:focus-visible span{background:var(--accent)}
 .gxide-hide-terminal{margin-left:0}
+.gxide-room-banner{flex:none;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 10px;color:#d5ebbf;background:#222b24;border-bottom:1px solid #3a4936;font-size:11px}
+.gxide-room-banner>div{display:flex;gap:5px;flex-wrap:wrap}
+.gxide-room-banner span{min-width:0;overflow-wrap:anywhere}
+.gxide-room-banner .gxide-action{font-size:10px;height:25px}
+.gxide-invite-title{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
+.gxide-invite-title h2{display:flex;align-items:center;gap:8px}
+@media(max-width:400px){
+  .gxide-topbar{gap:4px;padding-inline:6px}
+  .gxide-topbar .gxide-icon{width:28px}
+  .gxide-brand>span:last-child{display:none}
+  .gxide-sign-in{padding-inline:6px}
+}

@@ -1,10 +1,10 @@
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { Terminal as Xterm } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
-import { TerminalSquare } from "lucide-react";
 import "@xterm/xterm/css/xterm.css";
 import { getAuthToken } from "../../lib/auth";
 import { ApiError, apiFetch } from "../../lib/api";
+import { getCurrentPlaygroundGuestToken, getPlaygroundGuestToken, guestTerminalRoute, invalidateGuestGrant } from "../../lib/playgroundGuest";
 import { forgetTerminalRecord, loadTerminalRecord, rollTerminalTranscript, saveTerminalRecord } from "../../lib/playgroundTerminalStorage";
 
 export interface TerminalStart { files: Record<string, string>; dirs: string[]; command?: string; background?: boolean }
@@ -18,7 +18,7 @@ export interface LiveTerminalHandle {
 export type TerminalToolbarState = "idle" | "busy" | "connected";
 type TerminalState = "idle" | "connecting" | "live";
 type Packet = { data: string; cursor: number; closed: boolean; reset?: boolean; longPoll?: boolean; interrupted?: boolean; running?: boolean; reason?: "idle" | "expired" | "exit" | "output" | "error" };
-const route = "/api/playground/terminal";
+const accountRoute = "/api/playground/terminal";
 const dataToBytes = (data: string) => Uint8Array.from(atob(data), char => char.charCodeAt(0));
 const sendBytes = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 
@@ -26,27 +26,45 @@ export const LiveTerminal = forwardRef<LiveTerminalHandle, {
   onInputStart(): boolean; signedIn: boolean; tabId: number; sessionKey?: string;
   onToolbarState(tabId: number, state: TerminalToolbarState): void;
 }>(
-function LiveTerminal({ onInputStart, signedIn, tabId, onToolbarState, sessionKey }, ref) {
-  const sessionToken = useRef<string | null>(null);
-  const refresh = useRef<Promise<string | null> | null>(null);
+function LiveTerminal({ onInputStart, signedIn, tabId, onToolbarState, sessionKey: storageKey }, ref) {
+  const sessionKey = storageKey ? (signedIn ? storageKey : "guest:" + storageKey) : undefined;
+  const route = signedIn ? accountRoute : guestTerminalRoute;
+  const accountCredentials = useMemo<{ cached: string | null; pending: Promise<string | null> | null }>(
+    () => ({ cached: null, pending: null }), [signedIn],
+  );
   const api = useCallback(async <T,>(path: string, init?: RequestInit) => {
+    if (!signedIn) {
+      const current = path === guestTerminalRoute ? await getPlaygroundGuestToken() : getCurrentPlaygroundGuestToken();
+      if (!current) throw new ApiError(410, "Your guest session ended. Use Run to start again.");
+      try {
+        return await apiFetch<T>(path, current, init);
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 401 && !init?.signal?.aborted) {
+          invalidateGuestGrant(current);
+          // An old terminal ID cannot be authorized by a replacement grant.
+          if (path !== guestTerminalRoute) throw new ApiError(410, "Your guest session ended. Use Run to start again.");
+          return apiFetch<T>(path, await getPlaygroundGuestToken(), init);
+        }
+        throw error;
+      }
+    }
     const token = async () => {
-      refresh.current ??= getAuthToken().finally(() => { refresh.current = null; });
-      return await refresh.current;
+      accountCredentials.pending ??= getAuthToken().finally(() => { accountCredentials.pending = null; });
+      return await accountCredentials.pending;
     };
-    const current = sessionToken.current || await token();
-    sessionToken.current = current;
+    const current = accountCredentials.cached || await token();
+    accountCredentials.cached = current;
     try {
       return await apiFetch<T>(path, current, init);
     } catch (error) {
       if (error instanceof ApiError && error.status === 401 && current && !init?.signal?.aborted) {
-        const renewed = sessionToken.current && sessionToken.current !== current ? sessionToken.current : await token();
-        sessionToken.current = renewed;
+        const renewed = accountCredentials.cached && accountCredentials.cached !== current ? accountCredentials.cached : await token();
+        accountCredentials.cached = renewed;
         if (renewed && renewed !== current) return apiFetch<T>(path, renewed, init);
       }
       throw error;
     }
-  }, []);
+  }, [signedIn, accountCredentials]);
   const host = useRef<HTMLDivElement>(null);
   const term = useRef<Xterm | null>(null);
   const lifecycle = useRef({
@@ -63,8 +81,8 @@ function LiveTerminal({ onInputStart, signedIn, tabId, onToolbarState, sessionKe
   const saveTimer = useRef<number | undefined>(undefined);
   const discarded = useRef(false);
   const resuming = useRef(false);
-  const typedAction = useRef({ onInputStart, signedIn });
-  useEffect(() => { typedAction.current = {onInputStart, signedIn}; }, [onInputStart, signedIn]);
+  const typedAction = useRef({ onInputStart });
+  useEffect(() => { typedAction.current = {onInputStart}; }, [onInputStart]);
   const rerunSupported = useRef<boolean | undefined>(undefined);
   const rerunning = useRef(false);
   const inputPump = useRef<{text: string; timer?: number}>({text: ""});
@@ -184,7 +202,7 @@ function LiveTerminal({ onInputStart, signedIn, tabId, onToolbarState, sessionKe
       enqueue({ data: bytes.subarray(offset, offset + 8192) });
   }
   function input(value: string) {
-    if (!typedAction.current.signedIn || requireRun.current) return;
+    if (requireRun.current) return;
     // An idle shell is created on demand. Don’t open one just for a control key.
     if (!lifecycle.current.id && !pendingOpen.current && value !== "\r" && (value.startsWith("\u001b") || !Array.from(value).some(character => character >= " " && character !== "\u007f"))) return;
 
@@ -477,7 +495,6 @@ function LiveTerminal({ onInputStart, signedIn, tabId, onToolbarState, sessionKe
     {announcement && <div className="gxide-terminal-note" role="status">{announcement}</div>}
     <div className="gxide-terminal-body">
       <div ref={host} className="gxide-xterm"/>
-      {!signedIn && <div className="gxide-terminal-empty"><TerminalSquare size={22}/><span>Sign in to run a program or use the terminal.</span></div>}
     </div>
   </section>;
 });

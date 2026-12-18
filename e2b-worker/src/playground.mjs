@@ -7,6 +7,15 @@ export const terminalLimits = Object.freeze({
   waitMs: 1_200, waiters: 2, reruns: 30, commandBytes: 2_048, tabsPerOwner: 2, bootstrapMs: 4_000,
 });
 
+export const guestTerminalLimits = Object.freeze({
+  ...terminalLimits,
+  lifetimeMs: 120_000, idleMs: 35_000, files: 24, dirs: 35,
+  fileBytes: 40_000, workspaceBytes: 64_000, outputBytes: 32_000,
+  maxProducedBytes: 256_000, tabsPerOwner: 1, reruns: 6,
+});
+const guestStartWindowMs = 600_000;
+const guestStartsPerWindow = 16;
+
 const code = (status, message) => Object.assign(new Error(message), { status, terminal: true });
 const workspace = "/home/user/gauntlex-playground";
 const sandboxUser = { user: "user", requestTimeoutMs: 8_000 };
@@ -22,13 +31,13 @@ function size(input) {
   return { cols: input.cols, rows: input.rows };
 }
 
-function snapshot(input) {
+function snapshot(input, limits = terminalLimits) {
   const { files, dirs = [] } = input;
-  if (!files || typeof files !== "object" || Array.isArray(files) || !Array.isArray(dirs) || dirs.length > terminalLimits.dirs) {
+  if (!files || typeof files !== "object" || Array.isArray(files) || !Array.isArray(dirs) || dirs.length > limits.dirs) {
     throw code(400, "Invalid playground workspace.");
   }
   const entries = Object.entries(files);
-  if (entries.length > terminalLimits.files) throw code(400, "Too many workspace files.");
+  if (entries.length > limits.files) throw code(400, "Too many workspace files.");
   const folders = new Set();
   const addFolders = path => {
     const parts = path.split("/");
@@ -44,13 +53,13 @@ function snapshot(input) {
   }
   let bytes = 0;
   for (const [file, data] of entries) {
-    if (!validPath(file) || typeof data !== "string" || Buffer.byteLength(data) > terminalLimits.fileBytes) {
+    if (!validPath(file) || typeof data !== "string" || Buffer.byteLength(data) > limits.fileBytes) {
       throw code(400, "Invalid workspace file path or content.");
     }
     bytes += Buffer.byteLength(data);
     if (file.includes("/")) addFolders(file.slice(0, file.lastIndexOf("/")));
   }
-  if (bytes > terminalLimits.workspaceBytes || folders.size > terminalLimits.dirs) throw code(400, "The workspace is too large.");
+  if (bytes > limits.workspaceBytes || folders.size > limits.dirs) throw code(400, "The workspace is too large.");
   return {entries, folders: [...folders].sort((a, b) => a.split("/").length - b.split("/").length)};
 }
 
@@ -64,6 +73,9 @@ function runCommand(value, required = false) {
 
 export function createPlaygroundTerminal({ sandboxFactory, template, apiKey, capacity = 4, now = Date.now } = {}) {
   const sessions = new Map();
+  // Guests can never exhaust the signed-in terminal pool.
+  const guestCapacity = Math.max(0, Math.min(1, capacity - 1));
+  let guestStarts = [];
 
   function wake(session) {
     for (const resolve of session.waiters) resolve();
@@ -84,8 +96,8 @@ export function createPlaygroundTerminal({ sandboxFactory, template, apiKey, cap
   }
 
   function appendOutput(session, chunk) {
-    const incoming = Buffer.from(chunk.subarray(Math.max(0, chunk.length - terminalLimits.outputBytes)));
-    const keep = terminalLimits.outputBytes - incoming.length;
+    const incoming = Buffer.from(chunk.subarray(Math.max(0, chunk.length - session.limits.outputBytes)));
+    const keep = session.limits.outputBytes - incoming.length;
     session.output = Buffer.concat([session.output.subarray(Math.max(0, session.output.length - keep)), incoming]);
     session.cursor += chunk.length;
     wake(session);
@@ -116,7 +128,7 @@ export function createPlaygroundTerminal({ sandboxFactory, template, apiKey, cap
         if (current >= session.removeAt) sessions.delete(session.id);
       } else if (session.handle && current >= session.expires) {
         void close(session, "expired");
-      } else if (session.handle && !session.restarting && !session.running && current - session.lastSeen >= terminalLimits.idleMs) {
+      } else if (session.handle && !session.restarting && !session.running && current - session.lastSeen >= session.limits.idleMs) {
         void close(session, "idle");
       }
     }
@@ -137,7 +149,7 @@ export function createPlaygroundTerminal({ sandboxFactory, template, apiKey, cap
   }
 
   function acceptOutput(session, chunk) {
-    if (session.cursor + chunk.length > terminalLimits.maxProducedBytes) {
+    if (session.cursor + chunk.length > session.limits.maxProducedBytes) {
       void close(session, "output");
     } else {
       if (chunk.length) session.lastSeen = now();
@@ -209,7 +221,7 @@ export function createPlaygroundTerminal({ sandboxFactory, template, apiKey, cap
 
     try {
       candidate.handle = await session.sandbox.pty.create({
-        ...dimensions, ...sandboxUser, cwd: root, timeoutMs: terminalLimits.lifetimeMs,
+        ...dimensions, ...sandboxUser, cwd: root, timeoutMs: session.limits.lifetimeMs,
         envs: { TERM: "xterm-256color", GOCACHE: "/tmp/go-cache", CARGO_TARGET_DIR: "/tmp/cargo-target" },
         onData: chunk => {
           if (session.closed || candidate.exited) return;
@@ -220,7 +232,7 @@ export function createPlaygroundTerminal({ sandboxFactory, template, apiKey, cap
             return;
           }
           candidate.received += chunk.length;
-          if (candidate.received > terminalLimits.maxProducedBytes) {
+          if (candidate.received > session.limits.maxProducedBytes) {
             candidate.overflow = true;
             notify(false);
             return;
@@ -240,8 +252,8 @@ export function createPlaygroundTerminal({ sandboxFactory, template, apiKey, cap
             notify(true);
           }
           chunk = filterCompletion(chunk, false);
-          const incoming = Buffer.from(chunk.subarray(Math.max(0, chunk.length - terminalLimits.outputBytes)));
-          const keep = terminalLimits.outputBytes - incoming.length;
+          const incoming = Buffer.from(chunk.subarray(Math.max(0, chunk.length - session.limits.outputBytes)));
+          const keep = session.limits.outputBytes - incoming.length;
           candidate.output = Buffer.concat([candidate.output.subarray(Math.max(0, candidate.output.length - keep)), incoming]);
         },
       });
@@ -287,21 +299,31 @@ export function createPlaygroundTerminal({ sandboxFactory, template, apiKey, cap
     if (previous) void retirePTY(session, previous);
   }
 
-  async function open(owner, input) {
+  async function open(owner, input, guest) {
+    const limits = guest ? guestTerminalLimits : terminalLimits;
     const dimensions = size(input);
-    const project = snapshot(input);
+    const project = snapshot(input, limits);
     const command = runCommand(input.command);
     const live = [...sessions.values()].filter(s => !s.closed || s.releasing);
-    if (live.filter(s => s.owner === owner).length >= terminalLimits.tabsPerOwner) throw code(409, "Close one of your two terminals before opening another.");
-    if (live.length >= capacity || sessions.size >= capacity * 4) throw code(429, "Playground terminal capacity reached. Try again shortly.");
     const started = now();
-    const session = {id: randomUUID(), owner, output: Buffer.alloc(0), cursor: 0, closed: false, lastSeen: started,
-      expires: started + terminalLimits.lifetimeMs, reruns: 0, waiters: new Set(), inputWindow: started, inputCount: 0, readWindow: started, reads: 0, writing: false };
+    if (live.filter(s => s.owner === owner && s.guest === guest).length >= limits.tabsPerOwner) {
+      throw code(409, guest ? "Close your guest terminal before opening another." : "Close one of your two terminals before opening another.");
+    }
+    if (live.length >= capacity || [...sessions.values()].filter(s => s.guest === guest).length >= (guest ? 4 : capacity * 4)) throw code(429, "Playground terminal capacity reached. Try again shortly.");
+    if (guest) {
+      guestStarts = guestStarts.filter(at => started - at < guestStartWindowMs);
+      if (live.filter(s => s.guest).length >= guestCapacity || guestStarts.length >= guestStartsPerWindow) {
+        throw code(429, "Guest terminal capacity reached. Try again shortly or sign in.");
+      }
+      guestStarts.push(started);
+    }
+    const session = {id: randomUUID(), owner, guest, limits, output: Buffer.alloc(0), cursor: 0, closed: false, lastSeen: started,
+      expires: started + limits.lifetimeMs, reruns: 0, waiters: new Set(), inputWindow: started, inputCount: 0, readWindow: started, reads: 0, writing: false };
     sessions.set(session.id, session);
     try {
       session.sandbox = await sandboxFactory(template, {
-        apiKey, allowInternetAccess: false, network: { allowPublicTraffic: false }, timeoutMs: terminalLimits.lifetimeMs, requestTimeoutMs: 8_000,
-        metadata: {app: "gauntlex", mode: "playground-terminal"},
+        apiKey, allowInternetAccess: false, network: { allowPublicTraffic: false }, timeoutMs: limits.lifetimeMs, requestTimeoutMs: 8_000,
+        metadata: {app: "gauntlex", mode: guest ? "playground-guest-terminal" : "playground-terminal"},
       });
       await session.sandbox.files.makeDir(workspace, sandboxUser);
       const script = await stage(session, workspace, project, command);
@@ -317,9 +339,9 @@ export function createPlaygroundTerminal({ sandboxFactory, template, apiKey, cap
   async function restart(session, input) {
     if (session.closed) throw code(410, "The terminal has closed.");
     if (session.restarting || session.writing) throw code(409, "The terminal is busy. Try running again.");
-    if (session.reruns >= terminalLimits.reruns) throw code(429, "This terminal has reached its run limit. Open a new terminal.");
+    if (session.reruns >= session.limits.reruns) throw code(429, "This terminal has reached its run limit. Open a new terminal.");
     const dimensions = size(input);
-    const project = snapshot(input);
+    const project = snapshot(input, session.limits);
     const command = runCommand(input.command, true);
     session.restarting = true;
     session.lastSeen = now();
@@ -355,14 +377,14 @@ export function createPlaygroundTerminal({ sandboxFactory, template, apiKey, cap
     }
   }
 
-  async function operate(input) {
+  async function operate(input, guest = false) {
     if (!input || typeof input !== "object" || typeof input.owner !== "string" || !/^[a-f0-9]{64}$/.test(input.owner)) {
       throw code(400, "Invalid terminal owner.");
     }
     sweep();
-    if (input.action === "open") return open(input.owner, input);
+    if (input.action === "open") return open(input.owner, input, guest);
     const session = sessions.get(input.id);
-    if (!session || session.owner !== input.owner || (!session.handle && !session.closed)) throw code(404, "Terminal session not found.");
+    if (!session || session.owner !== input.owner || session.guest !== guest || (!session.handle && !session.closed)) throw code(404, "Terminal session not found.");
     if (input.action === "close") {
       await close(session, "", false);
       sessions.delete(session.id);

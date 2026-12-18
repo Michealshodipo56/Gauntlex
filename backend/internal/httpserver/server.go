@@ -28,6 +28,8 @@ type Server struct {
 	runner     sandbox.Runner
 	curriculum *curriculum.Resolver
 	limiter    *requestLimiter
+	roomLimit  *roomLimit
+	rooms      playgroundRoomStorage
 	auth       sessionTokenVerifier
 }
 
@@ -39,6 +41,8 @@ func New(st *store.Store, aiClient ai.Client, runner sandbox.Runner, resolver *c
 		runner:     runner,
 		curriculum: resolver,
 		limiter:    newRequestLimiter(),
+		roomLimit:  newRoomLimit(),
+		rooms:      st,
 	}
 	if len(neonAuthURL) > 0 && strings.TrimSpace(neonAuthURL[0]) != "" {
 		s.auth = newNeonJWTVerifier(neonAuthURL[0])
@@ -57,7 +61,17 @@ func New(st *store.Store, aiClient ai.Client, runner sandbox.Runner, resolver *c
 		}
 	}
 
-	s.router.Use(middleware.Logger)
+	s.router.Use(func(next http.Handler) http.Handler {
+		logged := middleware.Logger(next)
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			// Invite tokens are edit capabilities; access logs must not record them.
+			if strings.HasPrefix(r.URL.Path, "/api/playground/rooms/") {
+				next.ServeHTTP(w, r)
+				return
+			}
+			logged.ServeHTTP(w, r)
+		})
+	})
 	s.router.Use(middleware.Recoverer)
 	s.router.Use(securityHeaders)
 	s.router.Use(cors.Handler(cors.Options{
@@ -90,7 +104,10 @@ func (s *Server) routes() {
 	s.router.Head("/health", s.handleHealth)
 	s.router.Get("/ready", s.handleReady)
 	s.router.Head("/ready", s.handleReady)
+	s.registerPlaygroundGuestRoutes()
 	s.router.Get("/api/shares/{shareID}", s.handleGetShare)
+	s.router.Get("/api/playground/rooms/{roomID}", s.handlePlaygroundRoom)
+	s.router.Put("/api/playground/rooms/{roomID}", s.handlePlaygroundRoom)
 	s.router.With(limitSignupUsername).Post("/api/signup/username-availability", signupUsernameHandler(func(ctx context.Context, username string) (bool, error) {
 		return s.store.UsernameAvailable(ctx, username, "")
 	}))
@@ -135,6 +152,7 @@ func (s *Server) routes() {
 		r.Delete("/playground/terminal/{terminalID}", s.handlePlaygroundTerminal)
 		r.With(s.limitExpensive(30)).Post("/execute", s.handleExecute)
 		r.Post("/shares", s.handleCreateShare)
+		r.Post("/playground/rooms", s.handleCreatePlaygroundRoom)
 	})
 }
 

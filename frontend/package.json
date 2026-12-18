@@ -14,7 +14,7 @@
     "shell-curriculum:generate": "node ../scripts/generate-shell-course.mjs",
     "share-assets": "node scripts/generate-share-assets.mjs",
     "lint": "oxlint",
-    "test": "node --test tests/studio.test.mjs tests/shell.test.mjs tests/playground.test.mjs tests/playground-guide.test.mjs",
+    "test": "node --test tests/studio.test.mjs tests/shell.test.mjs tests/playground.test.mjs tests/playground-guide.test.mjs tests/playground-live.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

@@ -90,11 +90,16 @@ const heroFeatures = [
   { Icon: ShieldCheck, name: "AI Auditor", detail: "validate and defend" },
 ];
 function HeroSection() {
+  const { isSignedIn } = useUser();
   return <section className="reference-hero"><span className="reference-hero-arc" aria-hidden="true" /><span className="reference-hero-lime" aria-hidden="true" /><span className="reference-hero-plus plus-one" aria-hidden="true" /><span className="reference-hero-plus plus-two" aria-hidden="true" /><span className="reference-hero-small-dot" aria-hidden="true" />
     <svg className="reference-hero-bottom-lines" viewBox="0 0 941 460" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d="M310 460 C345 404 408 406 447 445 C465 464 418 466 429 446 C446 417 488 442 506 460" stroke="#9ef400" strokeWidth="1.4" /></svg>
     <div className="reference-wrap reference-hero-grid"><div className="reference-hero-copy">
       <p className="reference-hero-overline">Learn by building</p><h1>Gauntlex</h1><p className="reference-hero-subtitle">Project-Based Learning</p>
       <p className="reference-hero-description">Progress through real coding tasks, one step at a time. Get AI guidance without direct answers and prove your understanding through smart audits.</p>
+      <div className="reference-hero-actions">
+        <Link className="reference-hero-action reference-hero-action-playground" to="/playground"><Gamepad2 size={18} aria-hidden="true" />Playground</Link>
+        <Link className="reference-hero-action reference-hero-action-start" to={isSignedIn ? "/dashboard" : "/sign-up"}>Get Started<ArrowRight size={17} aria-hidden="true" /></Link>
+      </div>
       <div className="reference-hero-features">{heroFeatures.map(({ Icon, name, detail }) => <div className="reference-hero-feature" key={name}><Icon aria-hidden="true" size={39} strokeWidth={1.55} /><strong>{name}</strong><span>{detail}</span></div>)}</div>
       <div className="reference-hero-signoff"><div className="reference-social-dots" aria-hidden="true"><Globe /><Code2 /><Bot /><Mail /></div><span>gauntlex.vercel.app</span></div>
     </div><div className="reference-hero-art">

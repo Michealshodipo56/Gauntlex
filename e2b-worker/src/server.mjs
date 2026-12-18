@@ -117,10 +117,10 @@ const server = createServer(async (request, response) => {
     }
     return respond(response, 200, { status: "ready", provider: "e2b" });
   }
-  if (request.method === "POST" && request.url === "/playground-terminal") {
+  if (request.method === "POST" && (request.url === "/playground-terminal" || request.url === "/playground-guest-terminal")) {
     if (!authorized(request.headers.authorization)) return respond(response, 401, { error: "unauthorized" });
     try {
-      return respond(response, 200, await terminal.operate(await readJSON(request)));
+      return respond(response, 200, await terminal.operate(await readJSON(request), request.url === "/playground-guest-terminal"));
     } catch (error) {
       const status = error?.status || 502;
       if (status === 502 && !error?.terminal) console.error("playground terminal operation failed", { name: error?.name });

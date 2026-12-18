@@ -1,17 +1,20 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { Link } from "react-router-dom";
-import { ArrowLeft, Check, CircleStop, ChevronDown, ChevronRight, Code2, FileCode, FilePlus, Folder, FolderOpen, FolderPlus, PanelBottomClose, PanelBottomOpen, Play, Plus, Share2, SquarePen, TerminalSquare, Trash2, X } from "lucide-react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowLeft, Check, CircleStop, Download, ChevronDown, ChevronRight, Code2, FileCode, FilePlus, Folder, FolderOpen, FolderPlus, PanelBottomClose, PanelBottomOpen, Play, Plus, Share2, SquarePen, TerminalSquare, Trash2, X } from "lucide-react";
 import { useApi } from "../lib/useApi";
 import { useUser } from "../lib/auth";
 import { Logo } from "../components/landing/Logo";
 import { AuthRequiredModal } from "../components/playground/AuthRequiredModal";
-import { ShareModal } from "../components/playground/ShareModal";
+import { StudioInvite, studioRoomURL } from "../components/ide/StudioInvite";
 import { LiveTerminal, type LiveTerminalHandle, type TerminalToolbarState } from "../components/ide/LiveTerminal";
 import { StudioGuide } from "../components/ide/StudioGuide";
-import { baseName, loadWorkspace, parentPath, prefixFor, runCommand, saveWorkspace, snapshotWorkspace, studioLanguage, underPath, validStudioPath, type StudioFile } from "../lib/playgroundWorkspace";
+import { baseName, loadWorkspace, parentPath, prefixFor, runCommand, saveWorkspace, snapshotWorkspace, studioLanguage, underPath, validStudioPath, type StudioFile, type StudioWorkspace } from "../lib/playgroundWorkspace";
 import { languageOption } from "../lib/programmingLanguages";
 import { preloadDashboard } from "../lib/loadDashboard";
 import { loadTerminalTabs, saveTerminalTabs } from "../lib/playgroundTerminalStorage";
+import { downloadPlaygroundZip } from "../lib/playgroundZip";
+import { usePlaygroundRoom } from "../lib/usePlaygroundRoom";
+import type { RoomProject, RoomSnapshot } from "../lib/playgroundRoomMerge";
 import "./playground-ide.css";
 
 const Editor = lazy(() => import("../components/ide/StudioEditor"));
@@ -27,8 +30,9 @@ function loadTerminalHeight(): number | null {
   } catch { return null; }
 }
 
-export function PlaygroundPage({ isVisible = true, shareId = null }: { isVisible?: boolean; shareId?: string | null }) {
-  const { isSignedIn, user } = useUser();
+export function PlaygroundPage({ isVisible = true, shareId = null, roomId = null }: { isVisible?: boolean; shareId?: string | null; roomId?: string | null }) {
+  const { isLoaded, isSignedIn, user } = useUser();
+  const navigate = useNavigate();
   const api = useApi();
   const [settledShare, setSettledShare] = useState<string | null>(null);
   const warmDashboard = useCallback(() => { if (isSignedIn) void preloadDashboard().catch(() => {}); }, [isSignedIn]);
@@ -37,7 +41,20 @@ export function PlaygroundPage({ isVisible = true, shareId = null }: { isVisible
     const timer = window.setTimeout(warmDashboard, 300);
     return () => window.clearTimeout(timer);
   }, [isVisible, isSignedIn, warmDashboard]);
-  const [workspace, setWorkspace] = useState(loadWorkspace);
+  const [workspace, setWorkspace] = useState<StudioWorkspace>(() => roomId ? {files:[],dirs:[],tabs:[],active:null} : loadWorkspace());
+  const applyShared = useCallback((project:RoomProject)=>{
+    setWorkspace(previous=>{
+      const existing = new Map(previous.files.map(file=>[file.path,file]));
+      const files = Object.entries(project.files).map(([path,code])=>({id:existing.get(path)?.id||crypto.randomUUID(),path,code}));
+      const ids = new Set(files.map(file=>file.id));
+      const tabs = previous.tabs.filter(id=>ids.has(id));
+      const active = previous.active&&ids.has(previous.active) ? previous.active : tabs.at(-1)||files[0]?.id||null;
+      if(active&&!tabs.includes(active))tabs.push(active);
+      return {files,dirs:project.dirs,tabs,active};
+    });
+  },[]);
+  const roomProject = useMemo(()=>({files:Object.fromEntries(workspace.files.map(file=>[file.path,file.code])),dirs:workspace.dirs}),[workspace.files,workspace.dirs]);
+  const shared = usePlaygroundRoom(roomId,roomProject,applyShared,isVisible);
   const [treeOpen, setTreeOpen] = useState<Record<string, boolean>>({});
   const [folder, setFolder] = useState("");
   const [view, setView] = useState<View>("editor");
@@ -47,11 +64,15 @@ export function PlaygroundPage({ isVisible = true, shareId = null }: { isVisible
   const [workspaceMessage, setWorkspaceMessage] = useState("");
   const [saved, setSaved] = useState(true);
   const [sendShare, setSendShare] = useState(false);
+  const [invitedRoom,setInvitedRoom] = useState<string | null>(null);
+  const [inviteBusy,setInviteBusy] = useState(false);
+  const [inviteError,setInviteError] = useState("");
+  const inviteRequest = useRef(false);
   const [auth, setAuth] = useState(false);
   const [plainEditor, setPlainEditor] = useState(false);
   const [editorLoaded, setEditorLoaded] = useState(false);
   const [position, setPosition] = useState({ line: 1, column: 1 });
-  const terminalGroup = shareId ? "share:" + shareId : "workspace";
+  const terminalGroup = roomId ? "room:"+roomId : shareId ? "share:" + shareId : "workspace";
   const [initialTerminals] = useState(() => loadTerminalTabs(terminalGroup));
   const [terminalTabs, setTerminalTabs] = useState(initialTerminals.tabs);
   const [activeTerminal, setActiveTerminal] = useState(initialTerminals.active);
@@ -76,8 +97,9 @@ export function PlaygroundPage({ isVisible = true, shareId = null }: { isVisible
   const reportTerminalState = useCallback((tab: number, state: TerminalToolbarState) => {
     setTerminalStates(previous => previous[tab] === state ? previous : {...previous, [tab]: state});
   }, []);
-  const maxTerminalTabs = 2;
+  const maxTerminalTabs = isSignedIn ? 2 : 1;
   const seenGuideKey = String(user?.id || "");
+  const terminalOwner = isLoaded ? seenGuideKey || "guest" : "";
   const file = workspace.files.find(f => f.id === workspace.active);
   const runtime = file ? studioLanguage(file.path) : "plaintext";
   const facade = languageOption(runtime);
@@ -137,12 +159,12 @@ export function PlaygroundPage({ isVisible = true, shareId = null }: { isVisible
   }
 
   useEffect(() => {
-    if (shareId) return;
+    if (shareId || roomId) return;
     const id = window.setTimeout(() => setSaved(saveWorkspace(workspace)), 150);
     const flush = () => { saveWorkspace(workspace); };
     window.addEventListener("pagehide", flush);
     return () => { window.clearTimeout(id); window.removeEventListener("pagehide", flush); flush(); };
-  }, [workspace, shareId]);
+  }, [workspace, shareId, roomId]);
 
   useEffect(() => {
     if (!shareId) return;
@@ -234,8 +256,25 @@ export function PlaygroundPage({ isVisible = true, shareId = null }: { isVisible
   const allFolders = new Set(workspace.dirs);
   for (const path of [...workspace.dirs, ...workspace.files.map(f => f.path)]) for (let p = parentPath(path); p; p = parentPath(p)) allFolders.add(p);
   function profileSignIn() { setAuth(true); }
+  async function createInvite() {
+    if(inviteRequest.current)return;
+    inviteRequest.current=true;setInviteBusy(true);setInviteError("");
+    try {
+      const project=snapshotWorkspace(workspace.files,workspace.dirs);
+      const result=await api<RoomSnapshot>("/api/playground/rooms",{method:"POST",body:JSON.stringify(project)});
+      if(!result?.id)throw new Error("The server did not return an invite link.");
+      setInvitedRoom(result.id);
+    } catch (error) {
+      setInviteError(error instanceof Error ? error.message : "Could not create an invite.");
+    } finally { inviteRequest.current=false;setInviteBusy(false); }
+  }
+  function exportProject() {
+    try { downloadPlaygroundZip(workspace.files, workspace.dirs); }
+    catch (error) { setWorkspaceMessage(error instanceof Error ? error.message : "Could not export this project."); }
+  }
   const startLive = useCallback((command?: string, background = false, tab = activeTerminal) => {
-    if (!isSignedIn) { setAuth(true); return false; }
+    if (!isLoaded) return false;
+    if (roomId && shared.status === "loading") return false;
     if (batchInFlight.current) { setWorkspaceMessage("Wait for the one-off run to finish before opening a live terminal."); return false; }
     try {
       const snapshot = snapshotWorkspace(workspace.files, workspace.dirs);
@@ -250,10 +289,10 @@ export function PlaygroundPage({ isVisible = true, shareId = null }: { isVisible
       setWorkspaceMessage(error instanceof Error ? error.message : "Couldn’t start a terminal.");
       return false;
     }
-  }, [isSignedIn, workspace.files, workspace.dirs, activeTerminal]);
+  }, [isLoaded, roomId, shared.status, workspace.files, workspace.dirs, activeTerminal]);
 
   useEffect(() => {
-    if (!isVisible || !isSignedIn || !user?.id || terminalHidden || (shareId && settledShare !== shareId)) return;
+    if (!isVisible || !isSignedIn || !terminalOwner || terminalHidden || (shareId && settledShare !== shareId) || (roomId && shared.status === "loading")) return;
     const desktop = matchMedia("(min-width: 701px)");
     const openVisibleTab = () => {
       if ((desktop.matches || view === "terminal") && !preparedTerminals.current.has(activeTerminal)) {
@@ -267,10 +306,9 @@ export function PlaygroundPage({ isVisible = true, shareId = null }: { isVisible
       window.clearTimeout(scheduled);
       desktop.removeEventListener("change", openVisibleTab);
     };
-  }, [isVisible, isSignedIn, user?.id, terminalHidden, shareId, settledShare, view, activeTerminal, startLive]);
+  }, [isVisible, isSignedIn, terminalOwner, terminalHidden, shareId, settledShare, roomId, shared.status, view, activeTerminal, startLive]);
 
   function addTerminal() {
-    if (!isSignedIn) { profileSignIn(); return; }
     if (terminalTabs.length >= maxTerminalTabs) return;
     const id = ++terminalSequence.current;
     setTerminalTabs(previous => [...previous, id]);
@@ -371,17 +409,23 @@ export function PlaygroundPage({ isVisible = true, shareId = null }: { isVisible
       <div className="gxide-spacer"/>
       {terminalHidden && <button ref={restoreButton} type="button" className="gxide-action gxide-restore-terminal" aria-label="Show terminal panel" aria-controls="gxide-console" title="Show terminal panel" onClick={showTerminalPanel}><PanelBottomOpen size={15}/><span>Terminal</span></button>}
       <Link className="gxide-back" aria-label={isSignedIn ? "Dashboard" : "Curriculum"} to={isSignedIn ? "/dashboard" : "/curriculum"} onPointerEnter={warmDashboard} onFocus={warmDashboard}><ArrowLeft size={14}/><span>{isSignedIn ? "Dashboard" : "Curriculum"}</span></Link>
-      {!isSignedIn ? <Link className="gxide-action" to="/sign-in?redirect_url=%2Fplayground">Sign in</Link> : <button type="button" className="gxide-icon" aria-label="Share active file" title="Share active file" disabled={!file} onClick={() => setSendShare(true)}><Share2 size={16}/></button>}
+      <button type="button" className="gxide-icon" aria-label="Export project as ZIP" title="Export project as ZIP" disabled={!workspace.files.length&&!workspace.dirs.length} onClick={exportProject}><Download size={16}/></button>
+      <button type="button" className="gxide-icon" aria-label="Share playground" title="Invite someone to code" disabled={!!roomId&&shared.status==="loading"} onClick={() => {setInviteError("");setSendShare(true);}}><Share2 size={16}/></button>
+      {!isSignedIn && <Link className="gxide-action gxide-sign-in" to="/sign-in?redirect_url=%2Fplayground">Sign in</Link>}
     </header>
     <nav className="gxide-mobile" aria-label="Workspace panes">
       {(["files", "editor", "terminal"] as const).map(pane => <button type="button" key={pane} aria-pressed={view === pane} onClick={() => { if (pane === "terminal") setTerminalHidden(false); setView(pane); }}>{pane === "files" ? <Folder size={15}/> : pane === "editor" ? <Code2 size={15}/> : <TerminalSquare size={15}/>} {pane}</button>)}
     </nav>
+    {roomId && <aside className="gxide-room-banner" aria-label="Shared workspace status">
+      <span>{shared.status === "loading" ? "Opening shared workspace…" : shared.status === "saving" ? "Syncing edits…" : shared.status === "connected" ? "Shared workspace · synced" : shared.status === "conflict" ? "Overlapping edits: " + shared.conflicts.slice(0,3).join(", ") : shared.error || "Shared workspace unavailable"}</span>
+      {shared.status === "conflict" && <div><button type="button" className="gxide-action" onClick={()=>shared.resolve("theirs")}>Use shared edits</button><button type="button" className="gxide-action" onClick={()=>shared.resolve("ours")}>Keep my edits</button></div>}
+    </aside>}
     {workspaceMessage && <div className="gxide-workspace-note" role="status">{workspaceMessage}<button type="button" className="gxide-icon" aria-label="Dismiss notice" onClick={() => setWorkspaceMessage("")}><X size={15}/></button></div>}
-    <main ref={workspaceArea} className={`gxide-main pane-${view}${terminalHidden ? " terminal-hidden" : ""}`} style={{ "--gxide-terminal-height": `${terminalHeight}px` } as CSSProperties}>
+    <main aria-busy={!!roomId&&shared.status==="loading"} ref={workspaceArea} className={`gxide-main pane-${view}${terminalHidden ? " terminal-hidden" : ""}`} style={{ "--gxide-terminal-height": `${terminalHeight}px` } as CSSProperties}>
       <aside className="gxide-explorer" aria-label="File explorer">
         <header className="gxide-panelbar"><span className="gxide-paneltitle">Explorer</span><div className="gxide-spacer"/>
-          <button type="button" className="gxide-icon" title="New file" aria-label="New file" onClick={() => showAction({ kind: "file", path: folder })}><FilePlus size={16}/></button>
-          <button type="button" className="gxide-icon" title="New folder" aria-label="New folder" onClick={() => showAction({ kind: "folder", path: folder })}><FolderPlus size={16}/></button>
+          <button type="button" className="gxide-icon" title="New file" aria-label="New file" disabled={!!roomId&&shared.status==="loading"} onClick={() => showAction({ kind: "file", path: folder })}><FilePlus size={16}/></button>
+          <button type="button" className="gxide-icon" title="New folder" aria-label="New folder" disabled={!!roomId&&shared.status==="loading"} onClick={() => showAction({ kind: "folder", path: folder })}><FolderPlus size={16}/></button>
         </header>
         <button type="button" className={`gxide-project ${folder === "" ? "active" : ""}`} onClick={() => setFolder("")}><FolderOpen size={15}/><span>Workspace</span><span className="gxide-project-count">{workspace.files.length}</span></button>
         <div className="gxide-tree-body">{renderFolder("")}</div>
@@ -400,15 +444,15 @@ export function PlaygroundPage({ isVisible = true, shareId = null }: { isVisible
         <header className="gxide-editorbar">
           <span className="gxide-path" title={file?.path}>{file?.path || "No file open"}</span><div className="gxide-spacer"/>
           {file && <button type="button" className="gxide-action gxide-basic" title={plainEditor ? "Switch to Monaco editor" : "Switch to basic editor"} onClick={() => { setEditorLoaded(false); setPlainEditor(!plainEditor); }}>{plainEditor ? "Monaco" : "Basic editor"}</button>}
-          <button type="button" className="gxide-action" disabled={!facade || batchBusy} title="One-off run without a live terminal" onClick={() => setBatch(true)}>Run once</button>
-          <button type="button" className="gxide-run" disabled={!entryCommand || batchBusy} onClick={runActive} title="Run the active file in the selected terminal (Ctrl+Enter)"><Play size={15} fill="currentColor"/> <span>Run</span></button>
+          {isSignedIn && <button type="button" className="gxide-action" disabled={!facade || batchBusy} title="One-off run without a live terminal" onClick={() => setBatch(true)}>Run once</button>}
+          <button type="button" className="gxide-run" disabled={!entryCommand || batchBusy || !isLoaded} onClick={runActive} title="Run the active file in the selected terminal (Ctrl+Enter)"><Play size={15} fill="currentColor"/> <span>Run</span></button>
         </header>
         {file ? <div className="gxide-code">
           {plainEditor ? <textarea aria-label="Source code" key={file.id} value={file.code} onChange={e => updateCode(file.id, e.target.value)} autoCapitalize="off" autoCorrect="off" spellCheck={false} /> :
             <Suspense fallback={<div className="gxide-editor-empty">Loading code editor…</div>}><Editor height="100%" path={`inmemory://gauntlex/ide/${file.path.split("/").map(encodeURIComponent).join("/")}`} language={facade?.monaco || runtime} value={file.code} theme="vs-dark" onChange={value => updateCode(file.id, value || "")} loading={<div className="gxide-editor-empty">Loading code editor…</div>}
               onMount={editor => { setEditorLoaded(true); editor.onDidChangeCursorPosition(e => setPosition({ line: e.position.lineNumber, column: e.position.column })); }}
               options={{ ariaLabel: "Source code", automaticLayout: true, minimap: { enabled: false }, fontSize: 14, lineHeight: 23, scrollBeyondLastLine: false, wordWrap: "on", padding: { top: 14, bottom: 16 }, contextmenu: true, stickyScroll: { enabled: false }, tabSize: 2, accessibilitySupport: "auto" }}/></Suspense>}
-        </div> : <div className="gxide-editor-empty"><Code2 size={26}/><p>Open a file from the explorer, or start a new one.</p><button type="button" className="gxide-action" onClick={() => showAction({ kind: "file", path: folder })}><FilePlus size={15}/> New file</button></div>}
+        </div> : <div className="gxide-editor-empty"><Code2 size={26}/><p>Open a file from the explorer, or start a new one.</p><button type="button" className="gxide-action" disabled={!!roomId&&shared.status==="loading"} onClick={() => showAction({ kind: "file", path: folder })}><FilePlus size={15}/> New file</button></div>}
       </section>
       {!terminalHidden && <div
         ref={resizeGrip} role="separator" tabIndex={0} aria-label="Resize terminal panel" aria-orientation="horizontal"
@@ -444,14 +488,14 @@ export function PlaygroundPage({ isVisible = true, shareId = null }: { isVisible
             </div>)}
           </div>
           <button type="button" className="gxide-icon gxide-new-terminal" disabled={batchBusy || terminalTabs.length >= maxTerminalTabs} aria-label="New terminal tab"
-            title={terminalTabs.length >= maxTerminalTabs ? "Two terminals are open" : "New terminal tab"} onClick={addTerminal}><Plus size={17}/></button>
+            title={!isSignedIn ? "Guest sessions have one terminal" : terminalTabs.length >= maxTerminalTabs ? "Two terminals are open" : "New terminal tab"} onClick={addTerminal}><Plus size={17}/></button>
           <div className="gxide-spacer"/>
           <button type="button" className="gxide-icon" aria-label="Stop program" title="Stop the current program (Ctrl+C)"
             disabled={terminalStates[activeTerminal] !== "connected"} onClick={() => terminals.current.get(activeTerminal)?.interrupt()}><CircleStop size={16}/></button>
           <button type="button" className="gxide-icon gxide-hide-terminal" aria-label="Hide terminal panel" aria-controls="gxide-console" title="Hide panel without closing terminals" onClick={hideTerminalPanel}><PanelBottomClose size={16}/></button>
         </header>
         {terminalTabs.map(id => <div key={id} id={`gxide-terminal-panel-${id}`} className="gxide-terminal-panel" role="tabpanel" aria-labelledby={`gxide-terminal-tab-${id}`} hidden={id !== activeTerminal}>
-          <LiveTerminal key={seenGuideKey} sessionKey={seenGuideKey ? `${seenGuideKey}:${terminalGroup}:${id}` : undefined} ref={handle => { if (handle) terminals.current.set(id, handle); else terminals.current.delete(id); }} signedIn={Boolean(isSignedIn)}
+          <LiveTerminal key={terminalOwner} sessionKey={terminalOwner ? `${terminalOwner}:${terminalGroup}:${id}` : undefined} ref={handle => { if (handle) terminals.current.set(id, handle); else terminals.current.delete(id); }} signedIn={Boolean(isSignedIn)}
             tabId={id} onToolbarState={reportTerminalState} onInputStart={() => startLive(undefined, true, id)}/>
         </div>)}
       </div>
@@ -472,7 +516,8 @@ export function PlaygroundPage({ isVisible = true, shareId = null }: { isVisible
         <div className="gxide-dialog-actions"><button className="gxide-action" type="button" onClick={() => setBatch(false)}>Cancel</button><button className="gxide-run">Run once</button></div>
       </form>
     </dialog>}
-    {file && <ShareModal isOpen={isVisible && sendShare} onClose={() => setSendShare(false)} fileName={file.path} code={file.code} language={runtime}/>}
+    {isVisible && sendShare && <StudioInvite roomId={roomId||invitedRoom} creating={inviteBusy} error={inviteError} canCreate={Boolean(isSignedIn)}
+      onCreate={()=>void createInvite()} onOpen={id=>{setSendShare(false);navigate(studioRoomURL(id));}} onClose={()=>setSendShare(false)}/>}
     <AuthRequiredModal isOpen={isVisible && auth} onClose={() => setAuth(false)} title="Sign in to use the playground tools" description="You can edit files without an account. Sign in to run code in a private sandbox or ask the Guide." returnTo="/playground"/>
   </div>;
 }

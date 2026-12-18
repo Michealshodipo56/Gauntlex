@@ -106,3 +106,27 @@ Deploy the updated worker and API together before the browser frontend. Verify
 with a signed-in Playground session: write a Python script with an `input()`
 prompt, run it, type a line after the prompt appears, and confirm it returns to
 the same shell. This requires a real configured E2B account.
+
+### Anonymous Playground terminal
+
+Deploy the updated API and worker together. Anonymous runs use a separate,
+authenticated API-to-worker endpoint; an old worker rejects this endpoint
+rather than running guests with account quotas. Guest sandboxes use the same
+network-disabled E2B runtime and unprivileged user as authenticated terminals.
+No sandbox or worker credential is exposed to the browser.
+
+Expect one guest sandbox per worker (and zero if the worker only has one slot),
+with a two-minute maximum VM lifetime, a 35-second idle cutoff, at most six
+reruns per VM, and 16 guest VM starts per rolling ten minutes. Signed-in
+terminal quotas are unchanged. The API also throttles guest grants and VM
+opens per source IPv4 address or IPv6 /64. Grant credentials expire after 30
+minutes or an API process restart; a browser can obtain another grant when the
+user starts a new terminal. No guest workspace is stored in account data.
+
+By default the API ignores forwarding headers, so users behind one reverse
+proxy share its source allowance. Only on a loopback-only upstream, an operator
+may set `GAUNTLEX_GUEST_TRUST_LOOPBACK_PROXY=1` for the API and configure the
+reverse proxy to overwrite `X-Gauntlex-Client-IP` unconditionally with the
+actual client address (for example, Caddy's
+`header_up X-Gauntlex-Client-IP {remote_host}` in a direct-edge deployment).
+Do not enable this if a client header can reach the API unchanged.

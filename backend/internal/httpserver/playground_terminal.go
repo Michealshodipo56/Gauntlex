@@ -34,7 +34,11 @@ func (s *Server) handlePlaygroundTerminal(w http.ResponseWriter, r *http.Request
 		http.Error(w, "The playground requires the isolated execution worker.", http.StatusServiceUnavailable)
 		return
 	}
-	identity := sha256.Sum256([]byte("gauntlex-playground:" + owner))
+	forwardPlaygroundTerminal(w, r, owner, "gauntlex-playground:", worker.PlaygroundTerminal)
+}
+
+func forwardPlaygroundTerminal(w http.ResponseWriter, r *http.Request, owner, namespace string, operate func(context.Context, any) (int, json.RawMessage, error)) {
+	identity := sha256.Sum256([]byte(namespace + owner))
 	payload := map[string]any{"owner": hex.EncodeToString(identity[:])}
 	id := chi.URLParam(r, "terminalID")
 	if id != "" {
@@ -144,7 +148,7 @@ func (s *Server) handlePlaygroundTerminal(w http.ResponseWriter, r *http.Request
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), deadline)
 	defer cancel()
-	status, body, err := worker.PlaygroundTerminal(ctx, payload)
+	status, body, err := operate(ctx, payload)
 	if err != nil {
 		http.Error(w, "The isolated terminal is unavailable. Try again shortly.", http.StatusServiceUnavailable)
 		return

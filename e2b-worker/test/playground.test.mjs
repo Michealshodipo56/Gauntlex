@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createPlaygroundTerminal, terminalLimits } from "../src/playground.mjs";
+import { createPlaygroundTerminal, guestTerminalLimits, terminalLimits } from "../src/playground.mjs";
 
 const alice = "a".repeat(64);
 const bob = "b".repeat(64);
@@ -76,6 +76,7 @@ function fixture(t, capacity = 3, prompt = "", now = Date.now) {
   return { calls, booted,
     open: (owner, files = {"main.py":"print(input())"}, dirs = ["src/empty"], command) => terminal.operate({owner, action: "open", cols: 80, rows: 24, files, dirs, command}),
     operate: (owner, action, id, data = {}) => terminal.operate({owner, action, id, ...data}),
+    guest: (owner, action, id, data = {}) => terminal.operate({owner, action, id, cols:80, rows:24, files:{}, ...data},true),
   };
 }
 
@@ -308,4 +309,51 @@ test("Run waiting for input ignores the idle cutoff, but interrupted expiry is e
   time += terminalLimits.idleMs;
   const idle = await f.operate(alice,"read",second.id);
   assert.deepEqual(idle,{data:"",cursor:0,closed:true,running:false,reason:"idle"});
+});
+
+test("guest terminal preserves signed-in capacity and the same no-network VM boundaries", async t => {
+  const f = fixture(t, 2);
+  const guest = await f.guest(alice, "open");
+  const options = f.calls[0][2];
+  assert.equal(options.allowInternetAccess, false);
+  assert.equal(options.network.allowPublicTraffic, false);
+  assert.equal(options.timeoutMs, guestTerminalLimits.lifetimeMs);
+  await assert.rejects(f.guest(bob, "open"), { status: 429 });
+  await assert.rejects(f.guest(alice, "open"), { status: 409 });
+  await assert.rejects(f.operate(alice, "read", guest.id), { status:404 });
+  await assert.rejects(f.guest(bob, "read", guest.id), { status:404 });
+  const signedIn = await f.open(bob);
+  await assert.rejects(f.guest(bob, "read", signedIn.id), { status:404 });
+  await f.guest(alice, "close", guest.id);
+});
+
+test("guest workspace and lifetime limits apply below authenticated limits", async t => {
+  let current = 0;
+  const f = fixture(t, 2, "", () => current);
+  await assert.rejects(f.guest(alice, "open", undefined, {files:{"main.py":"a".repeat(guestTerminalLimits.fileBytes+1)}}), {status:400});
+  const {id} = await f.guest(alice, "open");
+  current += guestTerminalLimits.lifetimeMs;
+  const expired = await f.guest(alice, "read", id);
+  assert.equal(expired.reason,"expired");
+  assert.equal(expired.closed,true);
+});
+
+test("a single terminal worker slot is reserved for signed-in users", async t => {
+  const f = fixture(t, 1);
+  await assert.rejects(f.guest(alice, "open"), {status:429});
+  assert.ok((await f.open(bob)).id);
+});
+
+test("replacing guest identities does not bypass the worker-wide allocation budget", async t => {
+  let current = 0;
+  const f = fixture(t, 3, "", () => current);
+  for (let i = 0; i < 16; i++) {
+    const owner = i.toString(16).padStart(64, "0");
+    const {id} = await f.guest(owner, "open");
+    await f.guest(owner, "close", id);
+  }
+  await assert.rejects(f.guest(alice, "open"), {status:429});
+  assert.ok((await f.open(bob)).id);
+  current += 600_000;
+  assert.ok((await f.guest(alice, "open")).id);
 });

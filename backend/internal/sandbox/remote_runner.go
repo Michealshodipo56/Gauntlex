@@ -81,11 +81,21 @@ func (r *RemoteRunner) Run(ctx context.Context, input SubmitRequest) (*Result, e
 // PlaygroundTerminal uses the isolated worker with server-established identity.
 // There is deliberately no corresponding host runner implementation.
 func (r *RemoteRunner) PlaygroundTerminal(ctx context.Context, input any) (int, json.RawMessage, error) {
+	return r.playgroundTerminal(ctx, "/playground-terminal", input)
+}
+
+// GuestPlaygroundTerminal uses a separate worker route. Existing workers
+// without guest isolation and quota support fail closed rather than running it.
+func (r *RemoteRunner) GuestPlaygroundTerminal(ctx context.Context, input any) (int, json.RawMessage, error) {
+	return r.playgroundTerminal(ctx, "/playground-guest-terminal", input)
+}
+
+func (r *RemoteRunner) playgroundTerminal(ctx context.Context, path string, input any) (int, json.RawMessage, error) {
 	body, err := json.Marshal(input)
 	if err != nil {
 		return 0, nil, err
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, r.URL+"/playground-terminal", bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, r.URL+path, bytes.NewReader(body))
 	if err != nil {
 		return 0, nil, err
 	}
