@@ -44,6 +44,7 @@ export function PlaygroundPage() {
   const dialog = useRef<HTMLDialogElement>(null);
   const onceDialog = useRef<HTMLDialogElement>(null);
   const terminal = useRef<LiveTerminalHandle>(null);
+  const autoConnected = useRef(false);
   const seenGuideKey = String(user?.id || "");
   const file = workspace.files.find(f => f.id === workspace.active);
   const runtime = file ? studioLanguage(file.path) : "plaintext";
@@ -148,17 +149,33 @@ export function PlaygroundPage() {
   const allFolders = new Set(workspace.dirs);
   for (const path of [...workspace.dirs, ...workspace.files.map(f => f.path)]) for (let p = parentPath(path); p; p = parentPath(p)) allFolders.add(p);
   function profileSignIn() { setAuth(true); }
-  const startLive = useCallback((command?: string) => {
+  const startLive = useCallback((command?: string, background = false) => {
     if (!isSignedIn) { setAuth(true); return; }
     if (batchInFlight.current) { setWorkspaceMessage("Wait for the one-off run to finish before opening a live terminal."); return; }
     try {
       const snapshot = snapshotWorkspace(workspace.files, workspace.dirs);
       setWorkspaceMessage("");
-      setView("terminal");
+      if (!background) setView("terminal");
       setSyncedWorkspace(sourceSignature);
-      terminal.current?.start({ ...snapshot, command });
+      autoConnected.current = true;
+      terminal.current?.start({ ...snapshot, command, background });
     } catch (error) { setWorkspaceMessage(error instanceof Error ? error.message : "Couldn’t start a terminal."); }
   }, [isSignedIn, workspace.files, workspace.dirs, sourceSignature]);
+
+  useEffect(() => {
+    if (!isSignedIn || (shareId && file?.id !== "shared")) return;
+    const desktop = matchMedia("(min-width: 701px)");
+    const connect = () => {
+      if (!autoConnected.current && (desktop.matches || view === "terminal")) startLive(undefined, true);
+    };
+    // Wait until the terminal's mount/cleanup cycle has settled in development.
+    const timer = window.setTimeout(connect, 0);
+    desktop.addEventListener("change", connect);
+    return () => {
+      window.clearTimeout(timer);
+      desktop.removeEventListener("change", connect);
+    };
+  }, [isSignedIn, shareId, file?.id, startLive, view]);
 
   const runActive = useCallback(() => {
     if (entryCommand) startLive(entryCommand);
@@ -263,7 +280,7 @@ export function PlaygroundPage() {
               options={{ ariaLabel: "Source code", automaticLayout: true, minimap: { enabled: false }, fontSize: 14, lineHeight: 23, scrollBeyondLastLine: false, wordWrap: "on", padding: { top: 14, bottom: 16 }, contextmenu: true, stickyScroll: { enabled: false }, tabSize: 2, accessibilitySupport: "auto" }}/></Suspense>}
         </div> : <div className="gxide-editor-empty"><Code2 size={26}/><p>Open a file from the explorer, or start a new one.</p><button type="button" className="gxide-action" onClick={() => showAction({ kind: "file", path: folder })}><FilePlus size={15}/> New file</button></div>}
       </section>
-      <div className="gxide-console"><LiveTerminal ref={terminal} onOpen={() => startLive()} stale={!!syncedWorkspace && syncedWorkspace !== sourceSignature}/></div>
+      <div className="gxide-console"><LiveTerminal ref={terminal} signedIn={Boolean(isSignedIn)} onReconnect={() => startLive()} stale={!!syncedWorkspace && syncedWorkspace !== sourceSignature}/></div>
     </main>
     <footer className="gxide-status"><span><Code2 size={13}/> {facade?.label || (runtime === "plaintext" ? "Plain text" : runtime)}</span>{file && !plainEditor && <span>Ln {position.line}, Col {position.column}</span>}<div className="gxide-spacer"/><span>UTF-8</span><span className="gxide-status-local">Browser workspace</span></footer>
     <StudioGuide key={seenGuideKey} userId={isSignedIn ? seenGuideKey || undefined : undefined} file={file} onSignIn={profileSignIn}/>
