@@ -1,6 +1,6 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Check, ChevronDown, ChevronRight, Code2, FileCode, FilePlus, Folder, FolderOpen, FolderPlus, Play, Plus, Share2, SquarePen, TerminalSquare, Trash2, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, ChevronRight, Code2, FileCode, FilePlus, Folder, FolderOpen, FolderPlus, PanelBottomClose, PanelBottomOpen, Play, Plus, Share2, SquarePen, TerminalSquare, Trash2, X } from "lucide-react";
 import { useApi } from "../lib/useApi";
 import { useUser } from "../lib/auth";
 import { Logo } from "../components/landing/Logo";
@@ -16,6 +16,14 @@ const Editor = lazy(() => import("../components/ide/StudioEditor"));
 
 type FileAction = { kind: "file" | "folder" | "rename" | "delete"; path: string; folder?: boolean };
 type View = "files" | "editor" | "terminal";
+const terminalSizeKey = "gauntlex.playground.terminal.height.v1";
+function loadTerminalHeight(): number | null {
+  try {
+    const stored = localStorage.getItem(terminalSizeKey);
+    const height = Number(stored);
+    return stored && Number.isFinite(height) && height >= 100 && height <= 1600 ? height : null;
+  } catch { return null; }
+}
 
 export function PlaygroundPage() {
   const { isSignedIn, user } = useUser();
@@ -38,6 +46,13 @@ export function PlaygroundPage() {
   const [position, setPosition] = useState({ line: 1, column: 1 });
   const [terminalTabs, setTerminalTabs] = useState([1]);
   const [activeTerminal, setActiveTerminal] = useState(1);
+  const [terminalHidden, setTerminalHidden] = useState(false);
+  const [requestedTerminalHeight, setRequestedTerminalHeight] = useState(loadTerminalHeight);
+  const [layout, setLayout] = useState({ height: 700, mobile: false });
+  const workspaceArea = useRef<HTMLElement>(null);
+  const resizeGrip = useRef<HTMLDivElement>(null);
+  const restoreButton = useRef<HTMLButtonElement>(null);
+  const terminalDrag = useRef<{ pointer: number; y: number; height: number } | null>(null);
   const [batch, setBatch] = useState(false);
   const [batchBusy, setBatchBusy] = useState(false);
   const [stdin, setStdin] = useState("");
@@ -52,6 +67,58 @@ export function PlaygroundPage() {
   const runtime = file ? studioLanguage(file.path) : "plaintext";
   const facade = languageOption(runtime);
   const entryCommand = file && runCommand(file.path, workspace.files);
+  const minTerminal = Math.min(150, Math.max(100, Math.round(layout.height * 0.4)));
+  const maxTerminal = Math.max(minTerminal, layout.height - (layout.mobile ? 130 : 180));
+  const clampHeight = (pixels: number) => Math.max(minTerminal, Math.min(maxTerminal, Math.round(pixels)));
+  const terminalHeight = clampHeight(requestedTerminalHeight ?? Math.min(layout.mobile ? 440 : 315, layout.height * (layout.mobile ? 0.57 : 0.32)));
+
+  useEffect(() => {
+    const area = workspaceArea.current;
+    if (!area) return;
+    const mobile = matchMedia("(max-width: 700px)");
+    const measure = () => {
+      const height = Math.round(area.getBoundingClientRect().height);
+      setLayout(old => old.height === height && old.mobile === mobile.matches ? old : { height, mobile: mobile.matches });
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(area);
+    mobile.addEventListener("change", measure);
+    measure();
+    return () => { observer.disconnect(); mobile.removeEventListener("change", measure); };
+  }, []);
+
+  useEffect(() => {
+    if (requestedTerminalHeight === null) return;
+    const timer = window.setTimeout(() => {
+      try { localStorage.setItem(terminalSizeKey, String(requestedTerminalHeight)); } catch { /* Resizing still works without storage. */ }
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [requestedTerminalHeight]);
+
+  function moveTerminalDivider(event: React.PointerEvent<HTMLDivElement>) {
+    const drag = terminalDrag.current;
+    if (drag?.pointer !== event.pointerId) return;
+    setRequestedTerminalHeight(clampHeight(drag.height + drag.y - event.clientY));
+  }
+  function resizeWithKeyboard(event: React.KeyboardEvent<HTMLDivElement>) {
+    const step = event.shiftKey ? 56 : 20;
+    const next = event.key === "ArrowUp" ? terminalHeight + step
+      : event.key === "ArrowDown" ? terminalHeight - step
+      : event.key === "Home" ? minTerminal : event.key === "End" ? maxTerminal : null;
+    if (next === null) return;
+    event.preventDefault();
+    setRequestedTerminalHeight(clampHeight(next));
+  }
+  function hideTerminalPanel() {
+    setTerminalHidden(true);
+    setView("editor");
+    requestAnimationFrame(() => restoreButton.current?.focus());
+  }
+  function showTerminalPanel() {
+    setTerminalHidden(false);
+    setView("terminal");
+    requestAnimationFrame(() => resizeGrip.current?.focus());
+  }
 
   useEffect(() => {
     if (shareId) return;
@@ -156,7 +223,7 @@ export function PlaygroundPage() {
     try {
       const snapshot = snapshotWorkspace(workspace.files, workspace.dirs);
       setWorkspaceMessage("");
-      if (!background) setView("terminal");
+      if (!background) { setTerminalHidden(false); setView("terminal"); }
       const handle = terminals.current.get(tab);
       if (!handle) return false;
       handle.start({ ...snapshot, command, background });
@@ -173,6 +240,7 @@ export function PlaygroundPage() {
     const id = ++terminalSequence.current;
     setTerminalTabs(previous => [...previous, id]);
     setActiveTerminal(id);
+    setTerminalHidden(false);
     setView("terminal");
   }
 
@@ -215,7 +283,7 @@ export function PlaygroundPage() {
     if (!isSignedIn) { setBatch(false); profileSignIn(); return; }
     const destination = terminals.current.get(activeTerminal);
     batchInFlight.current = true;
-    setBatchBusy(true); setBatch(false); setView("terminal");
+    setBatchBusy(true); setBatch(false); setTerminalHidden(false); setView("terminal");
     try {
       const snapshot = snapshotWorkspace(workspace.files, workspace.dirs);
       if (workspace.files.length > 20) throw Error("Run once supports up to 20 files. Use the live terminal for larger projects.");
@@ -259,14 +327,15 @@ export function PlaygroundPage() {
     <header className="gxide-topbar">
       <Link to="/" className="gxide-brand" aria-label="Gauntlex home"><Logo size={25} showWordmark dark/><span>Playground</span></Link>
       <div className="gxide-spacer"/>
+      {terminalHidden && <button ref={restoreButton} type="button" className="gxide-action gxide-restore-terminal" aria-label="Show terminal panel" aria-controls="gxide-console" title="Show terminal panel" onClick={showTerminalPanel}><PanelBottomOpen size={15}/><span>Terminal</span></button>}
       <Link className="gxide-back" to={isSignedIn ? "/dashboard" : "/curriculum"}><ArrowLeft size={14}/><span>{isSignedIn ? "Dashboard" : "Curriculum"}</span></Link>
       {!isSignedIn ? <Link className="gxide-action" to="/sign-in?redirect_url=%2Fplayground">Sign in</Link> : <button type="button" className="gxide-icon" aria-label="Share active file" title="Share active file" disabled={!file} onClick={() => setSendShare(true)}><Share2 size={16}/></button>}
     </header>
     <nav className="gxide-mobile" aria-label="Workspace panes">
-      {(["files", "editor", "terminal"] as const).map(pane => <button type="button" key={pane} aria-pressed={view === pane} onClick={() => setView(pane)}>{pane === "files" ? <Folder size={15}/> : pane === "editor" ? <Code2 size={15}/> : <TerminalSquare size={15}/>} {pane}</button>)}
+      {(["files", "editor", "terminal"] as const).map(pane => <button type="button" key={pane} aria-pressed={view === pane} onClick={() => { if (pane === "terminal") setTerminalHidden(false); setView(pane); }}>{pane === "files" ? <Folder size={15}/> : pane === "editor" ? <Code2 size={15}/> : <TerminalSquare size={15}/>} {pane}</button>)}
     </nav>
     {workspaceMessage && <div className="gxide-workspace-note" role="status">{workspaceMessage}<button type="button" className="gxide-icon" aria-label="Dismiss notice" onClick={() => setWorkspaceMessage("")}><X size={15}/></button></div>}
-    <main className={`gxide-main pane-${view}`}>
+    <main ref={workspaceArea} className={`gxide-main pane-${view}${terminalHidden ? " terminal-hidden" : ""}`} style={{ "--gxide-terminal-height": `${terminalHeight}px` } as CSSProperties}>
       <aside className="gxide-explorer" aria-label="File explorer">
         <header className="gxide-panelbar"><span className="gxide-paneltitle">Explorer</span><div className="gxide-spacer"/>
           <button type="button" className="gxide-icon" title="New file" aria-label="New file" onClick={() => showAction({ kind: "file", path: folder })}><FilePlus size={16}/></button>
@@ -299,7 +368,24 @@ export function PlaygroundPage() {
               options={{ ariaLabel: "Source code", automaticLayout: true, minimap: { enabled: false }, fontSize: 14, lineHeight: 23, scrollBeyondLastLine: false, wordWrap: "on", padding: { top: 14, bottom: 16 }, contextmenu: true, stickyScroll: { enabled: false }, tabSize: 2, accessibilitySupport: "auto" }}/></Suspense>}
         </div> : <div className="gxide-editor-empty"><Code2 size={26}/><p>Open a file from the explorer, or start a new one.</p><button type="button" className="gxide-action" onClick={() => showAction({ kind: "file", path: folder })}><FilePlus size={15}/> New file</button></div>}
       </section>
-      <div className="gxide-console">
+      {!terminalHidden && <div
+        ref={resizeGrip} role="separator" tabIndex={0} aria-label="Resize terminal panel" aria-orientation="horizontal"
+        aria-controls="gxide-console" aria-valuemin={minTerminal} aria-valuemax={maxTerminal}
+        aria-valuenow={terminalHeight} aria-valuetext={`${terminalHeight} pixels high`}
+        className="gxide-terminal-resizer" title="Drag to resize · Up and Down arrows also work"
+        onPointerDown={event => {
+          if (!event.isPrimary || event.button !== 0) return;
+          event.preventDefault();
+          event.currentTarget.focus({ preventScroll: true });
+          terminalDrag.current = { pointer: event.pointerId, y: event.clientY, height: terminalHeight };
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerMove={moveTerminalDivider} onPointerUp={moveTerminalDivider}
+        onLostPointerCapture={() => { terminalDrag.current = null; }}
+        onPointerCancel={() => { terminalDrag.current = null; }}
+        onKeyDown={resizeWithKeyboard}
+      ><span aria-hidden="true"/></div>}
+      <div className="gxide-console" id="gxide-console" hidden={terminalHidden}>
         <div className="gxide-terminal-tabs">
           <div className="gxide-terminal-tablist" role="tablist" aria-label="Terminal tabs">
             {terminalTabs.map(id => <div className={`gxide-terminal-tab ${activeTerminal === id ? "active" : ""}`} key={id}>
@@ -316,6 +402,7 @@ export function PlaygroundPage() {
           </div>
           <button type="button" className="gxide-icon gxide-new-terminal" disabled={batchBusy || terminalTabs.length >= maxTerminalTabs} aria-label="New terminal tab"
             title={terminalTabs.length >= maxTerminalTabs ? "Two terminals are open" : "New terminal tab"} onClick={addTerminal}><Plus size={17}/></button>
+          <button type="button" className="gxide-icon gxide-hide-terminal" aria-label="Hide terminal panel" aria-controls="gxide-console" title="Hide panel without closing terminals" onClick={hideTerminalPanel}><PanelBottomClose size={16}/></button>
         </div>
         {terminalTabs.map(id => <div key={id} id={`gxide-terminal-panel-${id}`} className="gxide-terminal-panel" role="tabpanel" aria-labelledby={`gxide-terminal-tab-${id}`} hidden={id !== activeTerminal}>
           <LiveTerminal ref={handle => { if (handle) terminals.current.set(id, handle); else terminals.current.delete(id); }} signedIn={Boolean(isSignedIn)}

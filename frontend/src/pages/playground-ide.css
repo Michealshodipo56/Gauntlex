@@ -15,7 +15,7 @@
 .gxide-icon{width:31px;height:31px;background:transparent;border:0;color:#a9b2c4}
 .gxide-run{height:32px;padding:0 12px;background:var(--accent);border:1px solid #d0ff80;color:#161c0d;box-shadow:0 2px 15px #bdfb4716}
 .gxide-run:hover:not(:disabled){background:#d2ff82}
-.gxide-main{display:grid;grid-template-columns:minmax(174px,232px) minmax(0,1fr);grid-template-rows:minmax(0,1fr) clamp(160px,28vh,320px);flex:1;min-height:0}
+.gxide-main{display:grid;grid-template-columns:minmax(174px,232px) minmax(0,1fr);grid-template-rows:minmax(0,1fr) 14px var(--gxide-terminal-height, 225px);flex:1;min-height:0}
 .gxide-explorer{display:flex;flex-direction:column;min-height:0;min-width:0;grid-row:1/-1;background:#171a23;border-right:1px solid var(--edge)}
 .gxide-panelbar{height:40px;min-height:40px;display:flex;align-items:center;padding:0 9px 0 12px;gap:3px;background:#171a23;border-bottom:1px solid var(--edge);min-width:0}
 .gxide-paneltitle{font-weight:700;font-size:12px;display:inline-flex;align-items:center;gap:7px;color:#e8ecf4;white-space:nowrap}
@@ -48,7 +48,7 @@
 .gxide-code,.gxide-editor-empty{flex:1;min-height:0;width:100%;position:relative}
 .gxide-code>textarea{resize:none;display:block;width:100%;height:100%;background:#161922;border:0;color:#e2e8f0;padding:14px 16px;line-height:1.6;font:14px/1.6 'SFMono-Regular',Consolas,monospace;tab-size:2}
 .gxide-editor-empty{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;padding:12px;color:var(--muted);text-align:center}
-.gxide-console{display:flex;flex-direction:column;grid-column:2;min-width:0;min-height:0;border-top:1px solid #363d4b;background:#101219}
+.gxide-console{display:flex;flex-direction:column;grid-column:2;grid-row:3;min-width:0;min-height:0;border-top:1px solid #363d4b;background:#101219}
 .gxide-terminal{display:flex;flex-direction:column;height:100%;min-width:0}
 .gxide-terminal-state{display:inline-flex;align-items:center;gap:5px;font-size:10px;color:#a5adbd;padding:0 7px;white-space:nowrap}
 .gxide-terminal-state:before{content:"";height:6px;width:6px;border-radius:50%;background:#657188}
@@ -96,7 +96,12 @@
   .gxide-main{display:flex;flex-direction:column}
   .gxide-main>.gxide-explorer,.gxide-main>.gxide-editor,.gxide-main>.gxide-console{display:none;flex:1;width:100%}
   .gxide-main.pane-files>.gxide-explorer,.gxide-main.pane-editor>.gxide-editor{display:flex}
-  .gxide-main.pane-terminal>.gxide-console{display:flex}
+  .gxide-main.pane-terminal{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 20px var(--gxide-terminal-height, 225px)}
+  .gxide-main.pane-terminal>.gxide-editor{display:flex;grid-column:1;grid-row:1}
+  .gxide-main.pane-terminal>.gxide-console{display:flex;grid-column:1}
+  .gxide-main:not(.pane-terminal)>.gxide-terminal-resizer{display:none}
+  .gxide-terminal-resizer{grid-column:1!important}
+  .gxide-restore-terminal span{display:none}
   .gxide-tree-row,.gxide-tree-main{min-height:43px}
   .gxide-tree-tool{width:34px;height:34px;opacity:1}
   .gxide-editorbar{padding-inline:8px}
@@ -122,3 +127,17 @@
 .gxide-terminal-panel[hidden]{display:none!important}
 .gxide-new-terminal{border:1px solid var(--edge);width:29px;height:27px}
 @media(max-width:700px){.gxide-terminal-tab [role=tab]{height:38px}.gxide-terminal-tab .gxide-icon,.gxide-new-terminal{width:36px;height:34px}}
+
+.gxide-main.terminal-hidden{grid-template-rows:minmax(0,1fr) 0 0}
+.gxide-console[hidden]{display:none!important}
+.gxide-terminal-resizer{grid-column:2;grid-row:2;display:grid;place-items:center;min-width:0;cursor:row-resize;touch-action:none;user-select:none;background:#171a23;border-block:1px solid #282e39}
+.gxide-terminal-resizer span{width:38px;height:3px;border-radius:999px;background:#647087}
+.gxide-terminal-resizer:hover,.gxide-terminal-resizer:focus-visible{background:#262c38;outline:1px solid var(--accent);outline-offset:-1px}
+.gxide-terminal-resizer:hover span,.gxide-terminal-resizer:focus-visible span{background:var(--accent)}
+.gxide-hide-terminal{margin-left:auto}
+.gxide-terminal-hint{pointer-events:none;position:absolute;inset:10px 12px auto;display:flex;align-items:flex-start;gap:9px;color:#9ba8bc;font-size:12px;line-height:1.45}
+.gxide-terminal-hint svg{flex:none;color:#a8cc75}
+.gxide-terminal-hint strong,.gxide-terminal-hint span{display:block}
+.gxide-terminal-hint strong{font-weight:650;color:#e3e8f2}
+.gxide-terminal-hint span{margin-top:2px}
+@media(max-width:700px){.gxide-terminal-hint span{max-width:250px}}

@@ -45,6 +45,7 @@ function LiveTerminal({ onInputStart, signedIn }, ref) {
   const requireRun = useRef(false);
   const programRunning = useRef(false);
   const hasOutput = useRef(false);
+  const [hasTranscript, setHasTranscript] = useState(false);
   const typedAction = useRef({ onInputStart, signedIn });
   useEffect(() => { typedAction.current = {onInputStart, signedIn}; }, [onInputStart, signedIn]);
   const rerunSupported = useRef<boolean | undefined>(undefined);
@@ -77,6 +78,7 @@ function LiveTerminal({ onInputStart, signedIn }, ref) {
   const print = (text: string) => {
     term.current?.writeln((hasOutput.current ? "\r\n" : "") + text.replace(/\r?\n/g, "\r\n"));
     hasOutput.current = true;
+    setHasTranscript(true);
   };
   const size = () => ({ cols: Math.max(20, Math.min(240, term.current?.cols || 80)), rows: Math.max(6, Math.min(100, term.current?.rows || 20)) });
 
@@ -202,7 +204,7 @@ function LiveTerminal({ onInputStart, signedIn }, ref) {
         if (packet.reset) setAnnouncement("Some earlier output was too large to display.");
         if (packet.data) {
           term.current?.write(dataToBytes(packet.data));
-          hasOutput.current = true;
+          if (!hasOutput.current) { hasOutput.current = true; setHasTranscript(true); }
         }
         life.cursor = packet.cursor;
         longPoll = packet.longPoll === true;
@@ -347,6 +349,8 @@ function LiveTerminal({ onInputStart, signedIn }, ref) {
     {announcement && <div className="gxide-terminal-note" role="status">{announcement}</div>}
     <div className="gxide-terminal-body">
       <div ref={host} className="gxide-xterm"/>
+      {signedIn && status === "idle" && !hasTranscript && !announcement &&
+        <div className="gxide-terminal-hint"><TerminalSquare size={19}/><div><strong>Terminal ready</strong><span>Run a file or type a shell command here.</span></div></div>}
       {!signedIn && <div className="gxide-terminal-empty"><TerminalSquare size={22}/><span>Sign in to run a program or use the terminal.</span></div>}
     </div>
   </section>;
