@@ -221,7 +221,7 @@ export function PlaygroundPage() {
 
   return <div className="gxide">
     <header className="gxide-topbar">
-      <Link to="/" className="gxide-brand" aria-label="Gauntlex home"><Logo size={25} showWordmark/><span>Playground</span></Link>
+      <Link to="/" className="gxide-brand" aria-label="Gauntlex home"><Logo size={25} showWordmark dark/><span>Playground</span></Link>
       <div className="gxide-spacer"/>
       <Link className="gxide-back" to={isSignedIn ? "/dashboard" : "/curriculum"}><ArrowLeft size={14}/><span>{isSignedIn ? "Dashboard" : "Curriculum"}</span></Link>
       {!isSignedIn ? <Link className="gxide-action" to="/sign-in?redirect_url=%2Fplayground">Sign in</Link> : <button type="button" className="gxide-icon" aria-label="Share active file" title="Share active file" disabled={!file} onClick={() => setSendShare(true)}><Share2 size={16}/></button>}
