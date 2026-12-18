@@ -36,6 +36,7 @@ export async function apiFetch<T>(
   const isLongRunningRequest =
     path === "/api/guide" ||
     path === "/api/execute" ||
+    path === "/api/playground/terminal" ||
     path === "/api/submissions" ||
     /^\/api\/courses\/[^/]+\/units\/[^/]+\/(check|terminal)$/.test(path);
   const timeoutMs = isLongRunningRequest ? 60_000 : 15_000;
@@ -45,7 +46,8 @@ export async function apiFetch<T>(
     controller.abort();
   }, timeoutMs);
   const abort = () => controller.abort();
-  init.signal?.addEventListener("abort", abort, { once: true });
+  if (init.signal?.aborted) abort();
+  else init.signal?.addEventListener("abort", abort, { once: true });
 
   let res: Response;
   let body: string;

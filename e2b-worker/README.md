@@ -54,3 +54,36 @@ Do not put `E2B_API_KEY` in the frontend or in version control.
 The API and worker must use the exact same `EXECUTION_SERVICE_TOKEN`. Generate
 it yourself with a cryptographically secure password generator; it is a shared
 service secret, not a credential supplied by E2B.
+
+## Playground browser terminal
+
+The authenticated Go API opens and proxies the interactive PTY. The worker's
+internal `POST /playground-terminal` requires the same service token as
+`/execute`; the browser never sees that token, the E2B key or any E2B address.
+Each terminal is bound to the signed-in learner's identity and gets its own
+network-disabled E2B VM. Unlike the Shell course, this is a live Bash process:
+commands, input, Ctrl+C and resize reach the same PTY. No template changes are
+needed for environments already running the `gauntlex-runtime` template.
+
+Browser API under `/api/playground/terminal`:
+
+- `POST /`: `{files: {"src/main.py": "..."}, dirs: ["src"], cols: 80, rows: 24}`
+  returns `201 {"id":"..."}`. `dirs` may be omitted.
+- `GET /{id}?cursor=0`: returns base64 output, next byte cursor, and
+  `closed`; `reset:true` indicates the cursor missed some retained output.
+- `POST /{id}`: send base64 `data`, a `cols`/`rows` pair, or both.
+- `DELETE /{id}`: terminate the sandbox and return `204`.
+
+The initial snapshot becomes the PTY working directory. Terminal filesystem
+changes do not write back into the editor, and newer editor changes require
+starting a fresh terminal snapshot to be visible there. Each session is limited
+to five minutes maximum and closes after 90 seconds without submitted input or
+a resize. Shell exit, explicit close, and the output limit also release it.
+Sessions do not survive a worker restart. A learner can open one terminal at a
+time, and the worker allows at most four concurrent playground terminals.
+The existing curriculum check and one-shot execution routes are separate.
+
+Deploy the updated worker and API together before the browser frontend. Verify
+with a signed-in Playground session: write a Python script with an `input()`
+prompt, run it, type a line after the prompt appears, and confirm it returns to
+the same shell. This requires a real configured E2B account.

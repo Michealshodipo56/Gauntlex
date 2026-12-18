@@ -1,377 +1,287 @@
-import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
-import { useSearchParams } from "react-router-dom";
-import { useUser } from "../lib/auth";
-import { Sidebar } from "../components/playground/Sidebar";
-import { TopNav } from "../components/playground/TopNav";
-import {
-  CodeEditor,
-  type FileTab,
-  detectLanguageFromExtension,
-} from "../components/playground/CodeEditor";
-import { Terminal } from "../components/playground/Terminal";
-import { AiGuideWidget } from "../components/playground/AiGuideWidget";
-import { ShareWidget } from "../components/playground/ShareWidget";
-import { ShareModal } from "../components/playground/ShareModal";
-import { AuthRequiredModal } from "../components/playground/AuthRequiredModal";
-import { Share2, Plus } from "lucide-react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { ArrowLeft, Check, ChevronDown, ChevronRight, Code2, FileCode, FilePlus, Folder, FolderOpen, FolderPlus, Play, Share2, SquarePen, TerminalSquare, Trash2, X } from "lucide-react";
 import { useApi } from "../lib/useApi";
-import { NavigationDrawer } from "../components/platform/NavigationDrawer";
-import { SelectMenu } from "../components/platform/SelectMenu";
-import { PROGRAMMING_LANGUAGES } from "../lib/programmingLanguages";
+import { useUser } from "../lib/auth";
+import { Logo } from "../components/landing/Logo";
+import { AuthRequiredModal } from "../components/playground/AuthRequiredModal";
+import { ShareModal } from "../components/playground/ShareModal";
+import { LiveTerminal, type LiveTerminalHandle } from "../components/ide/LiveTerminal";
+import { StudioGuide } from "../components/ide/StudioGuide";
+import { baseName, loadWorkspace, parentPath, prefixFor, runCommand, saveWorkspace, snapshotWorkspace, studioLanguage, underPath, validStudioPath, type StudioFile } from "../lib/playgroundWorkspace";
+import { languageOption } from "../lib/programmingLanguages";
+import "./playground-ide.css";
 
-const INITIAL_FILES: FileTab[] = [
-  {
-    id: "1",
-    name: "main.js",
-    language: "javascript",
-    code: `// Gauntlex Playground\n// Write, run and experiment with code\n\nconsole.log("Hello, Gauntlex! 👋");\n`,
-  },
-];
+const Editor = lazy(() => import("../components/ide/StudioEditor"));
 
-const LANGUAGE_OPTIONS = PROGRAMMING_LANGUAGES.map(option => ({ name: option.label, ext: option.extension, lang: option.value }));
-
-const PLAYGROUND_WORKSPACE_KEY = "gauntlex.playground.workspace.v1";
-
-interface SavedPlaygroundWorkspace {
-  files: FileTab[];
-  activeFileId: string;
-  isDarkTheme: boolean;
-  output: string[];
-  isError: boolean;
-  executionTime: number;
-}
-
-function loadPlaygroundWorkspace(): SavedPlaygroundWorkspace {
-  const fallback: SavedPlaygroundWorkspace = {
-    files: INITIAL_FILES,
-    activeFileId: INITIAL_FILES[0].id,
-    isDarkTheme: true,
-    output: [],
-    isError: false,
-    executionTime: 0,
-  };
-
-  try {
-    const rawWorkspace = window.localStorage.getItem(PLAYGROUND_WORKSPACE_KEY);
-    if (!rawWorkspace) return fallback;
-
-    const saved = JSON.parse(rawWorkspace) as Partial<SavedPlaygroundWorkspace>;
-    const files = Array.isArray(saved.files)
-      ? saved.files.filter(
-          (file): file is FileTab =>
-            Boolean(file) &&
-            typeof file.id === "string" &&
-            typeof file.name === "string" &&
-            typeof file.language === "string" &&
-            typeof file.code === "string",
-        )
-      : [];
-
-    if (files.length === 0) return fallback;
-
-    return {
-      files,
-      activeFileId: files.some((file) => file.id === saved.activeFileId)
-        ? saved.activeFileId as string
-        : files[0].id,
-      isDarkTheme: typeof saved.isDarkTheme === "boolean" ? saved.isDarkTheme : true,
-      output: Array.isArray(saved.output) && saved.output.every((line) => typeof line === "string")
-        ? saved.output
-        : [],
-      isError: typeof saved.isError === "boolean" ? saved.isError : false,
-      executionTime: typeof saved.executionTime === "number" ? saved.executionTime : 0,
-    };
-  } catch {
-    return fallback;
-  }
-}
+type FileAction = { kind: "file" | "folder" | "rename" | "delete"; path: string; folder?: boolean };
+type View = "files" | "editor" | "terminal";
 
 export function PlaygroundPage() {
-  const { isSignedIn } = useUser();
+  const { isSignedIn, user } = useUser();
   const api = useApi();
-  const [searchParams] = useSearchParams();
-  const isLoggedIn = Boolean(isSignedIn);
-
-  const [initialWorkspace] = useState(loadPlaygroundWorkspace);
-
-  const [files, setFiles] = useState<FileTab[]>(initialWorkspace.files);
-  const [activeFileId, setActiveFileId] = useState<string>(initialWorkspace.activeFileId);
-  const [isDarkTheme, setIsDarkTheme] = useState(initialWorkspace.isDarkTheme);
-  const [isWorkspaceExpanded, setIsWorkspaceExpanded] = useState(false);
-
-  // Execution & Terminal State
-  const [output, setOutput] = useState<string[]>(initialWorkspace.output);
-  const [isError, setIsError] = useState(initialWorkspace.isError);
-  const [executionTime, setExecutionTime] = useState(initialWorkspace.executionTime);
-  const [isRunning, setIsRunning] = useState(false);
-
-  // Modals
-  const [shareModalOpen, setShareModalOpen] = useState(false);
-  const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-
-  const activeFile = files.find((f) => f.id === activeFileId) || files[0];
-
-  useEffect(() => {
-    const saveWorkspace = () => {
-      const workspace: SavedPlaygroundWorkspace = {
-        files,
-        activeFileId: activeFile?.id || files[0]?.id || "1",
-        isDarkTheme,
-        output,
-        isError,
-        executionTime,
-      };
-      try {
-        window.localStorage.setItem(PLAYGROUND_WORKSPACE_KEY, JSON.stringify(workspace));
-      } catch {
-        // Keep the editor usable if browser storage is disabled or full.
-      }
-    };
-
-    const saveTimer = window.setTimeout(saveWorkspace, 250);
-    window.addEventListener("pagehide", saveWorkspace);
-
-    return () => {
-      window.clearTimeout(saveTimer);
-      window.removeEventListener("pagehide", saveWorkspace);
-    };
-  }, [activeFile?.id, activeFileId, executionTime, files, isDarkTheme, isError, output]);
-
+  const [params] = useSearchParams();
+  const shareId = params.get("share");
+  const [workspace, setWorkspace] = useState(loadWorkspace);
+  const [treeOpen, setTreeOpen] = useState<Record<string, boolean>>({});
+  const [folder, setFolder] = useState("");
+  const [view, setView] = useState<View>("editor");
+  const [fileAction, setFileAction] = useState<FileAction | null>(null);
+  const [name, setName] = useState("");
+  const [fileError, setFileError] = useState("");
+  const [workspaceMessage, setWorkspaceMessage] = useState("");
+  const [saved, setSaved] = useState(true);
+  const [sendShare, setSendShare] = useState(false);
+  const [auth, setAuth] = useState(false);
+  const [plainEditor, setPlainEditor] = useState(false);
+  const [editorLoaded, setEditorLoaded] = useState(false);
+  const [position, setPosition] = useState({ line: 1, column: 1 });
+  const [syncedWorkspace, setSyncedWorkspace] = useState("");
+  const [batch, setBatch] = useState(false);
+  const [batchBusy, setBatchBusy] = useState(false);
+  const [stdin, setStdin] = useState("");
+  const batchInFlight = useRef(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const onceDialog = useRef<HTMLDialogElement>(null);
+  const terminal = useRef<LiveTerminalHandle>(null);
+  const seenGuideKey = String(user?.id || "");
+  const file = workspace.files.find(f => f.id === workspace.active);
+  const runtime = file ? studioLanguage(file.path) : "plaintext";
+  const facade = languageOption(runtime);
+  const entryCommand = file && runCommand(file.path, workspace.files);
+  const sourceSignature = JSON.stringify([workspace.files, workspace.dirs]);
 
   useEffect(() => {
-    if (!isWorkspaceExpanded) return;
+    if (shareId) return;
+    const id = window.setTimeout(() => setSaved(saveWorkspace(workspace)), 150);
+    const flush = () => { saveWorkspace(workspace); };
+    window.addEventListener("pagehide", flush);
+    return () => { window.clearTimeout(id); window.removeEventListener("pagehide", flush); flush(); };
+  }, [workspace, shareId]);
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setIsWorkspaceExpanded(false);
-    };
-    window.addEventListener("keydown", closeOnEscape);
+  useEffect(() => {
+    if (!shareId) return;
+    if (!/^[A-Za-z0-9_-]{1,100}$/.test(shareId)) { setWorkspaceMessage("This share link is invalid."); return; }
+    let live = true;
+    setWorkspaceMessage("Opening shared file…");
+    api<{ language: string; code: string }>("/api/shares/" + encodeURIComponent(shareId)).then(record => {
+      if (!live) return;
+      const shareFile = { id: "shared", path: "shared." + (languageOption(record.language)?.extension || "txt"), code: record.code };
+      setWorkspace({ files: [shareFile], dirs: [], tabs: ["shared"], active: "shared" });
+      setWorkspaceMessage("You’re editing a temporary copy of a shared file.");
+    }).catch(() => { if (live) setWorkspaceMessage("This share link is unavailable or expired."); });
+    return () => { live = false; };
+  }, [api, shareId]);
 
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [isWorkspaceExpanded]);
+  useEffect(() => { if (fileAction && dialog.current && !dialog.current.open) dialog.current.showModal(); }, [fileAction]);
+  useEffect(() => { if (batch && onceDialog.current && !onceDialog.current.open) onceDialog.current.showModal(); }, [batch]);
+  useEffect(() => {
+    if (editorLoaded || plainEditor) return;
+    const timer = window.setTimeout(() => setPlainEditor(true), 8500);
+    return () => window.clearTimeout(timer);
+  }, [editorLoaded, plainEditor]);
 
-  useEffect(()=>{const shareId=searchParams.get("share");if(!shareId)return;api<{language:string;code:string}>(`/api/shares/${shareId}`).then(share=>{const option=LANGUAGE_OPTIONS.find(item=>item.lang===share.language)||LANGUAGE_OPTIONS[0];setFiles([{id:"shared",name:`shared.${option.ext}`,language:share.language,code:share.code}]);setActiveFileId("shared");}).catch(()=>setOutput(["This shared playground is unavailable or has expired."]));},[api,searchParams]);
+  const activePath = file?.path;
+  useEffect(() => { setPosition({ line: 1, column: 1 }); }, [activePath]);
 
-  const handleRunCode = async () => {
-    if (!isLoggedIn) { setAuthModalOpen(true); return; }
-    setIsRunning(true); setExecutionTime(0); setIsError(false); setOutput(["Running in an isolated container…"]);
-    try {
-      const result = await api<{stdout:string;stderr:string;exitCode:number;timedOut:boolean;durationMS:number}>("/api/execute", { method: "POST", body: JSON.stringify({ language: activeFile.language, files: Object.fromEntries(files.map(file => [file.name, file.code])) }) });
-      const lines = [result.stdout, result.stderr].filter(Boolean).join("\n").split("\n").filter(Boolean);
-      setOutput(lines.length ? lines : ["Program finished with no output."]); setIsError(result.exitCode !== 0 || result.timedOut); setExecutionTime(result.durationMS);
-    } catch (error) { setOutput([error instanceof Error ? error.message : "Execution service is unavailable."]); setIsError(true); }
-    finally { setIsRunning(false); }
-  };
+  function showAction(action: FileAction) {
+    setName(action.kind === "rename" ? baseName(action.path) : "");
+    setFileError("");
+    setFileAction(action);
+  }
 
-  // Tab & File actions
-  const handleAddFile = () => {
-    const newId = String(Date.now());
-    const ext = LANGUAGE_OPTIONS.find(option => option.lang === activeFile.language)?.ext || "txt";
-    const newFile: FileTab = {
-      id: newId,
-      name: `file_${files.length + 1}.${ext}`,
-      language: activeFile.language,
-      code: activeFile.language === "javascript" ? `// New JavaScript file\nconsole.log("Hello World!");\n` : "",
-    };
-    setFiles((prev) => [...prev, newFile]);
-    setActiveFileId(newId);
-  };
-
-  const handleCloseFile = (id: string) => {
-    if (files.length <= 1) return;
-    setFiles((prev) => prev.filter((f) => f.id !== id));
-    if (activeFileId === id) {
-      const remaining = files.filter((f) => f.id !== id);
-      setActiveFileId(remaining[0].id);
+  function reveal(path: string) {
+    const additions: Record<string, boolean> = {};
+    for (let parent = parentPath(path); parent; parent = parentPath(parent)) additions[parent] = true;
+    setTreeOpen(before => ({ ...before, ...additions }));
+  }
+  function openFile(chosen: StudioFile) {
+    setWorkspace(state => ({ ...state, active: chosen.id, tabs: state.tabs.includes(chosen.id) ? state.tabs : [...state.tabs, chosen.id] }));
+    reveal(chosen.path);
+    setFolder(parentPath(chosen.path)); setView("editor");
+  }
+  function closeTab(id: string) {
+    setWorkspace(state => {
+      const tabs = state.tabs.filter(tab => tab !== id);
+      return { ...state, tabs, active: state.active === id ? tabs[Math.min(state.tabs.indexOf(id), tabs.length - 1)] || null : state.active };
+    });
+  }
+  function updateCode(id: string, code: string) {
+    setWorkspace(state => ({ ...state, files: state.files.map(f => f.id === id ? { ...f, code } : f) }));
+  }
+  function commitAction(event: React.FormEvent) {
+    event.preventDefault();
+    if (!fileAction) return;
+    const { kind, path, folder: isDir } = fileAction;
+    if (kind === "delete") {
+      setWorkspace(state => {
+        const files = state.files.filter(f => isDir ? !underPath(f.path, path) : f.path !== path);
+        const tabs = state.tabs.filter(id => files.some(f => f.id === id));
+        return { files, dirs: isDir ? state.dirs.filter(d => !underPath(d, path)) : state.dirs, tabs, active: tabs.includes(state.active || "") ? state.active : tabs.at(-1) || null };
+      });
+      if (isDir && underPath(folder, path)) setFolder(parentPath(path));
+      setFileAction(null);
+      return;
     }
-  };
+    const candidate = prefixFor(kind === "rename" ? parentPath(path) : path) + name.trim();
+    const occupied = new Set([...allFolders, ...workspace.files.map(f => f.path)]);
+    if (kind === "rename" && candidate === path) { setFileAction(null); return; }
+    if (!name.trim() || name.includes("/") || !validStudioPath(candidate)) { setFileError("Use a single name with letters, numbers, spaces, dots, underscores, or hyphens."); return; }
+    if (occupied.has(candidate)) { setFileError("A file or folder with that name already exists here."); return; }
+    if (kind === "rename") {
+      const mapPath = (value: string) => value === path || (isDir && underPath(value, path)) ? candidate + value.slice(path.length) : value;
+      if ([...workspace.dirs, ...workspace.files.map(f => f.path)].some(value => !validStudioPath(mapPath(value)))) { setFileError("That name would make one of the project paths too long."); return; }
+      setWorkspace(state => ({ ...state, files: state.files.map(f => ({ ...f, path: mapPath(f.path) })), dirs: state.dirs.map(mapPath) }));
+      setFolder(mapPath(folder));
+      if (isDir) setTreeOpen(before => ({ ...before, [candidate]: true }));
+    } else if (kind === "folder") {
+      setWorkspace(state => ({ ...state, dirs: [...state.dirs, candidate] }));
+      setFolder(candidate); setTreeOpen(before => ({ ...before, [candidate]: true }));
+    } else {
+      const id = crypto.randomUUID();
+      setWorkspace(state => ({ ...state, files: [...state.files, { id, path: candidate, code: "" }], tabs: [...state.tabs, id], active: id }));
+      setView("editor");
+    }
+    reveal(candidate); setFileAction(null);
+  }
 
-  const handleRenameFile = (id: string, newName: string) => {
-    const lang = detectLanguageFromExtension(newName);
-    setFiles((prev) =>
-      prev.map((f) => {
-        if (f.id === id) {
-          return { ...f, name: newName, language: lang };
-        }
-        return f;
-      })
-    );
-  };
+  const allFolders = new Set(workspace.dirs);
+  for (const path of [...workspace.dirs, ...workspace.files.map(f => f.path)]) for (let p = parentPath(path); p; p = parentPath(p)) allFolders.add(p);
+  function profileSignIn() { setAuth(true); }
+  const startLive = useCallback((command?: string) => {
+    if (!isSignedIn) { setAuth(true); return; }
+    if (batchInFlight.current) { setWorkspaceMessage("Wait for the one-off run to finish before opening a live terminal."); return; }
+    try {
+      const snapshot = snapshotWorkspace(workspace.files, workspace.dirs);
+      setWorkspaceMessage("");
+      setView("terminal");
+      setSyncedWorkspace(sourceSignature);
+      terminal.current?.start({ ...snapshot, command });
+    } catch (error) { setWorkspaceMessage(error instanceof Error ? error.message : "Couldn’t start a terminal."); }
+  }, [isSignedIn, workspace.files, workspace.dirs, sourceSignature]);
 
-  const handleCodeChange = (id: string, newCode: string) => {
-    setFiles((prev) =>
-      prev.map((f) => (f.id === id ? { ...f, code: newCode } : f))
-    );
-  };
-
-  const handleSelectLanguageFromDropdown = (opt: typeof LANGUAGE_OPTIONS[0]) => {
-    const baseName = activeFile.name.split(".")[0] || "main";
-    const newFileName = opt.lang === "java" ? "Main.java" : `${baseName}.${opt.ext}`;
-    handleRenameFile(activeFile.id, newFileName);
-  };
-
-  const workspace = (
-    <div
-      className={
-        isWorkspaceExpanded
-          ? `fixed inset-0 z-[10000] flex h-dvh flex-col overflow-hidden shadow-2xl ${isDarkTheme ? "bg-[#11121B]" : "bg-white"}`
-          : "space-y-0 overflow-hidden rounded-2xl shadow-2xl lg:col-span-8"
+  const runActive = useCallback(() => {
+    if (entryCommand) startLive(entryCommand);
+    else setWorkspaceMessage("This file has no automatic Run command. Open the terminal to use an installed tool.");
+  }, [entryCommand, startLive]);
+  useEffect(() => {
+    const shortcuts = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && !event.repeat && !fileAction && !batch && !auth && !sendShare) {
+        event.preventDefault(); runActive();
       }
-    >
-      <CodeEditor
-        files={files}
-        activeFileId={activeFileId}
-        onSelectFile={setActiveFileId}
-        onAddFile={handleAddFile}
-        onCloseFile={handleCloseFile}
-        onRenameFile={handleRenameFile}
-        onCodeChange={handleCodeChange}
-        isDarkTheme={isDarkTheme}
-        onToggleTheme={() => setIsDarkTheme((v) => !v)}
-        isFullscreen={isWorkspaceExpanded}
-        onToggleFullscreen={() => setIsWorkspaceExpanded((expanded) => !expanded)}
-        onRunCode={handleRunCode}
-        isRunning={isRunning}
-      />
+    };
+    window.addEventListener("keydown", shortcuts);
+    return () => window.removeEventListener("keydown", shortcuts);
+  }, [runActive, fileAction, batch, auth, sendShare]);
 
-      <Terminal
-        output={output}
-        isError={isError}
-        executionTimeMs={executionTime}
-        language={activeFile.language}
-        isRunning={isRunning}
-        onClearOutput={() => setOutput([])}
-        isDarkTheme={isDarkTheme}
-      />
-    </div>
-  );
+  async function runOnce(event: React.FormEvent) {
+    event.preventDefault();
+    if (!file || !facade || batchInFlight.current) return;
+    if (!isSignedIn) { setBatch(false); profileSignIn(); return; }
+    batchInFlight.current = true;
+    setBatchBusy(true); setBatch(false); setView("terminal");
+    try {
+      const snapshot = snapshotWorkspace(workspace.files, workspace.dirs);
+      if (workspace.files.length > 20) throw Error("Run once supports up to 20 files. Use the live terminal for larger projects.");
+      const defaultPath = runtime === "java" ? "Main.java" : "main." + facade.extension;
+      if (runtime !== "python" && file.path !== defaultPath && runtime !== "go") throw Error("Run once needs the standard entry file " + defaultPath + ". Live Run supports the current file.");
+      terminal.current?.print("Running " + file.path + " (one-off execution)…");
+      const result = await api<{ stdout: string; stderr: string; exitCode: number; durationMS: number; timedOut: boolean }>("/api/execute", {
+        method: "POST", body: JSON.stringify({ files: snapshot.files, language: runtime, ...(runtime === "python" ? { runFile: file.path, stdin } : {}) }),
+      });
+      terminal.current?.print([result.stdout, result.stderr, result.timedOut ? "Run timed out." : "Exited " + result.exitCode + " · " + result.durationMS + "ms"].filter(Boolean).join("\n"));
+    } catch (error) { terminal.current?.print(error instanceof Error ? error.message : "Execution failed."); }
+    finally { batchInFlight.current = false; setBatchBusy(false); }
+  }
 
-  return (
-    <div className="min-h-screen bg-bg text-ink flex flex-col font-sans">
-      <div className="flex flex-1 min-h-screen">
-        {isLoggedIn && (
-          <>
-            <div className="fixed inset-y-0 left-0 z-30 hidden w-[208px] border-r border-slate-200/80 bg-white lg:block">
-              <Sidebar className="!w-[208px]" />
-            </div>
-            {sidebarOpen && <NavigationDrawer onClose={() => setSidebarOpen(false)}/>}
-          </>
-        )}
-
-        <div className={`flex min-w-0 flex-1 flex-col ${isLoggedIn ? "lg:ml-[208px]" : ""}`}>
-          <TopNav
-            showSidebar={isLoggedIn}
-            isSimulatedLoggedIn={isLoggedIn}
-            onToggleSidebar={() => setSidebarOpen((open) => !open)}
-          />
-
-          {/* Main Container */}
-          <main className="gauntlex-page flex-1 mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
-            {/* Banner / Title Header */}
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-              <div className="max-w-3xl lg:max-w-4xl space-y-2">
-                {/* Wavy sketch doodle line & text */}
-                <div className="relative inline-block">
-                  <p className="font-hand text-[17px] font-bold leading-none tracking-[0.025em] text-[#6A30FF] uppercase select-none sm:text-[18px]">
-                    ~ PRACTICE. EXPERIMENT. IMPROVE. ? ~
-                  </p>
-                  <svg className="absolute -top-2 -left-3 w-full h-6 pointer-events-none opacity-40" viewBox="0 0 200 20">
-                    <path d="M5,15 Q50,5 100,15 T195,10" fill="none" stroke="#6A30FF" strokeWidth="2" strokeDasharray="4 2" />
-                  </svg>
-                </div>
-
-                {/* Main Heading */}
-                <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-slate-900 leading-[1.15] whitespace-normal sm:whitespace-nowrap">
-                  Your coding{" "}
-                  <span className="relative inline-block">
-                    <span className="rounded-xl bg-[#BDFB47] px-3.5 py-0.5 text-slate-950 font-black shadow-xs transform -rotate-1 inline-block">
-                      playground.
-                    </span>
-                    {/* Hand-drawn purple squiggles beneath playground */}
-                    <svg className="absolute -bottom-3 left-0 w-full h-4 text-[#6A30FF] pointer-events-none" viewBox="0 0 160 16" fill="none">
-                      <path d="M4 12 C 40 2, 80 16, 120 4 C 140 0, 150 10, 156 8" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-                    </svg>
-                  </span>
-                </h1>
-
-                {/* Subtitle */}
-                <p className="text-sm sm:text-base text-slate-600 leading-relaxed pt-2 max-w-2xl">
-                  Write, run, and test code in your browser. Practice with real tasks, get instant feedback, and improve with the help of AI — all in one place.
-                </p>
-              </div>
-
-              {/* Action Toolbar above Code Editor */}
-              <div className="relative z-[80] flex shrink-0 flex-wrap items-center gap-2.5">
-                <SelectMenu value={activeFile.language} ariaLabel="Programming language" options={LANGUAGE_OPTIONS.map(option => ({ value: option.lang, label: option.name }))} onChange={value => { const option = LANGUAGE_OPTIONS.find(item => item.lang === value); if (option) handleSelectLanguageFromDropdown(option); }} className="min-w-36"/>
-
-                {/* New File Button */}
-                <button
-                  type="button"
-                  onClick={handleAddFile}
-                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-surface px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 transition-all shadow-2xs"
-                >
-                  <Plus size={14} /> New File
-                </button>
-
-                {/* Share Button */}
-                <button
-                  type="button"
-                  onClick={() => setShareModalOpen(true)}
-                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-surface px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 transition-all shadow-2xs"
-                >
-                  <Share2 size={14} /> Share
-                </button>
-
-              </div>
-            </div>
-
-            {/* Main Workspace Layout (Editor + Terminal on Left, AI & Share Widgets on Right) */}
-            <div className="relative z-0 grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-              {/* Left Column (8 cols): Editor & Terminal */}
-              {isWorkspaceExpanded ? createPortal(workspace, document.body) : workspace}
-
-              {/* Right Column (4 cols): AI Guide & Share Widgets */}
-              <div className="lg:col-span-4 space-y-6">
-                {/* AI Guide Widget */}
-                <AiGuideWidget
-                  isLoggedIn={isLoggedIn}
-                  onAuthRequired={() => setAuthModalOpen(true)}
-                  currentCode={activeFile.code}
-                  language={activeFile.language}
-                  terminalOutput={output}
-                />
-
-                {/* Share Your Solution Widget */}
-                <ShareWidget
-                  onOpenShareModal={() => setShareModalOpen(true)}
-                  fileName={activeFile.name}
-                />
-              </div>
-            </div>
-          </main>
+  function renderFolder(path: string, depth = 0) {
+    const childFolders = Array.from(allFolders).filter(d => parentPath(d) === path).sort();
+    const childFiles = workspace.files.filter(item => parentPath(item.path) === path).sort((a, b) => a.path.localeCompare(b.path));
+    return <ul className="gxide-tree" aria-label={path || "Project files"}>
+      {childFolders.map(d => <li key={d}>
+        <div className={`gxide-tree-row ${folder === d ? "selected-folder" : ""}`} style={{ paddingInlineStart: depth * 13 + 6 }}>
+          <button type="button" className="gxide-tree-main" aria-expanded={treeOpen[d] === true} onClick={() => { setFolder(d); setTreeOpen(state => ({ ...state, [d]: !state[d] })); }}>
+            {treeOpen[d] ? <ChevronDown size={13}/> : <ChevronRight size={13}/>}
+            {treeOpen[d] ? <FolderOpen size={15}/> : <Folder size={15}/>}<span>{baseName(d)}</span>
+          </button>
+          <button type="button" className="gxide-icon gxide-tree-tool" aria-label={`Rename ${d}`} onClick={() => showAction({ kind: "rename", path: d, folder: true })}><SquarePen size={13}/></button>
+          <button type="button" className="gxide-icon gxide-tree-tool" aria-label={`Delete ${d}`} onClick={() => showAction({ kind: "delete", path: d, folder: true })}><Trash2 size={13}/></button>
         </div>
-      </div>
+        {treeOpen[d] && renderFolder(d, depth + 1)}
+      </li>)}
+      {childFiles.map(item => <li key={item.id}>
+        <div className={`gxide-tree-row ${file?.id === item.id ? "current-file" : ""}`} style={{ paddingInlineStart: depth * 13 + 19 }}>
+          <button className="gxide-tree-main" aria-current={file?.id === item.id ? "true" : undefined} type="button" onClick={() => openFile(item)}><FileCode size={15}/><span>{baseName(item.path)}</span></button>
+          <button type="button" className="gxide-icon gxide-tree-tool" aria-label={`Rename ${item.path}`} onClick={() => showAction({ kind: "rename", path: item.path })}><SquarePen size={13}/></button>
+          <button type="button" className="gxide-icon gxide-tree-tool" aria-label={`Delete ${item.path}`} onClick={() => showAction({ kind: "delete", path: item.path })}><Trash2 size={13}/></button>
+        </div>
+      </li>)}
+    </ul>;
+  }
 
-
-      {/* Modals */}
-      <ShareModal
-        isOpen={shareModalOpen}
-        onClose={() => setShareModalOpen(false)}
-        fileName={activeFile.name}
-        code={activeFile.code}
-        language={activeFile.language}
-      />
-
-      <AuthRequiredModal
-        isOpen={authModalOpen}
-        onClose={() => setAuthModalOpen(false)}
-      />
-    </div>
-  );
+  return <div className="gxide">
+    <header className="gxide-topbar">
+      <Link to="/" className="gxide-brand" aria-label="Gauntlex home"><Logo size={25} showWordmark/><span>Playground</span></Link>
+      <div className="gxide-spacer"/>
+      <Link className="gxide-back" to={isSignedIn ? "/dashboard" : "/curriculum"}><ArrowLeft size={14}/><span>{isSignedIn ? "Dashboard" : "Curriculum"}</span></Link>
+      {!isSignedIn ? <Link className="gxide-action" to="/sign-in?redirect_url=%2Fplayground">Sign in</Link> : <button type="button" className="gxide-icon" aria-label="Share active file" title="Share active file" disabled={!file} onClick={() => setSendShare(true)}><Share2 size={16}/></button>}
+    </header>
+    <nav className="gxide-mobile" aria-label="Workspace panes">
+      {(["files", "editor", "terminal"] as const).map(pane => <button type="button" key={pane} aria-pressed={view === pane} onClick={() => setView(pane)}>{pane === "files" ? <Folder size={15}/> : pane === "editor" ? <Code2 size={15}/> : <TerminalSquare size={15}/>} {pane}</button>)}
+    </nav>
+    {workspaceMessage && <div className="gxide-workspace-note" role="status">{workspaceMessage}<button type="button" className="gxide-icon" aria-label="Dismiss notice" onClick={() => setWorkspaceMessage("")}><X size={15}/></button></div>}
+    <main className={`gxide-main pane-${view}`}>
+      <aside className="gxide-explorer" aria-label="File explorer">
+        <header className="gxide-panelbar"><span className="gxide-paneltitle">Explorer</span><div className="gxide-spacer"/>
+          <button type="button" className="gxide-icon" title="New file" aria-label="New file" onClick={() => showAction({ kind: "file", path: folder })}><FilePlus size={16}/></button>
+          <button type="button" className="gxide-icon" title="New folder" aria-label="New folder" onClick={() => showAction({ kind: "folder", path: folder })}><FolderPlus size={16}/></button>
+        </header>
+        <button type="button" className={`gxide-project ${folder === "" ? "active" : ""}`} onClick={() => setFolder("")}><FolderOpen size={15}/><span>Workspace</span><span className="gxide-project-count">{workspace.files.length}</span></button>
+        <div className="gxide-tree-body">{renderFolder("")}</div>
+        <div className="gxide-storage"><Check size={13}/> {shareId ? "Shared draft · not saved" : saved ? "Saved on this device" : "Browser storage unavailable"}</div>
+      </aside>
+      <section className="gxide-editor" aria-label="Code editor">
+        <div className="gxide-tabs" aria-label="Open files">
+          {workspace.tabs.flatMap(id => {
+            const f = workspace.files.find(item => item.id === id);
+            return f ? [<div key={id} className={`gxide-tab ${id === file?.id ? "active" : ""}`}>
+              <button type="button" className="gxide-tab-name" aria-pressed={id === file?.id} title={f.path} onClick={() => openFile(f)}><FileCode size={14}/>{baseName(f.path)}</button>
+              <button type="button" className="gxide-icon" aria-label={`Close tab ${f.path}`} onClick={() => closeTab(id)}><X size={13}/></button>
+            </div>] : [];
+          })}
+        </div>
+        <header className="gxide-editorbar">
+          <span className="gxide-path" title={file?.path}>{file?.path || "No file open"}</span><div className="gxide-spacer"/>
+          {file && <button type="button" className="gxide-action gxide-basic" title={plainEditor ? "Switch to Monaco editor" : "Switch to basic editor"} onClick={() => { setEditorLoaded(false); setPlainEditor(!plainEditor); }}>{plainEditor ? "Monaco" : "Basic editor"}</button>}
+          <button type="button" className="gxide-action" disabled={!facade || batchBusy} title="One-off run without a live terminal" onClick={() => setBatch(true)}>Run once</button>
+          <button type="button" className="gxide-run" disabled={!entryCommand || batchBusy} onClick={runActive} title="Run active file in a fresh terminal (Ctrl+Enter)"><Play size={15} fill="currentColor"/> <span>Run</span></button>
+        </header>
+        {file ? <div className="gxide-code">
+          {plainEditor ? <textarea aria-label="Source code" key={file.id} value={file.code} onChange={e => updateCode(file.id, e.target.value)} autoCapitalize="off" autoCorrect="off" spellCheck={false} /> :
+            <Suspense fallback={<div className="gxide-editor-empty">Loading code editor…</div>}><Editor height="100%" path={`inmemory://gauntlex/ide/${file.path.split("/").map(encodeURIComponent).join("/")}`} language={facade?.monaco || runtime} value={file.code} theme="vs-dark" onChange={value => updateCode(file.id, value || "")} loading={<div className="gxide-editor-empty">Loading code editor…</div>}
+              onMount={editor => { setEditorLoaded(true); editor.onDidChangeCursorPosition(e => setPosition({ line: e.position.lineNumber, column: e.position.column })); }}
+              options={{ ariaLabel: "Source code", automaticLayout: true, minimap: { enabled: false }, fontSize: 14, lineHeight: 23, scrollBeyondLastLine: false, wordWrap: "on", padding: { top: 14, bottom: 16 }, contextmenu: true, stickyScroll: { enabled: false }, tabSize: 2, accessibilitySupport: "auto" }}/></Suspense>}
+        </div> : <div className="gxide-editor-empty"><Code2 size={26}/><p>Open a file from the explorer, or start a new one.</p><button type="button" className="gxide-action" onClick={() => showAction({ kind: "file", path: folder })}><FilePlus size={15}/> New file</button></div>}
+      </section>
+      <div className="gxide-console"><LiveTerminal ref={terminal} onOpen={() => startLive()} stale={!!syncedWorkspace && syncedWorkspace !== sourceSignature}/></div>
+    </main>
+    <footer className="gxide-status"><span><Code2 size={13}/> {facade?.label || (runtime === "plaintext" ? "Plain text" : runtime)}</span>{file && !plainEditor && <span>Ln {position.line}, Col {position.column}</span>}<div className="gxide-spacer"/><span>UTF-8</span><span className="gxide-status-local">Browser workspace</span></footer>
+    <StudioGuide key={seenGuideKey} userId={isSignedIn ? seenGuideKey || undefined : undefined} file={file} onSignIn={profileSignIn}/>
+    {fileAction && <dialog ref={dialog} className="gxide-dialog" onCancel={() => setFileAction(null)}>
+      <form onSubmit={commitAction}>
+        <h2>{fileAction.kind === "file" ? "New file" : fileAction.kind === "folder" ? "New folder" : fileAction.kind === "rename" ? "Rename" : "Delete " + (fileAction.folder ? "folder" : "file")}</h2>
+        {fileAction.kind === "delete" ? <p>Delete <strong>{fileAction.path}</strong>{fileAction.folder ? " and everything inside it" : ""} from this workspace?</p> : <label>Name <input autoFocus autoComplete="off" maxLength={90} value={name} placeholder={fileAction.kind === "file" ? "main.py" : undefined} onChange={e => setName(e.target.value)}/></label>}
+        {fileError && <p className="gxide-error" role="alert">{fileError}</p>}
+        <div className="gxide-dialog-actions"><button type="button" className="gxide-action" onClick={() => setFileAction(null)}>Cancel</button><button className="gxide-run" type="submit">{fileAction.kind === "delete" ? "Delete" : fileAction.kind === "rename" ? "Rename" : "Create"}</button></div>
+      </form>
+    </dialog>}
+    {batch && <dialog ref={onceDialog} className="gxide-dialog" onCancel={() => setBatch(false)}>
+      <form onSubmit={e => void runOnce(e)}><h2>Run once</h2><p>Use the regular runner without opening a shell. It shows output when the run finishes.</p>
+        {runtime === "python" && <label>Program input, one answer per line<textarea rows={4} maxLength={20000} value={stdin} onChange={e => setStdin(e.target.value)} placeholder="Ada"/></label>}
+        <div className="gxide-dialog-actions"><button className="gxide-action" type="button" onClick={() => setBatch(false)}>Cancel</button><button className="gxide-run">Run once</button></div>
+      </form>
+    </dialog>}
+    {file && <ShareModal isOpen={sendShare} onClose={() => setSendShare(false)} fileName={file.path} code={file.code} language={runtime}/>}
+    <AuthRequiredModal isOpen={auth} onClose={() => setAuth(false)} title="Sign in to use the playground tools" description="You can edit files without an account. Sign in to run code in a private sandbox or ask the Guide." returnTo="/playground"/>
+  </div>;
 }

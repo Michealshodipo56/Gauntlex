@@ -1,0 +1,113 @@
+.gxide{--bg:#101219;--panel:#151821;--edge:#292e3a;--muted:#a3abba;--accent:#bdfb47;--text:#edf0f6;width:100%;height:100dvh;min-height:500px;color:var(--text);background:var(--bg);display:flex;flex-direction:column;overflow:hidden;font-size:13px}
+.gxide *{box-sizing:border-box}
+.gxide a{color:inherit;text-decoration:none}
+.gxide button{cursor:pointer}
+.gxide :is(a,button,input,textarea):focus-visible{outline:2px solid #bdfb47;outline-offset:2px}
+.gxide button:disabled{opacity:.42;cursor:not-allowed}
+.gxide-topbar{height:58px;flex:none;display:flex;align-items:center;gap:13px;padding:0 18px;background:#191c25;border-bottom:1px solid var(--edge)}
+.gxide-brand,.gxide-back{display:inline-flex;align-items:center;gap:9px}
+.gxide-brand>span:last-child{border-left:1px solid #3a4050;padding-left:12px;font-weight:650;color:#c0c8d7;letter-spacing:.01em}
+.gxide-back{color:var(--muted)!important;font-size:12px}
+.gxide-spacer{flex:1;min-width:0}
+.gxide-action,.gxide-icon,.gxide-run{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:12px;line-height:1.15;font-weight:650;border-radius:6px;white-space:nowrap;flex-shrink:0}
+.gxide-action{height:31px;padding:0 9px;background:#20242e;border:1px solid #363c48;color:#dde2ed}
+.gxide-action:hover:not(:disabled),.gxide-icon:hover:not(:disabled){background:#2a303d;color:#fff}
+.gxide-icon{width:31px;height:31px;background:transparent;border:0;color:#a9b2c4}
+.gxide-run{height:32px;padding:0 12px;background:var(--accent);border:1px solid #d0ff80;color:#161c0d;box-shadow:0 2px 15px #bdfb4716}
+.gxide-run:hover:not(:disabled){background:#d2ff82}
+.gxide-main{display:grid;grid-template-columns:minmax(174px,232px) minmax(0,1fr);grid-template-rows:minmax(0,1fr) clamp(160px,28vh,320px);flex:1;min-height:0}
+.gxide-explorer{display:flex;flex-direction:column;min-height:0;min-width:0;grid-row:1/-1;background:#171a23;border-right:1px solid var(--edge)}
+.gxide-panelbar{height:40px;min-height:40px;display:flex;align-items:center;padding:0 9px 0 12px;gap:3px;background:#171a23;border-bottom:1px solid var(--edge);min-width:0}
+.gxide-paneltitle{font-weight:700;font-size:12px;display:inline-flex;align-items:center;gap:7px;color:#e8ecf4;white-space:nowrap}
+.gxide-explorer .gxide-paneltitle{font-size:11px;text-transform:uppercase;letter-spacing:.13em;color:#aeb7ca}
+.gxide-project{margin:7px 7px 3px;min-height:35px;display:flex;align-items:center;gap:8px;border:1px solid transparent;padding:0 8px;border-radius:6px;color:#d4dbea;font-weight:650;text-align:left}
+.gxide-project.active,.gxide-project:hover{background:#232834;border-color:#2c3341}
+.gxide-project-count{margin-left:auto;color:#a3abba;font-size:11px;font-variant-numeric:tabular-nums}
+.gxide-tree-body{overflow:auto;flex:1;min-height:0}
+.gxide-tree{list-style:none;padding:0;margin:0;min-width:0}
+.gxide-tree-row{min-height:34px;display:flex;align-items:center;padding-right:5px;gap:1px}
+.gxide-tree-main{flex:1;min-width:0;height:34px;display:flex;align-items:center;gap:6px;text-align:left;color:#b5c0d1}
+.gxide-tree-main svg{flex:none;color:#8795b1}
+.gxide-tree-main span,.gxide-path{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.gxide-tree-tool{height:28px;width:25px;opacity:0}
+.gxide-tree-row:is(:hover,:focus-within) .gxide-tree-tool,.gxide-tree-row.current-file .gxide-tree-tool,.gxide-tree-row.selected-folder .gxide-tree-tool{opacity:1}
+.gxide-tree-row:hover,.gxide-tree-row.selected-folder{background:#1e2430}
+.gxide-tree-row.current-file{background:#252e25;box-shadow:inset 2px 0 var(--accent)}
+.gxide-tree-row.current-file .gxide-tree-main,.gxide-tree-row.current-file .gxide-tree-main svg{color:#d6edbc}
+.gxide-storage{display:flex;align-items:center;gap:6px;color:var(--muted);padding:12px;border-top:1px solid var(--edge);font-size:11px}
+.gxide-storage svg{color:var(--accent)}
+.gxide-editor{display:flex;flex-direction:column;min-width:0;min-height:0;background:#1e1e1e}
+.gxide-tabs{min-height:39px;height:39px;display:flex;flex:none;overflow:auto hidden;background:#171a22;border-bottom:1px solid var(--edge);scrollbar-width:thin}
+.gxide-tab{display:flex;align-items:center;flex-shrink:0;max-width:240px;border-right:1px solid var(--edge);border-top:2px solid transparent;padding-right:4px}
+.gxide-tab.active{background:#20232c;border-top-color:var(--accent)}
+.gxide-tab-name{color:#c5ccda;display:flex;align-items:center;gap:7px;height:100%;padding:0 8px 0 11px;white-space:nowrap;max-width:200px;overflow:hidden}
+.gxide-tab-name svg{flex:none}
+.gxide-tab .gxide-icon{width:25px;height:26px}
+.gxide-editorbar{display:flex;align-items:center;gap:7px;padding:5px 10px 5px 13px;height:43px;min-height:43px;background:#191c25;border-bottom:1px solid var(--edge)}
+.gxide-path,.gxide-status{color:var(--muted);font-size:11px}
+.gxide-code,.gxide-editor-empty{flex:1;min-height:0;width:100%;position:relative}
+.gxide-code>textarea{resize:none;display:block;width:100%;height:100%;background:#161922;border:0;color:#e2e8f0;padding:14px 16px;line-height:1.6;font:14px/1.6 'SFMono-Regular',Consolas,monospace;tab-size:2}
+.gxide-editor-empty{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;padding:12px;color:var(--muted);text-align:center}
+.gxide-console{grid-column:2;min-width:0;min-height:0;border-top:1px solid #363d4b;background:#101219}
+.gxide-terminal{display:flex;flex-direction:column;height:100%;min-width:0}
+.gxide-terminal-state{display:inline-flex;align-items:center;gap:5px;font-size:10px;color:#a5adbd;padding:0 7px;white-space:nowrap}
+.gxide-terminal-state:before{content:"";height:6px;width:6px;border-radius:50%;background:#657188}
+.gxide-terminal-state.live:before{background:#bdfb47;box-shadow:0 0 10px #bdfb4770}
+.gxide-terminal-state.connecting:before{background:#fbbf69}
+.gxide-terminal-note,.gxide-workspace-note{background:#282719;color:#f7e3ae;padding:6px 11px;font-size:12px}
+.gxide-workspace-note{display:flex;align-items:center;justify-content:space-between}
+.gxide-terminal-body{flex:1;min-height:0;position:relative;padding:5px 7px 7px 13px}
+.gxide-xterm{height:100%;width:100%}
+.gxide-terminal-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:12px;background:#101219;color:var(--muted);padding:14px;text-align:center}
+.gxide-status{display:flex;align-items:center;gap:15px;height:28px;padding:0 14px;background:#191c25;border-top:1px solid var(--edge);flex:none}
+.gxide-status span{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.gxide-status-local{padding-right:64px}
+.gxide-mobile{display:none}
+.gxide-dialog{max-width:min(430px,calc(100vw - 24px));width:100%;margin:auto;background:#191d28;color:var(--text);border:1px solid #3a4253;border-radius:13px;box-shadow:0 20px 80px #0009;padding:20px}
+.gxide-dialog::backdrop{background:#050812b8}
+.gxide-dialog h2{font-size:17px;font-weight:750;margin:0 0 10px}
+.gxide-dialog p{margin:0 0 12px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
+.gxide-dialog label,.gxide-guide-form label{display:block;color:#b6bfd3;font-size:12px}
+.gxide-dialog :is(input,textarea),.gxide-guide-form textarea{display:block;width:100%;margin:5px 0 12px;border:1px solid #424a5f;border-radius:6px;background:#10131b;color:#f0f3fb;padding:8px;font:inherit;line-height:1.45}
+.gxide-dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.gxide-error{color:#ffb3a7!important}
+.gxide-guide{position:fixed;z-index:30;right:15px;bottom:32px}
+.gxide-guide-toggle{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:1px solid #7f64df;background:#262044;color:#e2d7ff;box-shadow:0 5px 22px #07041180;margin-left:auto}
+.gxide-guide-toggle:hover{background:#423476}
+.gxide-guide-panel{display:flex;flex-direction:column;width:min(360px,calc(100vw - 28px));max-height:min(510px,calc(100dvh - 114px));margin:0 0 9px;border:1px solid #424460;border-radius:11px;background:#181b27;overflow:hidden;box-shadow:0 12px 50px #0008;animation:gxide-in .18s ease-out}
+@keyframes gxide-in{from{opacity:.3;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.gxide-guide-log{min-height:0;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px;line-height:1.45;color:#b8c1d2}
+.gxide-turn{padding:9px 10px;max-width:100%;border-radius:7px;overflow-wrap:anywhere}
+.gxide-turn.ai{background:#252b3a}
+.gxide-turn.user{background:#342a58;margin-left:20px;color:#f4edff}
+.gxide-turn pre{max-width:100%;overflow:auto;padding:6px;background:#111522}
+.gxide-guide-form{padding:10px 12px;border-top:1px solid #34394a}
+.gxide-guide-form>div{display:flex;align-items:flex-end;gap:8px}
+.gxide-guide-form textarea{margin-bottom:0;resize:vertical}
+@media(max-width:700px){
+  .gxide{min-height:360px}
+  .gxide-topbar{height:47px;padding:0 9px;gap:8px}
+  .gxide-brand{gap:6px}
+  .gxide-brand>span:last-child{padding-left:7px;font-size:11px}
+  .gxide-back span{display:none}
+  .gxide-mobile{display:flex;background:#171a23;border-bottom:1px solid var(--edge);flex:none;padding:0 6px}
+  .gxide-mobile button{display:flex;justify-content:center;align-items:center;gap:6px;flex:1;min-height:42px;text-transform:capitalize;color:#aeb7ca;border-bottom:2px solid transparent}
+  .gxide-mobile button[aria-pressed="true"]{border-bottom-color:var(--accent);color:#eff4f9;background:#21262d}
+  .gxide-main{display:flex;flex-direction:column}
+  .gxide-main>.gxide-explorer,.gxide-main>.gxide-editor,.gxide-main>.gxide-console{display:none;flex:1;width:100%}
+  .gxide-main.pane-files>.gxide-explorer,.gxide-main.pane-editor>.gxide-editor{display:flex}
+  .gxide-main.pane-terminal>.gxide-console{display:block}
+  .gxide-tree-row,.gxide-tree-main{min-height:43px}
+  .gxide-tree-tool{width:34px;height:34px;opacity:1}
+  .gxide-editorbar{padding-inline:8px}
+  .gxide-editorbar button{min-height:31px}
+  .gxide-basic{font-size:10px}
+  .gxide-terminal-body{padding-bottom:43px}
+  .gxide-terminal-empty{flex-direction:column}
+  .gxide-guide{right:9px;bottom:33px}
+  .gxide-guide-toggle{width:40px;height:40px}
+  .gxide-status{gap:8px;padding-inline:8px}
+  .gxide-status-local{padding-right:45px}
+}
+@media (hover:none){.gxide-tree-tool{opacity:1}}
+@media(prefers-reduced-motion:reduce){.gxide-guide-panel{animation:none}}

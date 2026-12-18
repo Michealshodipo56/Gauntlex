@@ -6,12 +6,14 @@ interface AuthRequiredModalProps {
   isOpen: boolean;
   onClose: () => void;
   title?: string;
+  returnTo?: string;
   description?: string;
 }
 
 export function AuthRequiredModal({
   isOpen,
   onClose,
+  returnTo,
   title = "AI Guide Requires Login",
   description = "Get personalized hints, error explanations, and solution improvements by logging in to your Gauntlex account."
 }: AuthRequiredModalProps) {
@@ -43,7 +45,7 @@ export function AuthRequiredModal({
             </div>
 
             <span className="rounded-full bg-[#6A30FF]/20 px-3 py-1 text-[11px] font-bold text-[#BDFB47] uppercase tracking-wider mb-2">
-              Gauntlex AI Feature
+              {returnTo ? "Gauntlex Playground" : "Gauntlex AI Feature"}
             </span>
 
             <h3 className="text-xl font-extrabold text-white mb-2">{title}</h3>
@@ -53,7 +55,7 @@ export function AuthRequiredModal({
 
             <div className="w-full flex flex-col gap-2.5">
               <Link
-                to="/sign-in"
+                to={returnTo ? `/sign-in?redirect_url=${encodeURIComponent(returnTo)}` : "/sign-in"}
                 onClick={onClose}
                 className="flex items-center justify-center gap-2 rounded-xl bg-[#6A30FF] px-5 py-3 text-xs font-bold text-white hover:bg-[#6332F6] transition-all shadow-md"
               >

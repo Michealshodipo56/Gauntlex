@@ -77,3 +77,28 @@ func (r *RemoteRunner) Run(ctx context.Context, input SubmitRequest) (*Result, e
 	}
 	return &result, nil
 }
+
+// PlaygroundTerminal uses the isolated worker with server-established identity.
+// There is deliberately no corresponding host runner implementation.
+func (r *RemoteRunner) PlaygroundTerminal(ctx context.Context, input any) (int, json.RawMessage, error) {
+	body, err := json.Marshal(input)
+	if err != nil {
+		return 0, nil, err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, r.URL+"/playground-terminal", bytes.NewReader(body))
+	if err != nil {
+		return 0, nil, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+r.Token)
+	response, err := r.Client.Do(req)
+	if err != nil {
+		return 0, nil, err
+	}
+	defer response.Body.Close()
+	result, err := io.ReadAll(io.LimitReader(response.Body, 190_000))
+	if err != nil || !json.Valid(result) {
+		return 0, nil, fmt.Errorf("invalid playground terminal worker response")
+	}
+	return response.StatusCode, result, nil
+}

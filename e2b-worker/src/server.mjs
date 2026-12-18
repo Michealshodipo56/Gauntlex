@@ -1,6 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
 import { createServer } from "node:http";
 import { createExecutor, limits } from "./execution.mjs";
+import { Sandbox } from "e2b";
+import { createPlaygroundTerminal } from "./playground.mjs";
 
 const port = Number.parseInt(process.env.PORT || "8090", 10);
 const token = process.env.EXECUTION_SERVICE_TOKEN || "";
@@ -15,6 +17,14 @@ const execute = createExecutor({
   template: process.env.E2B_TEMPLATE_ID || "base",
   sandboxTimeoutMs: Number.parseInt(process.env.E2B_SANDBOX_TIMEOUT_MS || "30000", 10),
   commandTimeoutMs: Number.parseInt(process.env.E2B_COMMAND_TIMEOUT_MS || "10000", 10),
+});
+
+// Hosted playground terminals use E2B directly, with no fallback to host execution.
+const terminal = createPlaygroundTerminal({
+  apiKey: process.env.E2B_API_KEY,
+  template: process.env.E2B_TEMPLATE_ID || "base",
+  capacity: Math.min(maxConcurrent, 4),
+  sandboxFactory: (template, options) => Sandbox.create(template, options),
 });
 
 let active = 0;
@@ -106,6 +116,16 @@ const server = createServer(async (request, response) => {
       return response.end();
     }
     return respond(response, 200, { status: "ready", provider: "e2b" });
+  }
+  if (request.method === "POST" && request.url === "/playground-terminal") {
+    if (!authorized(request.headers.authorization)) return respond(response, 401, { error: "unauthorized" });
+    try {
+      return respond(response, 200, await terminal.operate(await readJSON(request)));
+    } catch (error) {
+      const status = error?.status || 502;
+      if (status === 502 && !error?.terminal) console.error("playground terminal operation failed", { name: error?.name });
+      return respond(response, status, { error: status === 502 && !error?.terminal ? "The isolated terminal is unavailable. Try again shortly." : error.message });
+    }
   }
   if (request.method !== "POST" || request.url !== "/execute") return respond(response, 404, { error: "not found" });
   if (!authorized(request.headers.authorization)) return respond(response, 401, { error: "unauthorized" });
