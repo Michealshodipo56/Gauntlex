@@ -1,12 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Check, ChevronDown, ChevronRight, Code2, FileCode, FilePlus, Folder, FolderOpen, FolderPlus, PanelBottomClose, PanelBottomOpen, Play, Plus, Share2, SquarePen, TerminalSquare, Trash2, X } from "lucide-react";
+import { ArrowLeft, Check, CircleStop, ChevronDown, ChevronRight, Code2, FileCode, FilePlus, Folder, FolderOpen, FolderPlus, PanelBottomClose, PanelBottomOpen, Play, Plus, Share2, SquarePen, TerminalSquare, Trash2, X } from "lucide-react";
 import { useApi } from "../lib/useApi";
 import { useUser } from "../lib/auth";
 import { Logo } from "../components/landing/Logo";
 import { AuthRequiredModal } from "../components/playground/AuthRequiredModal";
 import { ShareModal } from "../components/playground/ShareModal";
-import { LiveTerminal, type LiveTerminalHandle } from "../components/ide/LiveTerminal";
+import { LiveTerminal, type LiveTerminalHandle, type TerminalToolbarState } from "../components/ide/LiveTerminal";
 import { StudioGuide } from "../components/ide/StudioGuide";
 import { baseName, loadWorkspace, parentPath, prefixFor, runCommand, saveWorkspace, snapshotWorkspace, studioLanguage, underPath, validStudioPath, type StudioFile } from "../lib/playgroundWorkspace";
 import { languageOption } from "../lib/programmingLanguages";
@@ -30,6 +30,7 @@ export function PlaygroundPage() {
   const api = useApi();
   const [params] = useSearchParams();
   const shareId = params.get("share");
+  const [settledShare, setSettledShare] = useState<string | null>(null);
   const [workspace, setWorkspace] = useState(loadWorkspace);
   const [treeOpen, setTreeOpen] = useState<Record<string, boolean>>({});
   const [folder, setFolder] = useState("");
@@ -61,6 +62,11 @@ export function PlaygroundPage() {
   const onceDialog = useRef<HTMLDialogElement>(null);
   const terminals = useRef(new Map<number, LiveTerminalHandle>());
   const terminalSequence = useRef(1);
+  const preparedTerminals = useRef(new Set<number>());
+  const [terminalStates, setTerminalStates] = useState<Record<number, TerminalToolbarState>>({});
+  const reportTerminalState = useCallback((tab: number, state: TerminalToolbarState) => {
+    setTerminalStates(previous => previous[tab] === state ? previous : {...previous, [tab]: state});
+  }, []);
   const maxTerminalTabs = 2;
   const seenGuideKey = String(user?.id || "");
   const file = workspace.files.find(f => f.id === workspace.active);
@@ -130,7 +136,7 @@ export function PlaygroundPage() {
 
   useEffect(() => {
     if (!shareId) return;
-    if (!/^[A-Za-z0-9_-]{1,100}$/.test(shareId)) { setWorkspaceMessage("This share link is invalid."); return; }
+    if (!/^[A-Za-z0-9_-]{1,100}$/.test(shareId)) { setSettledShare(shareId); setWorkspaceMessage("This share link is invalid."); return; }
     let live = true;
     setWorkspaceMessage("Opening shared file…");
     api<{ language: string; code: string }>("/api/shares/" + encodeURIComponent(shareId)).then(record => {
@@ -138,7 +144,8 @@ export function PlaygroundPage() {
       const shareFile = { id: "shared", path: "shared." + (languageOption(record.language)?.extension || "txt"), code: record.code };
       setWorkspace({ files: [shareFile], dirs: [], tabs: ["shared"], active: "shared" });
       setWorkspaceMessage("You’re editing a temporary copy of a shared file.");
-    }).catch(() => { if (live) setWorkspaceMessage("This share link is unavailable or expired."); });
+    }).catch(() => { if (live) setWorkspaceMessage("This share link is unavailable or expired."); })
+      .finally(() => { if (live) setSettledShare(shareId); });
     return () => { live = false; };
   }, [api, shareId]);
 
@@ -222,10 +229,11 @@ export function PlaygroundPage() {
     if (batchInFlight.current) { setWorkspaceMessage("Wait for the one-off run to finish before opening a live terminal."); return false; }
     try {
       const snapshot = snapshotWorkspace(workspace.files, workspace.dirs);
-      setWorkspaceMessage("");
+      if (!background) setWorkspaceMessage("");
       if (!background) { setTerminalHidden(false); setView("terminal"); }
       const handle = terminals.current.get(tab);
       if (!handle) return false;
+      preparedTerminals.current.add(tab);
       handle.start({ ...snapshot, command, background });
       return true;
     } catch (error) {
@@ -233,6 +241,23 @@ export function PlaygroundPage() {
       return false;
     }
   }, [isSignedIn, workspace.files, workspace.dirs, activeTerminal]);
+
+  useEffect(() => {
+    if (!isSignedIn || terminalHidden || (shareId && settledShare !== shareId)) return;
+    const desktop = matchMedia("(min-width: 701px)");
+    const openVisibleTab = () => {
+      if ((desktop.matches || view === "terminal") && !preparedTerminals.current.has(activeTerminal)) {
+        startLive(undefined, true, activeTerminal);
+      }
+    };
+    // Start after mounting the xterm surface, without taking editor focus.
+    const scheduled = window.setTimeout(openVisibleTab, 0);
+    desktop.addEventListener("change", openVisibleTab);
+    return () => {
+      window.clearTimeout(scheduled);
+      desktop.removeEventListener("change", openVisibleTab);
+    };
+  }, [isSignedIn, terminalHidden, shareId, settledShare, view, activeTerminal, startLive]);
 
   function addTerminal() {
     if (!isSignedIn) { profileSignIn(); return; }
@@ -249,6 +274,11 @@ export function PlaygroundPage() {
     const next = terminalTabs.filter(tab => tab !== id);
     if (activeTerminal === id) setActiveTerminal(next.at(-1)!);
     setTerminalTabs(next);
+    preparedTerminals.current.delete(id);
+    setTerminalStates(previous => {
+      const { [id]: _removed, ...keep } = previous;
+      return keep;
+    });
   }
 
   function terminalTabKey(event: React.KeyboardEvent<HTMLButtonElement>, id: number) {
@@ -386,7 +416,8 @@ export function PlaygroundPage() {
         onKeyDown={resizeWithKeyboard}
       ><span aria-hidden="true"/></div>}
       <div className="gxide-console" id="gxide-console" hidden={terminalHidden}>
-        <div className="gxide-terminal-tabs">
+        <header className="gxide-terminal-tabs" aria-label="Terminal toolbar"
+          aria-busy={terminalStates[activeTerminal] === "busy"}>
           <div className="gxide-terminal-tablist" role="tablist" aria-label="Terminal tabs">
             {terminalTabs.map(id => <div className={`gxide-terminal-tab ${activeTerminal === id ? "active" : ""}`} key={id}>
               <button id={`gxide-terminal-tab-${id}`} role="tab" type="button" tabIndex={activeTerminal === id ? 0 : -1}
@@ -402,11 +433,14 @@ export function PlaygroundPage() {
           </div>
           <button type="button" className="gxide-icon gxide-new-terminal" disabled={batchBusy || terminalTabs.length >= maxTerminalTabs} aria-label="New terminal tab"
             title={terminalTabs.length >= maxTerminalTabs ? "Two terminals are open" : "New terminal tab"} onClick={addTerminal}><Plus size={17}/></button>
+          <div className="gxide-spacer"/>
+          <button type="button" className="gxide-icon" aria-label="Stop program" title="Stop the current program (Ctrl+C)"
+            disabled={terminalStates[activeTerminal] !== "connected"} onClick={() => terminals.current.get(activeTerminal)?.interrupt()}><CircleStop size={16}/></button>
           <button type="button" className="gxide-icon gxide-hide-terminal" aria-label="Hide terminal panel" aria-controls="gxide-console" title="Hide panel without closing terminals" onClick={hideTerminalPanel}><PanelBottomClose size={16}/></button>
-        </div>
+        </header>
         {terminalTabs.map(id => <div key={id} id={`gxide-terminal-panel-${id}`} className="gxide-terminal-panel" role="tabpanel" aria-labelledby={`gxide-terminal-tab-${id}`} hidden={id !== activeTerminal}>
           <LiveTerminal ref={handle => { if (handle) terminals.current.set(id, handle); else terminals.current.delete(id); }} signedIn={Boolean(isSignedIn)}
-            onInputStart={() => startLive(undefined, true, id)}/>
+            tabId={id} onToolbarState={reportTerminalState} onInputStart={() => startLive(undefined, true, id)}/>
         </div>)}
       </div>
     </main>

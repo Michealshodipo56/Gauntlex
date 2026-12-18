@@ -1,21 +1,30 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Terminal as Xterm } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
-import { CircleStop, TerminalSquare, Trash2 } from "lucide-react";
+import { TerminalSquare } from "lucide-react";
 import "@xterm/xterm/css/xterm.css";
 import { getAuthToken } from "../../lib/auth";
 import { ApiError, apiFetch } from "../../lib/api";
 
 export interface TerminalStart { files: Record<string, string>; dirs: string[]; command?: string; background?: boolean }
-export interface LiveTerminalHandle { start(snapshot: TerminalStart): void; print(text: string): void; focus(): void }
+export interface LiveTerminalHandle {
+  start(snapshot: TerminalStart): void;
+  print(text: string): void;
+  focus(): void;
+  interrupt(): void;
+}
+export type TerminalToolbarState = "idle" | "busy" | "connected";
 type TerminalState = "idle" | "connecting" | "live";
 type Packet = { data: string; cursor: number; closed: boolean; reset?: boolean; longPoll?: boolean; interrupted?: boolean; running?: boolean; reason?: "idle" | "expired" | "exit" | "output" | "error" };
 const route = "/api/playground/terminal";
 const dataToBytes = (data: string) => Uint8Array.from(atob(data), char => char.charCodeAt(0));
 const sendBytes = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 
-export const LiveTerminal = forwardRef<LiveTerminalHandle, { onInputStart(): boolean; signedIn: boolean }>(
-function LiveTerminal({ onInputStart, signedIn }, ref) {
+export const LiveTerminal = forwardRef<LiveTerminalHandle, {
+  onInputStart(): boolean; signedIn: boolean; tabId: number;
+  onToolbarState(tabId: number, state: TerminalToolbarState): void;
+}>(
+function LiveTerminal({ onInputStart, signedIn, tabId, onToolbarState }, ref) {
   const sessionToken = useRef<string | null>(null);
   const refresh = useRef<Promise<string | null> | null>(null);
   const api = useCallback(async <T,>(path: string, init?: RequestInit) => {
@@ -45,7 +54,6 @@ function LiveTerminal({ onInputStart, signedIn }, ref) {
   const requireRun = useRef(false);
   const programRunning = useRef(false);
   const hasOutput = useRef(false);
-  const [hasTranscript, setHasTranscript] = useState(false);
   const typedAction = useRef({ onInputStart, signedIn });
   useEffect(() => { typedAction.current = {onInputStart, signedIn}; }, [onInputStart, signedIn]);
   const rerunSupported = useRef<boolean | undefined>(undefined);
@@ -57,6 +65,9 @@ function LiveTerminal({ onInputStart, signedIn }, ref) {
   const [status, setStatus] = useState<TerminalState>("idle");
   const [announcement, setAnnouncement] = useState("");
   const pollAbort = useRef<AbortController | null>(null);
+  useEffect(() => {
+    onToolbarState(tabId, status === "connecting" || applying ? "busy" : status === "live" ? "connected" : "idle");
+  }, [status, applying, tabId, onToolbarState]);
 
   const release = (id: string) => {
     return id ? api(route + "/" + encodeURIComponent(id), { method: "DELETE", keepalive: true }).catch(() => {}) : Promise.resolve();
@@ -78,7 +89,6 @@ function LiveTerminal({ onInputStart, signedIn }, ref) {
   const print = (text: string) => {
     term.current?.writeln((hasOutput.current ? "\r\n" : "") + text.replace(/\r?\n/g, "\r\n"));
     hasOutput.current = true;
-    setHasTranscript(true);
   };
   const size = () => ({ cols: Math.max(20, Math.min(240, term.current?.cols || 80)), rows: Math.max(6, Math.min(100, term.current?.rows || 20)) });
 
@@ -204,7 +214,7 @@ function LiveTerminal({ onInputStart, signedIn }, ref) {
         if (packet.reset) setAnnouncement("Some earlier output was too large to display.");
         if (packet.data) {
           term.current?.write(dataToBytes(packet.data));
-          if (!hasOutput.current) { hasOutput.current = true; setHasTranscript(true); }
+          hasOutput.current = true;
         }
         life.cursor = packet.cursor;
         longPoll = packet.longPoll === true;
@@ -335,22 +345,20 @@ function LiveTerminal({ onInputStart, signedIn }, ref) {
       if (sequence === startRevision.current) return start(snapshot);
     });
   }
-  useImperativeHandle(ref, () => ({ start: requestStart, print, focus: () => term.current?.focus() }));
-  return <section className="gxide-terminal" aria-label="Terminal">
-    <header className="gxide-panelbar">
-      <span className="gxide-paneltitle"><TerminalSquare size={15}/> Terminal</span>
-      <span className={`gxide-terminal-state ${status}`} aria-live="polite">{status === "connecting" || applying ? "Running…" : "Ready"}</span>
-      <div className="gxide-spacer"/>
-      {status === "live" && <button type="button" className="gxide-action" onClick={() => input("\u0003")} title="Interrupt the running program">Ctrl+C</button>}
-      <button type="button" className="gxide-icon" aria-label="Clear terminal screen" title="Clear screen" onClick={() => term.current?.clear()}><Trash2 size={14}/></button>
-      {(status === "live" || status === "connecting") &&
-        <button type="button" className="gxide-icon" aria-label="Close terminal session" title="Close terminal session" onClick={() => { startRevision.current++; pendingOpen.current = false; requireRun.current = false; programRunning.current = false; resetSession(); setApplying(false); setStatus("idle"); setAnnouncement(""); }}><CircleStop size={15}/></button>}
-    </header>
+  useImperativeHandle(ref, () => ({
+    start: requestStart,
+    print,
+    focus: () => term.current?.focus(),
+    interrupt: () => {
+      if (!lifecycle.current.id) return;
+      input("\u0003");
+      if (matchMedia("(pointer: fine)").matches) term.current?.focus();
+    },
+  }));
+  return <section className="gxide-terminal" aria-label="Terminal output">
     {announcement && <div className="gxide-terminal-note" role="status">{announcement}</div>}
     <div className="gxide-terminal-body">
       <div ref={host} className="gxide-xterm"/>
-      {signedIn && status === "idle" && !hasTranscript && !announcement &&
-        <div className="gxide-terminal-hint"><TerminalSquare size={19}/><div><strong>Terminal ready</strong><span>Run a file or type a shell command here.</span></div></div>}
       {!signedIn && <div className="gxide-terminal-empty"><TerminalSquare size={22}/><span>Sign in to run a program or use the terminal.</span></div>}
     </div>
   </section>;
