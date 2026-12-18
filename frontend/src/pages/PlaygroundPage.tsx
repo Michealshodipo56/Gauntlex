@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { ArrowLeft, Check, CircleStop, ChevronDown, ChevronRight, Code2, FileCode, FilePlus, Folder, FolderOpen, FolderPlus, PanelBottomClose, PanelBottomOpen, Play, Plus, Share2, SquarePen, TerminalSquare, Trash2, X } from "lucide-react";
 import { useApi } from "../lib/useApi";
 import { useUser } from "../lib/auth";
@@ -10,6 +10,8 @@ import { LiveTerminal, type LiveTerminalHandle, type TerminalToolbarState } from
 import { StudioGuide } from "../components/ide/StudioGuide";
 import { baseName, loadWorkspace, parentPath, prefixFor, runCommand, saveWorkspace, snapshotWorkspace, studioLanguage, underPath, validStudioPath, type StudioFile } from "../lib/playgroundWorkspace";
 import { languageOption } from "../lib/programmingLanguages";
+import { preloadDashboard } from "../lib/loadDashboard";
+import { loadTerminalTabs, saveTerminalTabs } from "../lib/playgroundTerminalStorage";
 import "./playground-ide.css";
 
 const Editor = lazy(() => import("../components/ide/StudioEditor"));
@@ -25,12 +27,16 @@ function loadTerminalHeight(): number | null {
   } catch { return null; }
 }
 
-export function PlaygroundPage() {
+export function PlaygroundPage({ isVisible = true, shareId = null }: { isVisible?: boolean; shareId?: string | null }) {
   const { isSignedIn, user } = useUser();
   const api = useApi();
-  const [params] = useSearchParams();
-  const shareId = params.get("share");
   const [settledShare, setSettledShare] = useState<string | null>(null);
+  const warmDashboard = useCallback(() => { if (isSignedIn) void preloadDashboard().catch(() => {}); }, [isSignedIn]);
+  useEffect(() => {
+    if (!isVisible || !isSignedIn) return;
+    const timer = window.setTimeout(warmDashboard, 300);
+    return () => window.clearTimeout(timer);
+  }, [isVisible, isSignedIn, warmDashboard]);
   const [workspace, setWorkspace] = useState(loadWorkspace);
   const [treeOpen, setTreeOpen] = useState<Record<string, boolean>>({});
   const [folder, setFolder] = useState("");
@@ -45,8 +51,11 @@ export function PlaygroundPage() {
   const [plainEditor, setPlainEditor] = useState(false);
   const [editorLoaded, setEditorLoaded] = useState(false);
   const [position, setPosition] = useState({ line: 1, column: 1 });
-  const [terminalTabs, setTerminalTabs] = useState([1]);
-  const [activeTerminal, setActiveTerminal] = useState(1);
+  const terminalGroup = shareId ? "share:" + shareId : "workspace";
+  const [initialTerminals] = useState(() => loadTerminalTabs(terminalGroup));
+  const [terminalTabs, setTerminalTabs] = useState(initialTerminals.tabs);
+  const [activeTerminal, setActiveTerminal] = useState(initialTerminals.active);
+  useEffect(() => { saveTerminalTabs(terminalGroup, {tabs:terminalTabs, active:activeTerminal}); }, [terminalGroup, terminalTabs, activeTerminal]);
   const [terminalHidden, setTerminalHidden] = useState(false);
   const [requestedTerminalHeight, setRequestedTerminalHeight] = useState(loadTerminalHeight);
   const [layout, setLayout] = useState({ height: 700, mobile: false });
@@ -61,7 +70,7 @@ export function PlaygroundPage() {
   const dialog = useRef<HTMLDialogElement>(null);
   const onceDialog = useRef<HTMLDialogElement>(null);
   const terminals = useRef(new Map<number, LiveTerminalHandle>());
-  const terminalSequence = useRef(1);
+  const terminalSequence = useRef(Math.max(...initialTerminals.tabs));
   const preparedTerminals = useRef(new Set<number>());
   const [terminalStates, setTerminalStates] = useState<Record<number, TerminalToolbarState>>({});
   const reportTerminalState = useCallback((tab: number, state: TerminalToolbarState) => {
@@ -84,6 +93,7 @@ export function PlaygroundPage() {
     const mobile = matchMedia("(max-width: 700px)");
     const measure = () => {
       const height = Math.round(area.getBoundingClientRect().height);
+      if (height < 1) return;
       setLayout(old => old.height === height && old.mobile === mobile.matches ? old : { height, mobile: mobile.matches });
     };
     const observer = new ResizeObserver(measure);
@@ -149,8 +159,8 @@ export function PlaygroundPage() {
     return () => { live = false; };
   }, [api, shareId]);
 
-  useEffect(() => { if (fileAction && dialog.current && !dialog.current.open) dialog.current.showModal(); }, [fileAction]);
-  useEffect(() => { if (batch && onceDialog.current && !onceDialog.current.open) onceDialog.current.showModal(); }, [batch]);
+  useEffect(() => { if (isVisible && fileAction && dialog.current && !dialog.current.open) dialog.current.showModal(); }, [fileAction, isVisible]);
+  useEffect(() => { if (isVisible && batch && onceDialog.current && !onceDialog.current.open) onceDialog.current.showModal(); }, [batch, isVisible]);
   useEffect(() => {
     if (editorLoaded || plainEditor) return;
     const timer = window.setTimeout(() => setPlainEditor(true), 8500);
@@ -243,7 +253,7 @@ export function PlaygroundPage() {
   }, [isSignedIn, workspace.files, workspace.dirs, activeTerminal]);
 
   useEffect(() => {
-    if (!isSignedIn || terminalHidden || (shareId && settledShare !== shareId)) return;
+    if (!isVisible || !isSignedIn || !user?.id || terminalHidden || (shareId && settledShare !== shareId)) return;
     const desktop = matchMedia("(min-width: 701px)");
     const openVisibleTab = () => {
       if ((desktop.matches || view === "terminal") && !preparedTerminals.current.has(activeTerminal)) {
@@ -257,7 +267,7 @@ export function PlaygroundPage() {
       window.clearTimeout(scheduled);
       desktop.removeEventListener("change", openVisibleTab);
     };
-  }, [isSignedIn, terminalHidden, shareId, settledShare, view, activeTerminal, startLive]);
+  }, [isVisible, isSignedIn, user?.id, terminalHidden, shareId, settledShare, view, activeTerminal, startLive]);
 
   function addTerminal() {
     if (!isSignedIn) { profileSignIn(); return; }
@@ -271,6 +281,7 @@ export function PlaygroundPage() {
 
   function removeTerminal(id: number) {
     if (terminalTabs.length <= 1) return;
+    terminals.current.get(id)?.close();
     const next = terminalTabs.filter(tab => tab !== id);
     if (activeTerminal === id) setActiveTerminal(next.at(-1)!);
     setTerminalTabs(next);
@@ -298,6 +309,7 @@ export function PlaygroundPage() {
     else setWorkspaceMessage("This file has no automatic Run command. Open the terminal to use an installed tool.");
   }, [entryCommand, startLive]);
   useEffect(() => {
+    if (!isVisible) return;
     const shortcuts = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && !event.repeat && !fileAction && !batch && !auth && !sendShare) {
         event.preventDefault(); runActive();
@@ -305,7 +317,7 @@ export function PlaygroundPage() {
     };
     window.addEventListener("keydown", shortcuts);
     return () => window.removeEventListener("keydown", shortcuts);
-  }, [runActive, fileAction, batch, auth, sendShare]);
+  }, [isVisible, runActive, fileAction, batch, auth, sendShare]);
 
   async function runOnce(event: React.FormEvent) {
     event.preventDefault();
@@ -358,7 +370,7 @@ export function PlaygroundPage() {
       <Link to="/" className="gxide-brand" aria-label="Gauntlex home"><Logo size={25} showWordmark dark/><span>Playground</span></Link>
       <div className="gxide-spacer"/>
       {terminalHidden && <button ref={restoreButton} type="button" className="gxide-action gxide-restore-terminal" aria-label="Show terminal panel" aria-controls="gxide-console" title="Show terminal panel" onClick={showTerminalPanel}><PanelBottomOpen size={15}/><span>Terminal</span></button>}
-      <Link className="gxide-back" to={isSignedIn ? "/dashboard" : "/curriculum"}><ArrowLeft size={14}/><span>{isSignedIn ? "Dashboard" : "Curriculum"}</span></Link>
+      <Link className="gxide-back" aria-label={isSignedIn ? "Dashboard" : "Curriculum"} to={isSignedIn ? "/dashboard" : "/curriculum"} onPointerEnter={warmDashboard} onFocus={warmDashboard}><ArrowLeft size={14}/><span>{isSignedIn ? "Dashboard" : "Curriculum"}</span></Link>
       {!isSignedIn ? <Link className="gxide-action" to="/sign-in?redirect_url=%2Fplayground">Sign in</Link> : <button type="button" className="gxide-icon" aria-label="Share active file" title="Share active file" disabled={!file} onClick={() => setSendShare(true)}><Share2 size={16}/></button>}
     </header>
     <nav className="gxide-mobile" aria-label="Workspace panes">
@@ -439,14 +451,14 @@ export function PlaygroundPage() {
           <button type="button" className="gxide-icon gxide-hide-terminal" aria-label="Hide terminal panel" aria-controls="gxide-console" title="Hide panel without closing terminals" onClick={hideTerminalPanel}><PanelBottomClose size={16}/></button>
         </header>
         {terminalTabs.map(id => <div key={id} id={`gxide-terminal-panel-${id}`} className="gxide-terminal-panel" role="tabpanel" aria-labelledby={`gxide-terminal-tab-${id}`} hidden={id !== activeTerminal}>
-          <LiveTerminal ref={handle => { if (handle) terminals.current.set(id, handle); else terminals.current.delete(id); }} signedIn={Boolean(isSignedIn)}
+          <LiveTerminal key={seenGuideKey} sessionKey={seenGuideKey ? `${seenGuideKey}:${terminalGroup}:${id}` : undefined} ref={handle => { if (handle) terminals.current.set(id, handle); else terminals.current.delete(id); }} signedIn={Boolean(isSignedIn)}
             tabId={id} onToolbarState={reportTerminalState} onInputStart={() => startLive(undefined, true, id)}/>
         </div>)}
       </div>
     </main>
     <footer className="gxide-status"><span><Code2 size={13}/> {facade?.label || (runtime === "plaintext" ? "Plain text" : runtime)}</span>{file && !plainEditor && <span>Ln {position.line}, Col {position.column}</span>}<div className="gxide-spacer"/><span>UTF-8</span><span className="gxide-status-local">Browser workspace</span></footer>
-    <StudioGuide key={seenGuideKey} userId={isSignedIn ? seenGuideKey || undefined : undefined} file={file} onSignIn={profileSignIn}/>
-    {fileAction && <dialog ref={dialog} className="gxide-dialog" onCancel={() => setFileAction(null)}>
+    <StudioGuide key={seenGuideKey} userId={isSignedIn ? seenGuideKey || undefined : undefined} files={workspace.files} activePath={file?.path} onSignIn={profileSignIn}/>
+    {isVisible && fileAction && <dialog ref={dialog} className="gxide-dialog" onCancel={() => setFileAction(null)}>
       <form onSubmit={commitAction}>
         <h2>{fileAction.kind === "file" ? "New file" : fileAction.kind === "folder" ? "New folder" : fileAction.kind === "rename" ? "Rename" : "Delete " + (fileAction.folder ? "folder" : "file")}</h2>
         {fileAction.kind === "delete" ? <p>Delete <strong>{fileAction.path}</strong>{fileAction.folder ? " and everything inside it" : ""} from this workspace?</p> : <label>Name <input autoFocus autoComplete="off" maxLength={90} value={name} placeholder={fileAction.kind === "file" ? "main.py" : undefined} onChange={e => setName(e.target.value)}/></label>}
@@ -454,13 +466,13 @@ export function PlaygroundPage() {
         <div className="gxide-dialog-actions"><button type="button" className="gxide-action" onClick={() => setFileAction(null)}>Cancel</button><button className="gxide-run" type="submit">{fileAction.kind === "delete" ? "Delete" : fileAction.kind === "rename" ? "Rename" : "Create"}</button></div>
       </form>
     </dialog>}
-    {batch && <dialog ref={onceDialog} className="gxide-dialog" onCancel={() => setBatch(false)}>
+    {isVisible && batch && <dialog ref={onceDialog} className="gxide-dialog" onCancel={() => setBatch(false)}>
       <form onSubmit={e => void runOnce(e)}><h2>Run once</h2><p>Use the regular runner without opening a shell. It shows output when the run finishes.</p>
         {runtime === "python" && <label>Program input, one answer per line<textarea rows={4} maxLength={20000} value={stdin} onChange={e => setStdin(e.target.value)} placeholder="Ada"/></label>}
         <div className="gxide-dialog-actions"><button className="gxide-action" type="button" onClick={() => setBatch(false)}>Cancel</button><button className="gxide-run">Run once</button></div>
       </form>
     </dialog>}
-    {file && <ShareModal isOpen={sendShare} onClose={() => setSendShare(false)} fileName={file.path} code={file.code} language={runtime}/>}
-    <AuthRequiredModal isOpen={auth} onClose={() => setAuth(false)} title="Sign in to use the playground tools" description="You can edit files without an account. Sign in to run code in a private sandbox or ask the Guide." returnTo="/playground"/>
+    {file && <ShareModal isOpen={isVisible && sendShare} onClose={() => setSendShare(false)} fileName={file.path} code={file.code} language={runtime}/>}
+    <AuthRequiredModal isOpen={isVisible && auth} onClose={() => setAuth(false)} title="Sign in to use the playground tools" description="You can edit files without an account. Sign in to run code in a private sandbox or ask the Guide." returnTo="/playground"/>
   </div>;
 }

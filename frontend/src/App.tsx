@@ -1,8 +1,9 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { Link, Route, Routes } from "react-router-dom";
+import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { PageLoader, RouteTransition } from "./components/platform/PageLoader";
+import { preloadDashboard } from "./lib/loadDashboard";
 
 const Landing = lazy(() =>
   import("./pages/Landing").then((module) => ({ default: module.Landing })),
@@ -32,7 +33,7 @@ const ResetPasswordPage = lazy(() =>
   })),
 );
 const Dashboard = lazy(() =>
-  import("./pages/Dashboard").then((module) => ({ default: module.Dashboard })),
+  preloadDashboard().then((module) => ({ default: module.Dashboard })),
 );
 const CurriculumBrowser = lazy(() =>
   import("./pages/CurriculumBrowser").then((module) => ({
@@ -111,15 +112,32 @@ function NotFoundPage() {
   );
 }
 
+function PersistentPlayground() {
+  const location = useLocation();
+  const visible = /^\/playground\/?$/i.test(location.pathname);
+  const current = new URLSearchParams(location.search).get("share") || "";
+  const [last, setLast] = useState<string | null>(null);
+  useEffect(() => { if (visible) setLast(current); }, [visible, current]);
+  const workspace = visible ? current : last;
+  if (workspace === null) return null;
+  return <div hidden={!visible}>
+    <Suspense fallback={visible ? <PageLoader message="Loading Playground…" /> : null}>
+      <PlaygroundPage key={workspace} isVisible={visible} shareId={workspace || null}/>
+    </Suspense>
+  </div>;
+}
+
 function App() {
+  const location = useLocation();
   return (
     <>
       <RouteTransition />
-      <Suspense fallback={<PageLoader message="Loading Gauntlex…" />}>
+      <PersistentPlayground />
+      <Suspense key={/^\/playground\/?$/i.test(location.pathname) ? "playground" : "platform"} fallback={<PageLoader message="Loading Gauntlex…" />}>
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/about" element={<AboutPage />} />
-          <Route path="/playground" element={<PlaygroundPage />} />
+          <Route path="/playground" element={null} />
           <Route path="/sign-in/*" element={<SignInPage />} />
           <Route path="/sign-up/*" element={<SignUpPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />

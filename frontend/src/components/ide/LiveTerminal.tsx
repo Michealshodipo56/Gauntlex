@@ -5,6 +5,7 @@ import { TerminalSquare } from "lucide-react";
 import "@xterm/xterm/css/xterm.css";
 import { getAuthToken } from "../../lib/auth";
 import { ApiError, apiFetch } from "../../lib/api";
+import { forgetTerminalRecord, loadTerminalRecord, rollTerminalTranscript, saveTerminalRecord } from "../../lib/playgroundTerminalStorage";
 
 export interface TerminalStart { files: Record<string, string>; dirs: string[]; command?: string; background?: boolean }
 export interface LiveTerminalHandle {
@@ -12,6 +13,7 @@ export interface LiveTerminalHandle {
   print(text: string): void;
   focus(): void;
   interrupt(): void;
+  close(): void;
 }
 export type TerminalToolbarState = "idle" | "busy" | "connected";
 type TerminalState = "idle" | "connecting" | "live";
@@ -21,10 +23,10 @@ const dataToBytes = (data: string) => Uint8Array.from(atob(data), char => char.c
 const sendBytes = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 
 export const LiveTerminal = forwardRef<LiveTerminalHandle, {
-  onInputStart(): boolean; signedIn: boolean; tabId: number;
+  onInputStart(): boolean; signedIn: boolean; tabId: number; sessionKey?: string;
   onToolbarState(tabId: number, state: TerminalToolbarState): void;
 }>(
-function LiveTerminal({ onInputStart, signedIn, tabId, onToolbarState }, ref) {
+function LiveTerminal({ onInputStart, signedIn, tabId, onToolbarState, sessionKey }, ref) {
   const sessionToken = useRef<string | null>(null);
   const refresh = useRef<Promise<string | null> | null>(null);
   const api = useCallback(async <T,>(path: string, init?: RequestInit) => {
@@ -47,13 +49,20 @@ function LiveTerminal({ onInputStart, signedIn, tabId, onToolbarState }, ref) {
   }, []);
   const host = useRef<HTMLDivElement>(null);
   const term = useRef<Xterm | null>(null);
-  const lifecycle = useRef({ version: 0, id: "", queue: Promise.resolve(), cursor: 0 });
+  const lifecycle = useRef({
+    version: 0, id: "", queue: Promise.resolve(), cursor: 0,
+    writes: [] as Uint8Array[], dimensions: null as { cols: number; rows: number } | null, writing: false,
+  });
   const startQueue = useRef(Promise.resolve());
   const startRevision = useRef(0);
   const pendingOpen = useRef(false);
   const requireRun = useRef(false);
   const programRunning = useRef(false);
   const hasOutput = useRef(false);
+  const transcript = useRef<Uint8Array>(new Uint8Array());
+  const saveTimer = useRef<number | undefined>(undefined);
+  const discarded = useRef(false);
+  const resuming = useRef(false);
   const typedAction = useRef({ onInputStart, signedIn });
   useEffect(() => { typedAction.current = {onInputStart, signedIn}; }, [onInputStart, signedIn]);
   const rerunSupported = useRef<boolean | undefined>(undefined);
@@ -69,6 +78,21 @@ function LiveTerminal({ onInputStart, signedIn, tabId, onToolbarState }, ref) {
     onToolbarState(tabId, status === "connecting" || applying ? "busy" : status === "live" ? "connected" : "idle");
   }, [status, applying, tabId, onToolbarState]);
 
+  function persistTerminal() {
+    window.clearTimeout(saveTimer.current);
+    saveTimer.current = undefined;
+    if (discarded.current) return;
+    const life = lifecycle.current;
+    if (!life.id && !transcript.current.length && !requireRun.current) return;
+    saveTerminalRecord(sessionKey, {
+      sessionId: life.id, cursor: life.cursor, transcript: transcript.current,
+      running: programRunning.current, interrupted: requireRun.current,
+    });
+  }
+  function persistSoon() {
+    saveTimer.current ??= window.setTimeout(persistTerminal, 200);
+  }
+
   const release = (id: string) => {
     return id ? api(route + "/" + encodeURIComponent(id), { method: "DELETE", keepalive: true }).catch(() => {}) : Promise.resolve();
   };
@@ -78,46 +102,86 @@ function LiveTerminal({ onInputStart, signedIn, tabId, onToolbarState }, ref) {
     window.clearTimeout(inputPump.current.timer);
     inputPump.current = {text: preserveInput ? inputPump.current.text : ""};
     rerunning.current = false;
+    resuming.current = false;
     const life = lifecycle.current;
     life.version++;
     const released = release(life.id);
     life.id = "";
     life.queue = Promise.resolve();
+    life.writes = [];
+    life.dimensions = null;
+    life.writing = false;
     life.cursor = 0;
     return { version: life.version, released };
   };
-  const print = (text: string) => {
-    term.current?.writeln((hasOutput.current ? "\r\n" : "") + text.replace(/\r?\n/g, "\r\n"));
+  function writeOutput(bytes: Uint8Array) {
+    if (!bytes.length) return;
+    term.current?.write(bytes);
+    transcript.current = rollTerminalTranscript(transcript.current, bytes);
     hasOutput.current = true;
+    persistSoon();
+  }
+  const encoder = new TextEncoder();
+  const print = (text: string) => {
+    writeOutput(encoder.encode((hasOutput.current ? "\r\n" : "") + text.replace(/\r?\n/g, "\r\n") + "\r\n"));
   };
   const size = () => ({ cols: Math.max(20, Math.min(240, term.current?.cols || 80)), rows: Math.max(6, Math.min(100, term.current?.rows || 20)) });
 
-  function enqueue(body: { data?: string; cols?: number; rows?: number }) {
+  function enqueue(body: { data?: Uint8Array; cols?: number; rows?: number }) {
     const life = lifecycle.current, id = life.id, revision = life.version;
     if (!id) return;
-    life.queue = life.queue.then(async () => {
-      if (life.version !== revision || id !== life.id) return;
+    if (body.data) {
+      if (life.writes.reduce((sum, part) => sum + part.length, 0) + body.data.length > 65_536) {
+        setAnnouncement("Terminal input is busy. Wait for it to catch up before pasting.");
+        return;
+      }
+      life.writes.push(body.data);
+    }
+    if (body.cols !== undefined && body.rows !== undefined) life.dimensions = {cols:body.cols, rows:body.rows};
+    if (life.writing) return;
+    life.writing = true;
+    life.queue = (async () => {
       try {
-        await api(route + "/" + encodeURIComponent(id), { method: "POST", body: JSON.stringify(body) });
-        if (body.data && life.version === revision) wakeReader.current?.();
+        while (life.version === revision && id === life.id && (life.writes.length || life.dimensions)) {
+          const parts: Uint8Array[] = [];
+          let bytes = 0;
+          while (life.writes.length && bytes + life.writes[0].length <= 8192) {
+            const part = life.writes.shift()!;
+            parts.push(part);
+            bytes += part.length;
+          }
+          const payload: {data?: string; cols?: number; rows?: number} = life.dimensions || {};
+          life.dimensions = null;
+          if (bytes) {
+            const merged = new Uint8Array(bytes);
+            let at = 0;
+            for (const part of parts) { merged.set(part, at); at += part.length; }
+            payload.data = sendBytes(merged);
+          }
+          try {
+            await api(route + "/" + encodeURIComponent(id), { method: "POST", body: JSON.stringify(payload) });
+            if (bytes && life.version === revision) wakeReader.current?.();
+          } catch (error) {
+            if (life.version !== revision) return;
+            if (error instanceof ApiError && [404, 410].includes(error.status)) break;
+            if (bytes) setAnnouncement("Some terminal input wasn’t delivered. Try typing again.");
+          }
+        }
+      } finally {
+        if (life.version === revision) life.writing = false;
       }
-      catch (error) {
-        if (life.version !== revision) return;
-        if (error instanceof ApiError && [404, 410].includes(error.status)) return;
-        setAnnouncement("Input wasn’t delivered. Try typing again.");
-      }
-    });
+    })();
   }
 
   function flushInput() {
     const buffer = inputPump.current;
     window.clearTimeout(buffer.timer);
     buffer.timer = undefined;
-    if (rerunning.current || !lifecycle.current.id || !buffer.text) return;
+    if (rerunning.current || resuming.current || !lifecycle.current.id || !buffer.text) return;
     const bytes = new TextEncoder().encode(buffer.text);
     buffer.text = "";
     for (let offset = 0; offset < bytes.length; offset += 8192)
-      enqueue({ data: sendBytes(bytes.subarray(offset, offset + 8192)) });
+      enqueue({ data: bytes.subarray(offset, offset + 8192) });
   }
   function input(value: string) {
     if (!typedAction.current.signedIn || requireRun.current) return;
@@ -173,13 +237,27 @@ function LiveTerminal({ onInputStart, signedIn, tabId, onToolbarState }, ref) {
     term.current = emulator;
     const update = new ResizeObserver(() => { if (host.current?.clientWidth && host.current?.clientHeight) fit.fit(); });
     update.observe(host.current);
-    const disconnect = () => {
-      const life = lifecycle.current;
-      if (life.id && sessionToken.current)
-        void apiFetch(route + "/" + encodeURIComponent(life.id), sessionToken.current, { method: "DELETE", keepalive: true }).catch(() => {});
-    };
-    window.addEventListener("pagehide", disconnect);
+    window.addEventListener("pagehide", persistTerminal);
     fit.fit();
+    const saved = loadTerminalRecord(sessionKey);
+    if (saved) {
+      transcript.current = saved.transcript;
+      hasOutput.current = !!saved.transcript.length;
+      if (saved.transcript.length) emulator.write(saved.transcript);
+      requireRun.current = saved.interrupted;
+      programRunning.current = saved.running;
+      if (saved.interrupted) setAnnouncement("The previous run stopped before it finished. Use Run to start again.");
+      if (saved.sessionId && !saved.interrupted) {
+        const life = lifecycle.current;
+        life.id = saved.sessionId;
+        life.cursor = saved.cursor;
+        resuming.current = true;
+        setStatus("connecting");
+        const controller = new AbortController();
+        pollAbort.current = controller;
+        void readLoop(life.version, life.id, controller.signal);
+      }
+    }
     const typed = emulator.onData(input);
     let resizeTimer: number | undefined;
     const resized = emulator.onResize(() => {
@@ -188,19 +266,34 @@ function LiveTerminal({ onInputStart, signedIn, tabId, onToolbarState }, ref) {
     });
     return () => {
       window.clearTimeout(resizeTimer);
-      window.removeEventListener("pagehide", disconnect);
+      window.removeEventListener("pagehide", persistTerminal);
+      persistTerminal();
       update.disconnect();
       typed.dispose();
       resized.dispose();
       startRevision.current++;
       pendingOpen.current = false;
-      resetSession();
+      resuming.current = false;
+      pollAbort.current?.abort();
+      wakeReader.current?.();
+      window.clearTimeout(inputPump.current.timer);
+      inputPump.current = {text:""};
+      // Unmounting is not the same as closing the terminal. The server
+      // retains the sandbox until its own idle/lifetime limit.
+      const life = lifecycle.current;
+      life.version++;
+      life.id = "";
+      life.cursor = 0;
+      life.queue = Promise.resolve();
+      life.writes = [];
+      life.dimensions = null;
+      life.writing = false;
       term.current = null;
       emulator.dispose();
     };
     // API is stable and callbacks read current session refs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [api]);
+  }, [api, sessionKey]);
 
   async function readLoop(version: number, id: string, signal: AbortSignal) {
     const life = lifecycle.current;
@@ -208,21 +301,23 @@ function LiveTerminal({ onInputStart, signedIn, tabId, onToolbarState }, ref) {
     while (life.version === version && !signal.aborted) {
       const requested = performance.now();
       let longPoll = false;
+      let hadOutput = false;
       try {
         const packet = await api<Packet>(route + "/" + encodeURIComponent(id) + "?cursor=" + life.cursor + "&waitMs=900", { signal });
         if (life.version !== version || signal.aborted) break;
         if (packet.reset) setAnnouncement("Some earlier output was too large to display.");
-        if (packet.data) {
-          term.current?.write(dataToBytes(packet.data));
-          hasOutput.current = true;
-        }
+        if (packet.data) { hadOutput = true; writeOutput(dataToBytes(packet.data)); }
+        const cursorChanged = life.cursor !== packet.cursor;
+        const runningChanged = typeof packet.running === "boolean" && packet.running !== programRunning.current;
         life.cursor = packet.cursor;
         longPoll = packet.longPoll === true;
         if (typeof packet.running === "boolean") programRunning.current = packet.running;
+        if (cursorChanged || runningChanged) persistSoon();
         if (misses) setAnnouncement("");
         misses = 0;
         if (packet.closed) {
           life.id = "";
+          resuming.current = false;
           pendingOpen.current = false;
           setApplying(false);
           setStatus("idle");
@@ -232,11 +327,22 @@ function LiveTerminal({ onInputStart, signedIn, tabId, onToolbarState }, ref) {
           else if (requireRun.current) setAnnouncement("This run ended before it finished. Use Run to start again.");
           else if (packet.reason === "error") setAnnouncement("The terminal stopped unexpectedly. You can use Run again.");
           else setAnnouncement("");
+          persistTerminal();
+          // Keystrokes buffered during a confirmed idle restore may wake a
+          // normal shell, but program input is never replayed after interruption.
+          if (requireRun.current) inputPump.current.text = "";
+          else if (inputPump.current.text) pendingOpen.current = typedAction.current.onInputStart();
           break;
+        }
+        if (resuming.current) {
+          resuming.current = false;
+          setStatus("live");
+          enqueue(size());
+          flushInput();
         }
       } catch (error) {
         if (life.version !== version || signal.aborted) break;
-        if ((error instanceof ApiError && [404, 410].includes(error.status)) || ++misses >= 4) {
+        if (error instanceof ApiError && [404, 410].includes(error.status)) {
           resetSession();
           pendingOpen.current = false;
           setApplying(false);
@@ -244,19 +350,23 @@ function LiveTerminal({ onInputStart, signedIn, tabId, onToolbarState }, ref) {
           requireRun.current = programRunning.current;
           programRunning.current = false;
           setAnnouncement(requireRun.current ? "The connection dropped during this run. Use Run to start again." : "");
+          persistTerminal();
           break;
         }
+        // A network hiccup doesn’t mean the remote process is gone.
+        if (++misses === 3) setAnnouncement("Waiting for the terminal connection. Your session hasn’t been closed.");
       }
       if (life.version !== version || signal.aborted) break;
-      if (misses) await waitForRead(1200);
+      if (misses) await waitForRead(Math.min(4000, misses * 900));
       else if (!longPoll) await waitForRead(performance.now() - lastInput.current < 1300 ? 90 : 350);
-      else if (performance.now() - requested < 60) await waitForRead(60);
+      else if (!hadOutput && performance.now() - requested < 60) await waitForRead(60);
 
     }
   }
 
   async function start({ command, background, ...snapshot }: TerminalStart) {
-    if (!term.current) return;
+    if (!term.current || discarded.current) return;
+    if (!command && (lifecycle.current.id || requireRun.current)) return;
     if (command) requireRun.current = false;
     const life = lifecycle.current;
     const liveID = life.id;
@@ -275,6 +385,7 @@ function LiveTerminal({ onInputStart, signedIn, tabId, onToolbarState }, ref) {
         if (life.version !== revision) return;
         rerunSupported.current = true;
         programRunning.current = true;
+        persistSoon();
         if (matchMedia("(pointer: fine)").matches) term.current?.focus();
         wakeReader.current?.();
         return;
@@ -318,7 +429,8 @@ function LiveTerminal({ onInputStart, signedIn, tabId, onToolbarState }, ref) {
       if (!id) throw new Error("Could not open the terminal.");
       life.id = id;
       programRunning.current = !!command;
-      if (hasOutput.current) term.current?.write("\r\n");
+      if (hasOutput.current) writeOutput(encoder.encode("\r\n"));
+      persistTerminal();
       pendingOpen.current = false;
       setStatus("live");
       enqueue(size());
@@ -348,6 +460,12 @@ function LiveTerminal({ onInputStart, signedIn, tabId, onToolbarState }, ref) {
   useImperativeHandle(ref, () => ({
     start: requestStart,
     print,
+    close: () => {
+      discarded.current = true;
+      startRevision.current++;
+      resetSession();
+      forgetTerminalRecord(sessionKey);
+    },
     focus: () => term.current?.focus(),
     interrupt: () => {
       if (!lifecycle.current.id) return;
