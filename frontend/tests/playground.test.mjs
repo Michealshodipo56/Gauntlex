@@ -8,7 +8,7 @@ const compile = async name => ts.transpileModule(await readFile(new URL("../src/
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 }).outputText;
 const languages = encode(await compile("programmingLanguages"));
-const { runCommand, studioLanguage, snapshotWorkspace, validStudioPath, loadWorkspace, saveWorkspace } =
+const { runCommand, studioLanguage, snapshotWorkspace, validStudioPath, loadWorkspace, saveWorkspace, playgroundOwner } =
   await import(encode((await compile("playgroundWorkspace")).replace('"./programmingLanguages"', JSON.stringify(languages))));
 
 test("opening arbitrary file types does not promise an unavailable compiler", () => {
@@ -30,18 +30,34 @@ test("project snapshots retain nested files, empty directories, and byte limits"
   });
   assert.throws(() => snapshotWorkspace([{id:"x",path:"main.txt",code:"🌱".repeat(25_001)}], []), /100 KB/);
 });
-test("legacy files migrate and the full workspace survives reload", () => {
-  const cache = new Map([["gauntlex.playground.workspace.v1", JSON.stringify({
-    files:[{id:"one",name:"hello.js",code:"console.log(42)"}],activeFileId:"one",
-  })]]);
-  Object.defineProperty(globalThis,"localStorage",{ configurable:true,value:{
-    getItem:key=>cache.get(key),setItem:(key,value)=>cache.set(key,value),
-  }});
+test("workspace autosave isolates guests and accounts and does not claim unowned drafts", () => {
+  const guest = playgroundOwner(null), a = playgroundOwner("user-A"), b = playgroundOwner("user-B");
+  assert.notEqual(guest, playgroundOwner("guest"));
+  const privateFile = { id:"private", path:"private.py", code:"account A private code" };
+  const privateWorkspace = { files:[privateFile], dirs:["assets"], tabs:[privateFile.id], active:privateFile.id };
+  const previous = new Map([
+    ["gauntlex.playground.ide.v2", JSON.stringify(privateWorkspace)],
+    ["gauntlex.playground.workspace.v1", JSON.stringify({
+      files:[{ id:"legacy",name:"old.js",code:"unowned private code" }],activeFileId:"legacy",
+    })],
+  ]);
+  const store = cache => ({ getItem:key=>cache.get(key),setItem:(key,value)=>cache.set(key,value) });
+  Object.defineProperty(globalThis,"localStorage",{configurable:true,value:store(previous)});
+  Object.defineProperty(globalThis,"sessionStorage",{configurable:true,value:store(new Map())});
   try {
-    const workspace = loadWorkspace();
-    assert.equal(workspace.files[0].path, "hello.js");
-    const modified = {...workspace, dirs:["assets"],tabs:[],active:null};
-    assert.equal(saveWorkspace(modified),true);
-    assert.deepEqual(loadWorkspace(),modified);
-  } finally { delete globalThis.localStorage; }
+    const starter = loadWorkspace(guest);
+    assert.equal(starter.files[0].path,"main.py");
+    assert.deepEqual(loadWorkspace(a),starter);
+    assert.equal(saveWorkspace(a,privateWorkspace),true);
+    assert.deepEqual(loadWorkspace(a),privateWorkspace);
+    assert.deepEqual(loadWorkspace(b),starter);
+    assert.deepEqual(loadWorkspace(guest),starter);
+    const guestWorkspace = {...starter,dirs:["guest-only"]};
+    assert.equal(saveWorkspace(guest,guestWorkspace),true);
+    assert.deepEqual(loadWorkspace(guest),guestWorkspace);
+    assert.deepEqual(loadWorkspace(a),privateWorkspace);
+    assert.deepEqual(loadWorkspace(b),starter);
+    assert.equal(previous.has("gauntlex.playground.ide.v3:guest"),false);
+    assert.equal(previous.get("gauntlex.playground.ide.v2"),JSON.stringify(privateWorkspace));
+  } finally { delete globalThis.localStorage; delete globalThis.sessionStorage; }
 });

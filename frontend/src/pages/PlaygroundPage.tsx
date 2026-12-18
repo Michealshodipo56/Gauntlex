@@ -30,7 +30,7 @@ function loadTerminalHeight(): number | null {
   } catch { return null; }
 }
 
-export function PlaygroundPage({ isVisible = true, shareId = null, roomId = null }: { isVisible?: boolean; shareId?: string | null; roomId?: string | null }) {
+export function PlaygroundPage({ owner, isVisible = true, shareId = null, roomId = null }: { owner: string; isVisible?: boolean; shareId?: string | null; roomId?: string | null }) {
   const { isLoaded, isSignedIn, user } = useUser();
   const navigate = useNavigate();
   const api = useApi();
@@ -41,7 +41,7 @@ export function PlaygroundPage({ isVisible = true, shareId = null, roomId = null
     const timer = window.setTimeout(warmDashboard, 300);
     return () => window.clearTimeout(timer);
   }, [isVisible, isSignedIn, warmDashboard]);
-  const [workspace, setWorkspace] = useState<StudioWorkspace>(() => roomId ? {files:[],dirs:[],tabs:[],active:null} : loadWorkspace());
+  const [workspace, setWorkspace] = useState<StudioWorkspace>(() => (roomId || shareId) ? {files:[],dirs:[],tabs:[],active:null} : loadWorkspace(owner));
   const applyShared = useCallback((project:RoomProject)=>{
     setWorkspace(previous=>{
       const existing = new Map(previous.files.map(file=>[file.path,file]));
@@ -54,7 +54,7 @@ export function PlaygroundPage({ isVisible = true, shareId = null, roomId = null
     });
   },[]);
   const roomProject = useMemo(()=>({files:Object.fromEntries(workspace.files.map(file=>[file.path,file.code])),dirs:workspace.dirs}),[workspace.files,workspace.dirs]);
-  const shared = usePlaygroundRoom(roomId,roomProject,applyShared,isVisible);
+  const shared = usePlaygroundRoom(roomId,owner,roomProject,applyShared,isVisible);
   const [treeOpen, setTreeOpen] = useState<Record<string, boolean>>({});
   const [folder, setFolder] = useState("");
   const [view, setView] = useState<View>("editor");
@@ -72,7 +72,8 @@ export function PlaygroundPage({ isVisible = true, shareId = null, roomId = null
   const [plainEditor, setPlainEditor] = useState(false);
   const [editorLoaded, setEditorLoaded] = useState(false);
   const [position, setPosition] = useState({ line: 1, column: 1 });
-  const terminalGroup = roomId ? "room:"+roomId : shareId ? "share:" + shareId : "workspace";
+  const surface = roomId ? "room:" + roomId : shareId ? "share:" + shareId : "workspace";
+  const terminalGroup = owner + "/" + surface;
   const [initialTerminals] = useState(() => loadTerminalTabs(terminalGroup));
   const [terminalTabs, setTerminalTabs] = useState(initialTerminals.tabs);
   const [activeTerminal, setActiveTerminal] = useState(initialTerminals.active);
@@ -99,7 +100,7 @@ export function PlaygroundPage({ isVisible = true, shareId = null, roomId = null
   }, []);
   const maxTerminalTabs = isSignedIn ? 2 : 1;
   const seenGuideKey = String(user?.id || "");
-  const terminalOwner = isLoaded ? seenGuideKey || "guest" : "";
+  const terminalOwner = isLoaded ? owner : "";
   const file = workspace.files.find(f => f.id === workspace.active);
   const runtime = file ? studioLanguage(file.path) : "plaintext";
   const facade = languageOption(runtime);
@@ -160,11 +161,11 @@ export function PlaygroundPage({ isVisible = true, shareId = null, roomId = null
 
   useEffect(() => {
     if (shareId || roomId) return;
-    const id = window.setTimeout(() => setSaved(saveWorkspace(workspace)), 150);
-    const flush = () => { saveWorkspace(workspace); };
+    const id = window.setTimeout(() => setSaved(saveWorkspace(owner, workspace)), 150);
+    const flush = () => { saveWorkspace(owner, workspace); };
     window.addEventListener("pagehide", flush);
     return () => { window.clearTimeout(id); window.removeEventListener("pagehide", flush); flush(); };
-  }, [workspace, shareId, roomId]);
+  }, [owner, workspace, shareId, roomId]);
 
   useEffect(() => {
     if (!shareId) return;
@@ -189,6 +190,7 @@ export function PlaygroundPage({ isVisible = true, shareId = null, roomId = null
     return () => window.clearTimeout(timer);
   }, [editorLoaded, plainEditor]);
 
+  const [editorNamespace] = useState(() => crypto.randomUUID());
   const activePath = file?.path;
   useEffect(() => { setPosition({ line: 1, column: 1 }); }, [activePath]);
 
@@ -429,7 +431,7 @@ export function PlaygroundPage({ isVisible = true, shareId = null, roomId = null
         </header>
         <button type="button" className={`gxide-project ${folder === "" ? "active" : ""}`} onClick={() => setFolder("")}><FolderOpen size={15}/><span>Workspace</span><span className="gxide-project-count">{workspace.files.length}</span></button>
         <div className="gxide-tree-body">{renderFolder("")}</div>
-        <div className="gxide-storage"><Check size={13}/> {shareId ? "Shared draft · not saved" : saved ? "Saved on this device" : "Browser storage unavailable"}</div>
+        <div className="gxide-storage"><Check size={13}/> {roomId ? "Shared via invite" : shareId ? "Shared draft · not saved" : saved ? (isSignedIn ? "Saved for your account on this device" : "Guest draft · this tab only") : "Browser storage unavailable"}</div>
       </aside>
       <section className="gxide-editor" aria-label="Code editor">
         <div className="gxide-tabs" aria-label="Open files">
@@ -449,7 +451,7 @@ export function PlaygroundPage({ isVisible = true, shareId = null, roomId = null
         </header>
         {file ? <div className="gxide-code">
           {plainEditor ? <textarea aria-label="Source code" key={file.id} value={file.code} onChange={e => updateCode(file.id, e.target.value)} autoCapitalize="off" autoCorrect="off" spellCheck={false} /> :
-            <Suspense fallback={<div className="gxide-editor-empty">Loading code editor…</div>}><Editor height="100%" path={`inmemory://gauntlex/ide/${file.path.split("/").map(encodeURIComponent).join("/")}`} language={facade?.monaco || runtime} value={file.code} theme="vs-dark" onChange={value => updateCode(file.id, value || "")} loading={<div className="gxide-editor-empty">Loading code editor…</div>}
+            <Suspense fallback={<div className="gxide-editor-empty">Loading code editor…</div>}><Editor height="100%" path={`inmemory://gauntlex/ide/${editorNamespace}/${file.path.split("/").map(encodeURIComponent).join("/")}`} language={facade?.monaco || runtime} value={file.code} theme="vs-dark" onChange={value => updateCode(file.id, value || "")} loading={<div className="gxide-editor-empty">Loading code editor…</div>}
               onMount={editor => { setEditorLoaded(true); editor.onDidChangeCursorPosition(e => setPosition({ line: e.position.lineNumber, column: e.position.column })); }}
               options={{ ariaLabel: "Source code", automaticLayout: true, minimap: { enabled: false }, fontSize: 14, lineHeight: 23, scrollBeyondLastLine: false, wordWrap: "on", padding: { top: 14, bottom: 16 }, contextmenu: true, stickyScroll: { enabled: false }, tabSize: 2, accessibilitySupport: "auto" }}/></Suspense>}
         </div> : <div className="gxide-editor-empty"><Code2 size={26}/><p>Open a file from the explorer, or start a new one.</p><button type="button" className="gxide-action" disabled={!!roomId&&shared.status==="loading"} onClick={() => showAction({ kind: "file", path: folder })}><FilePlus size={15}/> New file</button></div>}
@@ -495,7 +497,7 @@ export function PlaygroundPage({ isVisible = true, shareId = null, roomId = null
           <button type="button" className="gxide-icon gxide-hide-terminal" aria-label="Hide terminal panel" aria-controls="gxide-console" title="Hide panel without closing terminals" onClick={hideTerminalPanel}><PanelBottomClose size={16}/></button>
         </header>
         {terminalTabs.map(id => <div key={id} id={`gxide-terminal-panel-${id}`} className="gxide-terminal-panel" role="tabpanel" aria-labelledby={`gxide-terminal-tab-${id}`} hidden={id !== activeTerminal}>
-          <LiveTerminal key={terminalOwner} sessionKey={terminalOwner ? `${terminalOwner}:${terminalGroup}:${id}` : undefined} ref={handle => { if (handle) terminals.current.set(id, handle); else terminals.current.delete(id); }} signedIn={Boolean(isSignedIn)}
+          <LiveTerminal key={terminalOwner} sessionKey={terminalOwner ? `${terminalOwner}:${surface}:${id}` : undefined} ref={handle => { if (handle) terminals.current.set(id, handle); else terminals.current.delete(id); }} signedIn={Boolean(isSignedIn)}
             tabId={id} onToolbarState={reportTerminalState} onInputStart={() => startLive(undefined, true, id)}/>
         </div>)}
       </div>

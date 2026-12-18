@@ -5,15 +5,15 @@ import { equalRooms, mergeRoom, normalizeRoom, type RoomProject, type RoomSnapsh
 export type RoomStatus = "loading" | "connected" | "saving" | "offline" | "conflict" | "unavailable";
 type Pending = { base:RoomProject; remote:RoomSnapshot };
 type Draft = { base:RoomSnapshot; project:RoomProject };
-const draftKey = (id:string) => "gauntlex.playground.room-draft:" + id;
+const draftKey = (owner:string, id:string) => "gauntlex.playground.room-draft.v2:" + owner + "/" + id;
 
-function loadDraft(id:string): Draft | undefined {
+function loadDraft(owner:string, id:string): Draft | undefined {
   try {
-    const value = JSON.parse(sessionStorage.getItem(draftKey(id)) || "null") as Draft | null;
+    const value = JSON.parse(sessionStorage.getItem(draftKey(owner, id)) || "null") as Draft | null;
     if (value?.base?.id===id && value.project?.files && Array.isArray(value.project.dirs)) return value;
   } catch { /* A new visit can use the server snapshot. */ }
 }
-export function usePlaygroundRoom(id:string | null, project:RoomProject, apply:(project:RoomProject)=>void, visible:boolean) {
+export function usePlaygroundRoom(id:string | null, owner:string, project:RoomProject, apply:(project:RoomProject)=>void, visible:boolean) {
   const [status,setStatus]=useState<RoomStatus>("loading");
   const [error,setError]=useState("");
   const [conflicts,setConflicts]=useState<string[]>([]);
@@ -41,13 +41,13 @@ export function usePlaygroundRoom(id:string | null, project:RoomProject, apply:(
     let timer:number | undefined;
     let active=true,busy=false,unavailable=false;
     let base:RoomSnapshot | undefined,pending:Pending | undefined;
-    const firstDraft=loadDraft(id);
+    const firstDraft=loadDraft(owner,id);
     const cancellation=new AbortController();
     function persist(){
       if(!base)return;
       try {
-        if(equalRooms(base,latest.current)&&!pending) sessionStorage.removeItem(draftKey(id!));
-        else sessionStorage.setItem(draftKey(id!),JSON.stringify({base,project:latest.current}));
+        if(equalRooms(base,latest.current)&&!pending) sessionStorage.removeItem(draftKey(owner, id!));
+        else sessionStorage.setItem(draftKey(owner, id!),JSON.stringify({base,project:latest.current}));
       } catch { /* Keep editing when browser storage is full. */ }
     }
     function applyProject(next:RoomProject) {
@@ -145,7 +145,7 @@ export function usePlaygroundRoom(id:string | null, project:RoomProject, apply:(
       window.removeEventListener("pagehide",persist);
       scheduleRef.current=()=>{};persistRef.current=()=>{};resolveRef.current=()=>{};
     };
-  },[id]);
+  },[id,owner]);
   const resolve=useCallback((pick:"ours"|"theirs")=>resolveRef.current(pick),[]);
   return {status,error,conflicts,resolve};
 }

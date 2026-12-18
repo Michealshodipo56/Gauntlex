@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { PageLoader, RouteTransition } from "./components/platform/PageLoader";
+import { useAuth } from "./lib/auth";
+import { playgroundOwner } from "./lib/playgroundWorkspace";
 import { preloadDashboard } from "./lib/loadDashboard";
 
 const Landing = lazy(() =>
@@ -114,6 +116,7 @@ function NotFoundPage() {
 
 function PersistentPlayground() {
   const location = useLocation();
+  const { isLoaded, userId } = useAuth();
   const visible = /^\/playground\/?$/i.test(location.pathname);
   const share = new URLSearchParams(location.search).get("share");
   const candidate = new URLSearchParams(location.hash.slice(1)).get("room");
@@ -122,10 +125,14 @@ function PersistentPlayground() {
   useEffect(() => { if (visible) setLast({share,room}); }, [visible,share,room]);
   const workspace = visible ? {share,room} : last;
   if (!workspace) return null;
-  const key = workspace.room ? "room:"+workspace.room : "share:"+(workspace.share||"");
+  if (!isLoaded) return visible ? <PageLoader message="Loading Playground…" /> : null;
+  const owner = playgroundOwner(userId);
+  const routeScope = workspace.room ? "room:" + workspace.room : "share:" + (workspace.share || "");
+  // Remount editor, ZIP/export state and terminals when the principal changes.
+  const key = owner + "/" + routeScope;
   return <div hidden={!visible}>
     <Suspense fallback={visible ? <PageLoader message="Loading Playground…" /> : null}>
-      <PlaygroundPage key={key} isVisible={visible} shareId={workspace.room ? null : workspace.share} roomId={workspace.room}/>
+      <PlaygroundPage key={key} owner={owner} isVisible={visible} shareId={workspace.room ? null : workspace.share} roomId={workspace.room}/>
     </Suspense>
   </div>;
 }

@@ -2,8 +2,9 @@ import { PROGRAMMING_LANGUAGES } from "./programmingLanguages";
 
 export type StudioFile = { id: string; path: string; code: string };
 export type StudioWorkspace = { files: StudioFile[]; dirs: string[]; active: string | null; tabs: string[] };
-const key = "gauntlex.playground.ide.v2";
-const legacy = "gauntlex.playground.workspace.v1";
+const workspaceKey = (owner: string) => `gauntlex.playground.ide.v3:${owner}`;
+export const playgroundOwner = (userId: string | null) => userId ? `account:${encodeURIComponent(userId)}` : "guest";
+const workspaceStorage = (owner: string) => owner === "guest" ? sessionStorage : localStorage;
 
 export const baseName = (value: string) => value.split("/").at(-1) || value;
 export const parentPath = (value: string) => value.split("/").slice(0, -1).join("/");
@@ -17,30 +18,22 @@ const starter: StudioWorkspace = {
   files: [{ id: "welcome", path: "main.py", code: 'name = input("What is your name? ")\nprint(f"Hello, {name}!")\n' }],
   dirs: [], active: "welcome", tabs: ["welcome"],
 };
-export function loadWorkspace(): StudioWorkspace {
+export function loadWorkspace(owner: string): StudioWorkspace {
+  // Old keys have no owner. Leave them untouched for recovery, but never
+  // guess who wrote them or show their contents to a new visitor.
   try {
-    const current = localStorage.getItem(key);
+    const current = workspaceStorage(owner).getItem(workspaceKey(owner));
     if (current) {
       const { files, dirs, tabs, active } = JSON.parse(current) as StudioWorkspace;
       if (Array.isArray(files) && Array.isArray(dirs) && Array.isArray(tabs) && files.every(
         f => f && typeof f.id === "string" && typeof f.path === "string" && validStudioPath(f.path) && typeof f.code === "string",
       )) return { files, dirs: dirs.filter(validStudioPath), tabs: tabs.filter(id => files.some(f => f.id === id)), active: files.some(f => f.id === active) ? active : null };
     }
-    const old = JSON.parse(localStorage.getItem(legacy) || "null");
-    if (Array.isArray(old?.files)) {
-      const names = new Set<string>();
-      const files: StudioFile[] = old.files.flatMap((f: { id?: string; name?: string; code?: string }) => {
-        if (!f || typeof f.id !== "string" || typeof f.name !== "string" || typeof f.code !== "string" || !validStudioPath(f.name) || names.has(f.name)) return [];
-        names.add(f.name);
-        return [{ id: f.id, path: f.name, code: f.code }];
-      });
-      if (files.length) return { files, dirs: [], active: files.find(f => f.id === old.activeFileId)?.id || files[0].id, tabs: files.map(f => f.id) };
-    }
   } catch { /* A malformed or inaccessible workspace must not block editing. */ }
   return starter;
 }
-export function saveWorkspace(workspace: StudioWorkspace) {
-  try { localStorage.setItem(key, JSON.stringify(workspace)); return true; } catch { return false; }
+export function saveWorkspace(owner: string, workspace: StudioWorkspace) {
+  try { workspaceStorage(owner).setItem(workspaceKey(owner), JSON.stringify(workspace)); return true; } catch { return false; }
 }
 export function studioLanguage(path: string) {
   const ext = baseName(path).split(".").at(-1)?.toLowerCase();
