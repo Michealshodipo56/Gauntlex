@@ -17,7 +17,8 @@ export async function checkSignupUsername(raw: string, signal?: AbortSignal): Pr
   } catch (error) {
     // The previous Oracle API has no public lookup. Existing signups can
     // continue; the signed-in profile form is still the authority before enrollment.
-    if (error instanceof ApiError && error.status === 404) return "unavailable";
+    if (error instanceof ApiError && (error.status === 404 ||
+      (error.status === 401 && error.message.trim() === "missing bearer token"))) return "unavailable";
     throw error;
   }
 }
