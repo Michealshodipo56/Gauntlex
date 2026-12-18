@@ -1,21 +1,21 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Terminal as Xterm } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
-import { CircleStop, RotateCw, TerminalSquare, Trash2 } from "lucide-react";
+import { CircleStop, TerminalSquare, Trash2 } from "lucide-react";
 import "@xterm/xterm/css/xterm.css";
 import { getAuthToken } from "../../lib/auth";
 import { ApiError, apiFetch } from "../../lib/api";
 
 export interface TerminalStart { files: Record<string, string>; dirs: string[]; command?: string; background?: boolean }
 export interface LiveTerminalHandle { start(snapshot: TerminalStart): void; print(text: string): void; focus(): void }
-type TerminalState = "idle" | "connecting" | "live" | "ended";
-type Packet = { data: string; cursor: number; closed: boolean; reset?: boolean; longPoll?: boolean };
+type TerminalState = "idle" | "connecting" | "live";
+type Packet = { data: string; cursor: number; closed: boolean; reset?: boolean; longPoll?: boolean; interrupted?: boolean; running?: boolean; reason?: "idle" | "expired" | "exit" | "output" | "error" };
 const route = "/api/playground/terminal";
 const dataToBytes = (data: string) => Uint8Array.from(atob(data), char => char.charCodeAt(0));
 const sendBytes = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 
-export const LiveTerminal = forwardRef<LiveTerminalHandle, { onReconnect(): void; stale: boolean; signedIn: boolean }>(
-function LiveTerminal({ onReconnect, stale, signedIn }, ref) {
+export const LiveTerminal = forwardRef<LiveTerminalHandle, { onInputStart(): boolean; signedIn: boolean }>(
+function LiveTerminal({ onInputStart, signedIn }, ref) {
   const sessionToken = useRef<string | null>(null);
   const refresh = useRef<Promise<string | null> | null>(null);
   const api = useCallback(async <T,>(path: string, init?: RequestInit) => {
@@ -41,7 +41,12 @@ function LiveTerminal({ onReconnect, stale, signedIn }, ref) {
   const lifecycle = useRef({ version: 0, id: "", queue: Promise.resolve(), cursor: 0 });
   const startQueue = useRef(Promise.resolve());
   const startRevision = useRef(0);
-  const boot = useRef({snapshot: "", used: false});
+  const pendingOpen = useRef(false);
+  const requireRun = useRef(false);
+  const programRunning = useRef(false);
+  const hasOutput = useRef(false);
+  const typedAction = useRef({ onInputStart, signedIn });
+  useEffect(() => { typedAction.current = {onInputStart, signedIn}; }, [onInputStart, signedIn]);
   const rerunSupported = useRef<boolean | undefined>(undefined);
   const rerunning = useRef(false);
   const inputPump = useRef<{text: string; timer?: number}>({text: ""});
@@ -55,11 +60,11 @@ function LiveTerminal({ onReconnect, stale, signedIn }, ref) {
   const release = (id: string) => {
     return id ? api(route + "/" + encodeURIComponent(id), { method: "DELETE", keepalive: true }).catch(() => {}) : Promise.resolve();
   };
-  const resetSession = () => {
+  const resetSession = (preserveInput = false) => {
     pollAbort.current?.abort();
     wakeReader.current?.();
     window.clearTimeout(inputPump.current.timer);
-    inputPump.current = {text: ""};
+    inputPump.current = {text: preserveInput ? inputPump.current.text : ""};
     rerunning.current = false;
     const life = lifecycle.current;
     life.version++;
@@ -69,7 +74,10 @@ function LiveTerminal({ onReconnect, stale, signedIn }, ref) {
     life.cursor = 0;
     return { version: life.version, released };
   };
-  const print = (text: string) => { term.current?.writeln("\r\n" + text.replace(/\r?\n/g, "\r\n")); };
+  const print = (text: string) => {
+    term.current?.writeln((hasOutput.current ? "\r\n" : "") + text.replace(/\r?\n/g, "\r\n"));
+    hasOutput.current = true;
+  };
   const size = () => ({ cols: Math.max(20, Math.min(240, term.current?.cols || 80)), rows: Math.max(6, Math.min(100, term.current?.rows || 20)) });
 
   function enqueue(body: { data?: string; cols?: number; rows?: number }) {
@@ -84,7 +92,7 @@ function LiveTerminal({ onReconnect, stale, signedIn }, ref) {
       catch (error) {
         if (life.version !== revision) return;
         if (error instanceof ApiError && [404, 410].includes(error.status)) return;
-        setAnnouncement("Input wasn’t delivered. Wait for the terminal to reconnect or restart it.");
+        setAnnouncement("Input wasn’t delivered. Try typing again.");
       }
     });
   }
@@ -100,15 +108,27 @@ function LiveTerminal({ onReconnect, stale, signedIn }, ref) {
       enqueue({ data: sendBytes(bytes.subarray(offset, offset + 8192)) });
   }
   function input(value: string) {
-    if (!lifecycle.current.id) return;
+    if (!typedAction.current.signedIn || requireRun.current) return;
+    // An idle shell is created on demand. Don’t open one just for a control key.
+    if (!lifecycle.current.id && !pendingOpen.current && value !== "\r" && (value.startsWith("\u001b") || !Array.from(value).some(character => character >= " " && character !== "\u007f"))) return;
+
     const buffer = inputPump.current;
     if (new TextEncoder().encode(buffer.text + value).length > 32_768) {
       setAnnouncement("Paste at most 32 KB into the terminal at once.");
       return;
     }
-    boot.current.used = true;
     lastInput.current = performance.now();
     buffer.text += value;
+    if (!lifecycle.current.id) {
+      if (!pendingOpen.current) {
+        pendingOpen.current = true;
+        if (!typedAction.current.onInputStart()) {
+          pendingOpen.current = false;
+          buffer.text = "";
+        }
+      }
+      return;
+    }
     if (rerunning.current) return;
     // Batch nearby input without locally echoing passwords or control keys.
     if (/[\r\n\u0003\u0004]/.test(value)) flushInput();
@@ -161,6 +181,7 @@ function LiveTerminal({ onReconnect, stale, signedIn }, ref) {
       typed.dispose();
       resized.dispose();
       startRevision.current++;
+      pendingOpen.current = false;
       resetSession();
       term.current = null;
       emulator.dispose();
@@ -178,27 +199,41 @@ function LiveTerminal({ onReconnect, stale, signedIn }, ref) {
       try {
         const packet = await api<Packet>(route + "/" + encodeURIComponent(id) + "?cursor=" + life.cursor + "&waitMs=900", { signal });
         if (life.version !== version || signal.aborted) break;
-        if (packet.reset) print("[Earlier output was clipped]");
-        if (packet.data) term.current?.write(dataToBytes(packet.data));
+        if (packet.reset) setAnnouncement("Some earlier output was too large to display.");
+        if (packet.data) {
+          term.current?.write(dataToBytes(packet.data));
+          hasOutput.current = true;
+        }
         life.cursor = packet.cursor;
         longPoll = packet.longPoll === true;
+        if (typeof packet.running === "boolean") programRunning.current = packet.running;
         if (misses) setAnnouncement("");
         misses = 0;
         if (packet.closed) {
           life.id = "";
-          setStatus("ended"); setAnnouncement("Session ended. Reconnect to continue.");
-          print("[Session ended]");
+          pendingOpen.current = false;
+          setApplying(false);
+          setStatus("idle");
+          requireRun.current = !!packet.interrupted && packet.reason !== "exit";
+          programRunning.current = false;
+          if (packet.reason === "output") setAnnouncement("This run reached the output limit. Use Run to start again.");
+          else if (requireRun.current) setAnnouncement("This run ended before it finished. Use Run to start again.");
+          else if (packet.reason === "error") setAnnouncement("The terminal stopped unexpectedly. You can use Run again.");
+          else setAnnouncement("");
           break;
         }
       } catch (error) {
         if (life.version !== version || signal.aborted) break;
         if ((error instanceof ApiError && [404, 410].includes(error.status)) || ++misses >= 4) {
           resetSession();
-          setStatus("ended"); setAnnouncement("Terminal disconnected or expired. Reconnect to continue.");
-          print("[Terminal disconnected]");
+          pendingOpen.current = false;
+          setApplying(false);
+          setStatus("idle");
+          requireRun.current = programRunning.current;
+          programRunning.current = false;
+          setAnnouncement(requireRun.current ? "The connection dropped during this run. Use Run to start again." : "");
           break;
         }
-        setAnnouncement("Reconnecting to the terminal…");
       }
       if (life.version !== version || signal.aborted) break;
       if (misses) await waitForRead(1200);
@@ -210,15 +245,10 @@ function LiveTerminal({ onReconnect, stale, signedIn }, ref) {
 
   async function start({ command, background, ...snapshot }: TerminalStart) {
     if (!term.current) return;
-    const signature = JSON.stringify(snapshot);
+    if (command) requireRun.current = false;
     const life = lifecycle.current;
     const liveID = life.id;
     const revision = life.version;
-    if (command && life.id && !boot.current.used && boot.current.snapshot === signature) {
-      input(command + "\r");
-      if (matchMedia("(pointer: fine)").matches) term.current?.focus();
-      return;
-    }
     if (command && liveID && rerunSupported.current !== false) {
       flushInput();
       rerunning.current = true;
@@ -232,6 +262,7 @@ function LiveTerminal({ onReconnect, stale, signedIn }, ref) {
         });
         if (life.version !== revision) return;
         rerunSupported.current = true;
+        programRunning.current = true;
         if (matchMedia("(pointer: fine)").matches) term.current?.focus();
         wakeReader.current?.();
         return;
@@ -251,34 +282,48 @@ function LiveTerminal({ onReconnect, stale, signedIn }, ref) {
         }
       }
     }
-    const { version, released } = resetSession();
+    const { version, released } = resetSession(!command);
+    pendingOpen.current = true;
     setApplying(false);
     setStatus("connecting"); setAnnouncement("");
-    term.current?.reset();
-    print("Starting an isolated Linux terminal…");
     try {
       await released;
       if (life.version !== version) return;
-      const { id } = await api<{ id: string }>(route, { method: "POST", body: JSON.stringify({ ...snapshot, ...size() }) });
+      const body = { ...snapshot, ...size() };
+      type OpenResponse = { id: string; ran?: boolean };
+      const options = (payload: typeof body & { command?: string }) => ({ method: "POST", body: JSON.stringify(payload) });
+      let opened: OpenResponse;
+      try {
+        opened = await api<OpenResponse>(route, options(command ? {...body, command} : body));
+      } catch (error) {
+        // During rollout only, the old API rejects the new optional field.
+        if (!(command && error instanceof ApiError && error.status === 400 && error.message.includes("Invalid playground workspace or terminal size"))) throw error;
+        if (life.version !== version) return;
+        opened = await api<OpenResponse>(route, options(body));
+      }
+      const { id, ran } = opened;
       if (life.version !== version) { await release(id); return; }
-      if (!id) throw new Error("The terminal returned no session ID.");
+      if (!id) throw new Error("Could not open the terminal.");
       life.id = id;
-      boot.current = {snapshot: signature, used: false};
+      programRunning.current = !!command;
+      if (hasOutput.current) term.current?.write("\r\n");
+      pendingOpen.current = false;
       setStatus("live");
       enqueue(size());
-      if (command) input(command + "\r");
-      // Do not focus the touch keyboard until the user taps the terminal.
+      if (command && !ran) {
+        inputPump.current.text = command + "\r" + inputPump.current.text;
+      }
+      flushInput();
       if (!background && matchMedia("(pointer: fine)").matches) term.current?.focus();
       const controller = new AbortController();
       pollAbort.current = controller;
       void readLoop(version, id, controller.signal);
     } catch (error) {
       if (life.version !== version) return;
-      setStatus("ended");
-      const message = error instanceof ApiError && [404, 405].includes(error.status)
-        ? "Live terminal isn’t installed on this server yet. Use Run once in the meantime."
-        : error instanceof Error ? error.message : "Could not connect to the terminal.";
-      setAnnouncement(message); print("[Terminal unavailable]");
+      pendingOpen.current = false;
+      inputPump.current.text = "";
+      setStatus("idle");
+      setAnnouncement(error instanceof Error ? error.message : "Could not open the terminal. Try Run again.");
     }
   }
 
@@ -288,23 +333,21 @@ function LiveTerminal({ onReconnect, stale, signedIn }, ref) {
       if (sequence === startRevision.current) return start(snapshot);
     });
   }
-  useImperativeHandle(ref, () => ({ start: requestStart, print: text => { setStatus(state => state === "idle" ? "ended" : state); print(text); }, focus: () => term.current?.focus() }));
+  useImperativeHandle(ref, () => ({ start: requestStart, print, focus: () => term.current?.focus() }));
   return <section className="gxide-terminal" aria-label="Terminal">
     <header className="gxide-panelbar">
       <span className="gxide-paneltitle"><TerminalSquare size={15}/> Terminal</span>
-      <span className={`gxide-terminal-state ${status}`} aria-live="polite">{status === "live" ? applying ? "Preparing run…" : "Connected" : status === "connecting" ? "Connecting…" : status === "ended" ? "Closed" : "Not connected"}</span>
+      <span className={`gxide-terminal-state ${status}`} aria-live="polite">{status === "connecting" || applying ? "Running…" : "Ready"}</span>
       <div className="gxide-spacer"/>
       {status === "live" && <button type="button" className="gxide-action" onClick={() => input("\u0003")} title="Interrupt the running program">Ctrl+C</button>}
       <button type="button" className="gxide-icon" aria-label="Clear terminal screen" title="Clear screen" onClick={() => term.current?.clear()}><Trash2 size={14}/></button>
-      {status === "live" || status === "connecting"
-        ? <button type="button" className="gxide-icon" aria-label="Close terminal session" title="Close terminal session" onClick={() => { startRevision.current++; resetSession(); setApplying(false); setStatus("ended"); setAnnouncement(""); print("[Session closed]"); }}><CircleStop size={15}/></button>
-        : signedIn && status === "ended" && <button type="button" className="gxide-action" onClick={onReconnect}><RotateCw size={14}/> Reconnect</button>}
+      {(status === "live" || status === "connecting") &&
+        <button type="button" className="gxide-icon" aria-label="Close terminal session" title="Close terminal session" onClick={() => { startRevision.current++; pendingOpen.current = false; requireRun.current = false; programRunning.current = false; resetSession(); setApplying(false); setStatus("idle"); setAnnouncement(""); }}><CircleStop size={15}/></button>}
     </header>
     {announcement && <div className="gxide-terminal-note" role="status">{announcement}</div>}
-    {status === "live" && stale && <div className="gxide-terminal-note">Editor changes are saved here. Run updates the open terminal with the latest files.</div>}
     <div className="gxide-terminal-body">
       <div ref={host} className="gxide-xterm"/>
-      {status === "idle" && <div className="gxide-terminal-empty"><TerminalSquare size={22}/><span>{signedIn ? "Preparing your terminal…" : "Sign in to run a program or use the terminal."}</span></div>}
+      {!signedIn && <div className="gxide-terminal-empty"><TerminalSquare size={22}/><span>Sign in to run a program or use the terminal.</span></div>}
     </div>
   </section>;
 });

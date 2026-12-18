@@ -5,11 +5,11 @@ import { createPlaygroundTerminal, terminalLimits } from "../src/playground.mjs"
 const alice = "a".repeat(64);
 const bob = "b".repeat(64);
 
-function fixture(t, capacity = 3, prompt = "") {
+function fixture(t, capacity = 3, prompt = "", now = Date.now) {
   const calls = [];
   const booted = [];
   const terminal = createPlaygroundTerminal({
-    capacity, template: "gauntlex-runtime", apiKey: "fixture-not-a-secret",
+    capacity, now, template: "gauntlex-runtime", apiKey: "fixture-not-a-secret",
     sandboxFactory: async (template, options) => {
       const shell = {writes: [], terminals: [], snapshots: 0};
       booted.push(shell);
@@ -17,7 +17,14 @@ function fixture(t, capacity = 3, prompt = "") {
       return {
         files: {
           makeDir: async (...args) => calls.push(["dir", ...args]),
-          write: async (...args) => calls.push(["files", ...args]),
+          write: async (...args) => {
+            if (shell.stageError) {
+              const error = shell.stageError;
+              shell.stageError = null;
+              throw error;
+            }
+            calls.push(["files", ...args]);
+          },
         },
         commands: {run: async (...args) => {
           calls.push(["cmd", ...args]);
@@ -46,13 +53,11 @@ function fixture(t, capacity = 3, prompt = "") {
               // Simulate a fragmented marker preceded by a raw login prompt;
               // neither should ever make it into the browser output stream.
               terminal.opts.onData(Buffer.from("user@private: /tmp/private $ " + marker.slice(0, 15)));
-              terminal.opts.onData(Buffer.from(marker.slice(15) + prompt));
+              const sourcing = bytes.toString().match(/builtin source "([^"]+)"/);
+              terminal.script = sourcing?.[1];
+              terminal.completion = Buffer.from("\x1egauntlex-completed-" + bootstrap[1] + "\x1f");
+              terminal.opts.onData(Buffer.from(marker.slice(15) + (sourcing ? "" : prompt)));
               return;
-            }
-            if (shell.commandError) {
-              const error = shell.commandError;
-              shell.commandError = null;
-              throw error;
             }
             shell.writes.push([pid, bytes]);
           },
@@ -69,7 +74,7 @@ function fixture(t, capacity = 3, prompt = "") {
   });
   t.after(terminal.teardown);
   return { calls, booted,
-    open: (owner, files = {"main.py":"print(input())"}, dirs = ["src/empty"]) => terminal.operate({owner, action: "open", cols: 80, rows: 24, files, dirs}),
+    open: (owner, files = {"main.py":"print(input())"}, dirs = ["src/empty"], command) => terminal.operate({owner, action: "open", cols: 80, rows: 24, files, dirs, command}),
     operate: (owner, action, id, data = {}) => terminal.operate({owner, action, id, ...data}),
   };
 }
@@ -118,7 +123,8 @@ test("bounded output provides reset cursor; shell exit cleans up the VM", async 
   await new Promise(resolve => setImmediate(resolve));
   const closed = await f.operate(alice, "read", id, {cursor:first.cursor});
   assert.equal(closed.closed, true);
-  assert.match(Buffer.from(closed.data, "base64").toString(), /Shell exited/);
+  assert.equal(closed.reason, "exit");
+  assert.equal(closed.data, "");
   assert.equal(f.calls.at(-1)[0], "kill");
 });
 
@@ -143,22 +149,28 @@ test("three runs stage separate snapshots but reuse the isolated VM and clean pr
   await run(1);
   firstShell.opts.onData(Buffer.from("late obsolete output"));
   const nextShell = f.booted[0].terminals[1];
-  nextShell.opts.onData(Buffer.from("first run"));
+  nextShell.opts.onData(Buffer.from("first run\r\ngauntlex $ "));
   await run(2);
   nextShell.opts.onData(Buffer.from("more obsolete output"));
-  f.booted[0].terminals[2].opts.onData(Buffer.from("second run"));
+  f.booted[0].terminals[2].opts.onData(Buffer.from("second run\r\ngauntlex $ "));
   await run(3);
-  f.booted[0].terminals[3].opts.onData(Buffer.from("third run"));
+  f.booted[0].terminals[3].opts.onData(Buffer.from("third run\r\ngauntlex $ "));
   const result = await f.operate(alice, "read", id, {cursor: before.cursor});
-  const visible = "\r\ngauntlex $ first run\r\ngauntlex $ second run\r\ngauntlex $ third run";
+  const visible = "\r\nfirst run\r\ngauntlex $ \r\nsecond run\r\ngauntlex $ \r\nthird run\r\ngauntlex $ ";
   assert.equal(result.closed, false);
   assert.equal(result.cursor, before.cursor + Buffer.byteLength(visible));
   assert.equal(Buffer.from(result.data,"base64").toString(), visible);
   assert.equal(f.booted.length, 1);
-  assert.deepEqual(f.booted[0].writes, [43,44,45].map(pid=>[pid,Buffer.from("python3 main.py\r")]));
+  assert.deepEqual(f.booted[0].writes, [], "Run must not be typed into the PTY");
   const uploads = f.calls.filter(c => c[0] === "files").slice(1).map(([, entries]) => entries[0]);
   assert.deepEqual(uploads.map(x=>x.path), [1,2,3].map(i=>"/tmp/gauntlex-run.00000000000"+i+"/main.py"));
   assert.deepEqual(uploads.map(x=>x.data), ["print(1)","print(2)","print(3)"]);
+  for (const [index, upload] of f.calls.filter(c => c[0] === "files").slice(1).entries()) {
+    const script = upload[1][1];
+    assert.match(script.path, /^\/tmp\/\.gauntlex-command-/);
+    assert.match(script.data, /\npython3 main\.py\n$/);
+    assert.equal(f.booted[0].terminals[index+1].script, script.path);
+  }
   assert.deepEqual(f.calls.filter(c => c[0] === "stop-pty").map(c => c[1]), [42,43,44]);
   await assert.rejects(f.operate(bob, "restart", id, {command:"pwd"}), {status:404});
   await assert.rejects(f.operate(alice, "restart", id, {files:{},cols:80,rows:24,command:"pwd\nls"}), {status:400});
@@ -175,10 +187,10 @@ test("waiting readers wake promptly on output or closure and are bounded per ses
   setTimeout(() => f.booted[0].emit(Buffer.from("ready")), 10);
   const packets = await Promise.all([first,second]);
   assert.ok(performance.now()-start < 900, "read should wake instead of waiting to time out");
-  assert.deepEqual(packets, [0,1].map(() => ({data:"cmVhZHk=", cursor:5, closed:false,longPoll:true})));
+  assert.deepEqual(packets, [0,1].map(() => ({data:"cmVhZHk=", cursor:5, closed:false,running:false,longPoll:true})));
   const waiting = f.operate(alice, "read", id, {waitMs:1200,cursor:5});
   await f.operate(alice, "close", id);
-  assert.deepEqual(await waiting, {data:"",cursor:5,closed:true,longPoll:true});
+  assert.deepEqual(await waiting, {data:"",cursor:5,closed:true,running:false,longPoll:true});
 });
 
 test("two owner tabs have independent sandboxes, input streams and cleanup", async t => {
@@ -216,9 +228,9 @@ test("failed replacement does not close or disrupt the existing terminal", async
     assert.doesNotMatch(error.message,/provider-header/);
     return true;
   });
-  shell.commandError = new Error("ambiguous network acknowledgement");
+  shell.stageError = new Error("ambiguous network acknowledgement");
   await assert.rejects(f.operate(alice,"restart",id,options), {status:502});
-  assert.deepEqual(f.calls.filter(c=>c[0]==="stop-pty").map(c=>c[1]), [43,44]);
+  assert.deepEqual(f.calls.filter(c=>c[0]==="stop-pty").map(c=>c[1]), [43]);
   assert.equal(f.calls.filter(c=>c[0]==="kill").length,0);
   shell.terminals[0].opts.onData(Buffer.from("still alive"));
   assert.equal(Buffer.from((await f.operate(alice,"read",id)).data,"base64").toString(),"still alive");
@@ -227,7 +239,73 @@ test("failed replacement does not close or disrupt the existing terminal", async
 
   shell.bootstrapError = Object.assign(new Error("process not found"),{name:"NotFoundError"});
   await f.operate(alice,"restart",id,options);
-  assert.deepEqual(shell.writes.at(-1),[45,Buffer.from("python3 test.py\r")]);
+  assert.deepEqual(shell.writes,[[42,Buffer.from([3])]]);
   assert.equal((await f.operate(alice,"read",id)).closed,false);
-  assert.deepEqual(f.calls.filter(c=>c[0]==="stop-pty").map(c=>c[1]), [43,44,42]);
+  assert.deepEqual(f.calls.filter(c=>c[0]==="stop-pty").map(c=>c[1]), [43,42]);
+});
+
+test("an opening Run starts quietly, then preserves real program output and typed bytes", async t => {
+  const f = fixture(t, 3, "gauntlex $ ");
+  const opened = await f.open(alice, {"main.py":"print(input())"}, [], "python3 main.py");
+  assert.equal(opened.ran, true);
+  assert.equal((await f.operate(alice, "read", opened.id)).data, "");
+  const shell = f.booted[0];
+  const script = f.calls.find(c=>c[0]==="files")[1][1];
+  assert.match(script.data, /\npython3 main\.py\n$/);
+  assert.equal(shell.terminals[0].script, script.path);
+  shell.emit(Buffer.from("Your name? "));
+  await f.operate(alice, "write", opened.id, {data:Buffer.from("Micheal\r").toString("base64")});
+  const completed = shell.terminals[0].completion;
+  shell.emit(new Uint8Array(Buffer.concat([Buffer.from("Micheal\r\nMicheal\r\n"),completed.subarray(0,8)])));
+  shell.emit(new Uint8Array(Buffer.concat([completed.subarray(8),Buffer.from("gauntlex $ ")])));
+  const result = await f.operate(alice, "read", opened.id);
+  assert.equal(Buffer.from(result.data, "base64").toString(), "Your name? Micheal\r\nMicheal\r\ngauntlex $ ");
+  assert.deepEqual(shell.writes, [[42, Buffer.from("Micheal\r")]]);
+  assert.equal(result.running, false);
+});
+
+test("running output delays idle close; listening does not and absolute expiry still applies", async t => {
+  let time = 0;
+  const f = fixture(t, 3, "", () => time);
+  const first = await f.open(alice);
+  time += terminalLimits.idleMs - 1;
+  f.booted[0].emit(Buffer.from("working"));
+  time += terminalLimits.idleMs - 1;
+  const working = await f.operate(alice,"read",first.id);
+  assert.equal(working.closed,false);
+  time += 2;
+  const idle = await f.operate(alice,"read",first.id,{cursor:working.cursor});
+  assert.equal(idle.reason,"idle");
+  assert.equal(idle.data,"");
+  assert.equal(idle.cursor,working.cursor);
+  const second = await f.open(alice);
+  time += terminalLimits.lifetimeMs - 10;
+  f.booted[1].emit(Buffer.from("still working"));
+  time += 10;
+  const expired = await f.operate(alice,"read",second.id);
+  assert.equal(expired.reason,"expired");
+  assert.equal(Buffer.from(expired.data,"base64").toString(),"still working");
+});
+
+test("Run waiting for input ignores the idle cutoff, but interrupted expiry is explicit", async t => {
+  let time = 0;
+  const f = fixture(t, 3, "", () => time);
+  const {id} = await f.open(alice, {"main.py":"print(input())"}, [], "python3 main.py");
+  f.booted[0].emit(Buffer.from("Input: "));
+  time += terminalLimits.idleMs + 1;
+  const waiting = await f.operate(alice,"read",id);
+  assert.equal(waiting.closed,false);
+  assert.equal(waiting.running,true);
+  await f.operate(alice,"write",id,{data:Buffer.from("answer\r").toString("base64")});
+  time = terminalLimits.lifetimeMs;
+  const expired = await f.operate(alice,"read",id,{cursor:waiting.cursor});
+  assert.deepEqual(expired,{data:"",cursor:waiting.cursor,closed:true,running:false,reason:"expired",interrupted:true});
+
+  const second = await f.open(alice, {"main.py":"print(input())"}, [], "python3 main.py");
+  time += terminalLimits.idleMs + 1;
+  f.booted[1].emit(f.booted[1].terminals[0].completion);
+  assert.equal((await f.operate(alice,"read",second.id)).running,false);
+  time += terminalLimits.idleMs;
+  const idle = await f.operate(alice,"read",second.id);
+  assert.deepEqual(idle,{data:"",cursor:0,closed:true,running:false,reason:"idle"});
 });

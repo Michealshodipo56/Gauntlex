@@ -81,16 +81,19 @@ func (s *Server) handlePlaygroundTerminal(w http.ResponseWriter, r *http.Request
 		}
 		action := "open"
 		if id != "" {
-			if input.Command == nil || strings.TrimSpace(*input.Command) == "" || len(*input.Command) > 2048 ||
-				strings.ContainsAny(*input.Command, "\u2028\u2029") || strings.ContainsFunc(*input.Command, unicode.IsControl) {
+			if input.Command == nil {
 				http.Error(w, "Provide a single terminal command under 2 KB.", http.StatusBadRequest)
 				return
 			}
 			action = "restart"
+		}
+		if input.Command != nil {
+			if strings.TrimSpace(*input.Command) == "" || len(*input.Command) > 2048 ||
+				strings.ContainsAny(*input.Command, "\u2028\u2029") || strings.ContainsFunc(*input.Command, unicode.IsControl) {
+				http.Error(w, "Provide a single terminal command under 2 KB.", http.StatusBadRequest)
+				return
+			}
 			payload["command"] = *input.Command
-		} else if input.Command != nil {
-			http.Error(w, "Use an existing terminal for a run command.", http.StatusBadRequest)
-			return
 		}
 		payload["action"], payload["files"], payload["dirs"] = action, input.Files, input.Dirs
 		payload["cols"], payload["rows"] = input.Cols, input.Rows

@@ -54,7 +54,15 @@ function snapshot(input) {
   return {entries, folders: [...folders].sort((a, b) => a.split("/").length - b.split("/").length)};
 }
 
-export function createPlaygroundTerminal({ sandboxFactory, template, apiKey, capacity = 4 } = {}) {
+function runCommand(value, required = false) {
+  if (value === undefined && !required) return null;
+  if (typeof value !== "string" || !value.trim() || Buffer.byteLength(value) > terminalLimits.commandBytes || /[\x00-\x1f\x7f-\x9f\u2028\u2029]/u.test(value)) {
+    throw code(400, "Provide a single terminal command under 2 KB.");
+  }
+  return value;
+}
+
+export function createPlaygroundTerminal({ sandboxFactory, template, apiKey, capacity = 4, now = Date.now } = {}) {
   const sessions = new Map();
 
   function wake(session) {
@@ -86,11 +94,9 @@ export function createPlaygroundTerminal({ sandboxFactory, template, apiKey, cap
   function close(session, reason = "", retain = true) {
     if (session.closing) return session.closing;
     session.closed = true;
-    session.removeAt = Date.now() + terminalLimits.retentionMs;
-    if (reason) {
-      const end = Buffer.from("\r\n[" + reason + "]\r\n");
-      appendOutput(session, end);
-    }
+    session.removeAt = now() + terminalLimits.retentionMs;
+    session.closeReason = reason;
+    session.interrupted = !!session.running && ["expired", "output", "error"].includes(reason);
     wake(session);
     session.handle?.disconnect().catch(() => {});
     session.releasing = true;
@@ -104,30 +110,37 @@ export function createPlaygroundTerminal({ sandboxFactory, template, apiKey, cap
   }
 
   const sweep = () => {
-    const now = Date.now();
+    const current = now();
     for (const session of sessions.values()) {
       if (session.closed) {
-        if (now >= session.removeAt) sessions.delete(session.id);
-      } else if (session.handle && (now >= session.expires || now - session.lastSeen >= terminalLimits.idleMs)) {
-        void close(session, "Terminal session expired.");
+        if (current >= session.removeAt) sessions.delete(session.id);
+      } else if (session.handle && current >= session.expires) {
+        void close(session, "expired");
+      } else if (session.handle && !session.restarting && !session.running && current - session.lastSeen >= terminalLimits.idleMs) {
+        void close(session, "idle");
       }
     }
   };
   const job = setInterval(sweep, 5_000);
   job.unref();
 
-  async function stage(session, root, {entries, folders}) {
+  async function stage(session, root, {entries, folders}, command) {
     if (folders.length) {
       const paths = folders.map(folder => "'" + root + "/" + folder + "'").join(" ");
       await session.sandbox.commands.run("mkdir -p -- " + paths, { ...sandboxUser, timeoutMs: 5_000 });
     }
-    if (entries.length) await session.sandbox.files.write(entries.map(([path, data]) => ({path: root + "/" + path, data})), sandboxUser);
+    const upload = entries.map(([path, data]) => ({path: root + "/" + path, data}));
+    const script = command === null ? null : "/tmp/.gauntlex-command-" + randomUUID();
+    if (script) upload.push({path: script, data: "command rm -f -- '" + script + "'\n" + command + "\n"});
+    if (upload.length) await session.sandbox.files.write(upload, sandboxUser);
+    return script;
   }
 
   function acceptOutput(session, chunk) {
     if (session.cursor + chunk.length > terminalLimits.maxProducedBytes) {
-      void close(session, "Terminal output limit reached.");
+      void close(session, "output");
     } else {
+      if (chunk.length) session.lastSeen = now();
       appendOutput(session, chunk);
     }
   }
@@ -158,18 +171,40 @@ export function createPlaygroundTerminal({ sandboxFactory, template, apiKey, cap
     }
   }
 
-  async function preparePTY(session, root, dimensions) {
+  async function preparePTY(session, root, dimensions, script) {
     const nonce = randomUUID().replaceAll("-", "");
     const marker = Buffer.from("\x1egauntlex-ready-" + nonce + "\x1f");
-    const candidate = {handle: null, output: Buffer.alloc(0), received: 0, overflow: false, ready: false, exited: false, finish: ""};
+    const completion = Buffer.from("\x1egauntlex-completed-" + nonce + "\x1f");
+    const candidate = {handle: null, output: Buffer.alloc(0), received: 0, overflow: false, ready: false, running: !!script, controlTail: Buffer.alloc(0), exited: false, finish: ""};
     let notify;
     const ready = new Promise(resolve => { notify = resolve; });
     let timeout;
-    function finish(message) {
+    function finish(reason) {
       candidate.exited = true;
-      candidate.finish = message;
+      candidate.finish = now() >= session.expires ? "expired" : reason;
       notify(false);
-      if (session.handle === candidate.handle && !session.closed) void close(session, message);
+      if (session.handle === candidate.handle && !session.closed) void close(session, candidate.finish);
+    }
+
+    function filterCompletion(chunk, active) {
+      if (!candidate.running) return chunk;
+      if (!Buffer.isBuffer(chunk)) chunk = Buffer.from(chunk);
+      const data = candidate.controlTail.length ? Buffer.concat([candidate.controlTail, chunk]) : chunk;
+      const index = data.indexOf(completion);
+      if (index !== -1) {
+        candidate.controlTail = Buffer.alloc(0);
+        candidate.running = false;
+        if (active) {
+          session.running = false;
+          session.lastSeen = now();
+        }
+        return Buffer.concat([data.subarray(0,index), data.subarray(index + completion.length)]);
+      }
+      // Hold only a possible split marker suffix, not ordinary program output.
+      let suffix = Math.min(data.length, completion.length - 1);
+      while (suffix && !data.subarray(data.length - suffix).equals(completion.subarray(0,suffix))) suffix--;
+      candidate.controlTail = Buffer.from(data.subarray(data.length - suffix));
+      return data.subarray(0,data.length - suffix);
     }
 
     try {
@@ -178,8 +213,10 @@ export function createPlaygroundTerminal({ sandboxFactory, template, apiKey, cap
         envs: { TERM: "xterm-256color", GOCACHE: "/tmp/go-cache", CARGO_TARGET_DIR: "/tmp/cargo-target" },
         onData: chunk => {
           if (session.closed || candidate.exited) return;
-          if (candidate.handle && session.handle === candidate.handle) {
-            acceptOutput(session, chunk);
+          const active = candidate.handle && session.handle === candidate.handle;
+          if (active) {
+            const visible = filterCompletion(chunk, true);
+            if (visible.length) acceptOutput(session, visible);
             return;
           }
           candidate.received += chunk.length;
@@ -202,23 +239,29 @@ export function createPlaygroundTerminal({ sandboxFactory, template, apiKey, cap
             candidate.output = Buffer.alloc(0);
             notify(true);
           }
+          chunk = filterCompletion(chunk, false);
           const incoming = Buffer.from(chunk.subarray(Math.max(0, chunk.length - terminalLimits.outputBytes)));
           const keep = terminalLimits.outputBytes - incoming.length;
           candidate.output = Buffer.concat([candidate.output.subarray(Math.max(0, candidate.output.length - keep)), incoming]);
         },
       });
-      void candidate.handle.wait().then(() => finish("Shell exited."), () => finish("Terminal session ended."));
+      void candidate.handle.wait().then(() => finish("exit"), error => finish(error?.name === "CommandExitError" ? "exit" : "error"));
       if (session.closed) throw code(410, "The terminal has closed.");
 
       // E2B's SDK starts Bash with -il and has no command/rcfile option. Exec a
       // clean interactive Bash on the same PTY, using independently chosen
       // static prompt text rather than trusting image login scripts.
       // The raw marker contains controls that cannot appear in the echoed line.
-      const bootstrap = "cd -- '" + root + "' && exec env PS1='gauntlex $ ' PS2='> ' HISTFILE=/dev/null " +
-        "PROMPT_COMMAND='printf \"\\036gauntlex-ready-" + nonce + "\\037\"; unset PROMPT_COMMAND' /bin/bash --noprofile --norc -i\r";
+      // PROMPT_COMMAND runs before Bash renders its first prompt. Source Run
+      // from a separate sandbox-local file instead of typing it into the PTY:
+      // only real program output and subsequent input reach the terminal.
+      const beforePrompt = "printf \"\\036gauntlex-ready-" + nonce + "\\037\"; unset PROMPT_COMMAND" +
+        (script ? '; builtin source "' + script + '"; printf "\\036gauntlex-completed-' + nonce + '\\037"' : "");
+      const bootstrap = "cd -- '" + root + "' && exec env -u SHELLOPTS -u BASH_XTRACEFD PS1='gauntlex $ ' PS2='> ' HISTFILE=/dev/null " +
+        "PROMPT_COMMAND='" + beforePrompt + "' /bin/bash --noprofile --norc -i\r";
       await sendBootstrap(session, candidate.handle.pid, Buffer.from(bootstrap));
       const timed = new Promise(resolve => { timeout = setTimeout(() => resolve(false), terminalLimits.bootstrapMs); });
-      if (!await Promise.race([ready, timed]) || candidate.exited || candidate.overflow || session.closed) {
+      if (!await Promise.race([ready, timed]) || (!script && candidate.exited) || candidate.overflow || session.closed) {
         throw code(502, "The replacement shell did not finish starting.");
       }
       return candidate;
@@ -236,7 +279,8 @@ export function createPlaygroundTerminal({ sandboxFactory, template, apiKey, cap
       throw code(410, "The terminal has closed.");
     }
     session.handle = candidate.handle;
-    if (previous && session.cursor) acceptOutput(session, Buffer.from("\r\n"));
+    session.running = candidate.running;
+    if (previous && session.cursor && session.output.at(-1) !== 10) appendOutput(session, Buffer.from("\r\n"));
     if (candidate.output.length && !session.closed) acceptOutput(session, candidate.output);
     candidate.output = Buffer.alloc(0);
     if (candidate.exited) void close(session, candidate.finish);
@@ -246,10 +290,11 @@ export function createPlaygroundTerminal({ sandboxFactory, template, apiKey, cap
   async function open(owner, input) {
     const dimensions = size(input);
     const project = snapshot(input);
+    const command = runCommand(input.command);
     const live = [...sessions.values()].filter(s => !s.closed || s.releasing);
     if (live.filter(s => s.owner === owner).length >= terminalLimits.tabsPerOwner) throw code(409, "Close one of your two terminals before opening another.");
     if (live.length >= capacity || sessions.size >= capacity * 4) throw code(429, "Playground terminal capacity reached. Try again shortly.");
-    const started = Date.now();
+    const started = now();
     const session = {id: randomUUID(), owner, output: Buffer.alloc(0), cursor: 0, closed: false, lastSeen: started,
       expires: started + terminalLimits.lifetimeMs, reruns: 0, waiters: new Set(), inputWindow: started, inputCount: 0, readWindow: started, reads: 0, writing: false };
     sessions.set(session.id, session);
@@ -259,10 +304,10 @@ export function createPlaygroundTerminal({ sandboxFactory, template, apiKey, cap
         metadata: {app: "gauntlex", mode: "playground-terminal"},
       });
       await session.sandbox.files.makeDir(workspace, sandboxUser);
-      await stage(session, workspace, project);
-      activatePTY(session, await preparePTY(session, workspace, dimensions));
-      session.lastSeen = Date.now();
-      return {id: session.id};
+      const script = await stage(session, workspace, project, command);
+      activatePTY(session, await preparePTY(session, workspace, dimensions, script));
+      session.lastSeen = now();
+      return {id: session.id, ...(script ? {ran:true} : {})};
     } catch (error) {
       await close(session, "", false);
       throw error;
@@ -275,13 +320,9 @@ export function createPlaygroundTerminal({ sandboxFactory, template, apiKey, cap
     if (session.reruns >= terminalLimits.reruns) throw code(429, "This terminal has reached its run limit. Open a new terminal.");
     const dimensions = size(input);
     const project = snapshot(input);
-    const command = input.command;
-    if (typeof command !== "string" || !command.trim() || Buffer.byteLength(command) > terminalLimits.commandBytes || /[\x00-\x1f\x7f-\x9f\u2028\u2029]/u.test(command)) {
-      throw code(400, "Provide a single terminal command under 2 KB.");
-    }
-
+    const command = runCommand(input.command, true);
     session.restarting = true;
-    session.lastSeen = Date.now();
+    session.lastSeen = now();
     session.reruns += 1;
     let candidate;
     let phase = "snapshot";
@@ -291,20 +332,15 @@ export function createPlaygroundTerminal({ sandboxFactory, template, apiKey, cap
       const created = await session.sandbox.commands.run("mktemp -d -- /tmp/gauntlex-run.XXXXXXXXXXXX", { ...sandboxUser, timeoutMs: 5_000 });
       const root = created.stdout.trim();
       if (!/^\/tmp\/gauntlex-run\.[A-Za-z0-9]{12}$/.test(root)) throw code(502, "Could not prepare the new run.");
-      await stage(session, root, project);
+      const script = await stage(session, root, project, command);
       if (session.closed) throw code(410, "The terminal has closed.");
 
       const previous = session.handle;
       phase = "shell";
-      candidate = await preparePTY(session, root, dimensions);
-      if (candidate.exited || session.closed) throw code(410, "The terminal has closed.");
-      phase = "command";
-      if (candidate.overflow) throw code(502, "The replacement shell produced too much output.");
-      await session.sandbox.pty.sendInput(candidate.handle.pid, Buffer.from(command + "\r"), {requestTimeoutMs: 5_000});
+      candidate = await preparePTY(session, root, dimensions, script);
       if (session.closed) throw code(410, "The terminal has closed.");
-      if (candidate.overflow) throw code(502, "The replacement shell produced too much output.");
       activatePTY(session, candidate, previous);
-      session.lastSeen = Date.now();
+      session.lastSeen = now();
       return {};
     } catch (error) {
       if (candidate?.handle && candidate.handle !== session.handle) void retirePTY(session, candidate.handle);
@@ -312,7 +348,7 @@ export function createPlaygroundTerminal({ sandboxFactory, template, apiKey, cap
       // Return a stage and a safe next step, not the provider's potentially
       // credential-bearing error text or the learner's command.
       const hint = phase === "snapshot" ? "Could not prepare the files for this run." :
-        phase === "shell" ? "The replacement shell did not start." : "The new shell did not accept the Run command.";
+        "The replacement shell did not start.";
       throw code(502, hint + " Your current terminal is still open. Try Run again.");
     } finally {
       session.restarting = false;
@@ -334,9 +370,9 @@ export function createPlaygroundTerminal({ sandboxFactory, template, apiKey, cap
     }
     if (input.action === "restart") return restart(session, input);
     if (input.action === "read") {
-      const now = Date.now();
-      if (now - session.readWindow >= 1_000) {
-        session.readWindow = now;
+      const current = now();
+      if (current - session.readWindow >= 1_000) {
+        session.readWindow = current;
         session.reads = 0;
       }
       if (++session.reads > 30) throw code(429, "Terminal output is temporarily busy.");
@@ -348,7 +384,7 @@ export function createPlaygroundTerminal({ sandboxFactory, template, apiKey, cap
       const first = session.cursor - session.output.length;
       const reset = cursor < first;
       const data = session.output.subarray(Math.max(0, cursor - first));
-      return {data: data.toString("base64"), cursor: session.cursor, closed: session.closed, ...(reset ? {reset} : {}), ...(waitMs > 0 ? {longPoll:true} : {})};
+      return {data: data.toString("base64"), cursor: session.cursor, closed: session.closed, running: !session.closed && !!session.running, ...(session.closeReason ? {reason:session.closeReason} : {}), ...(session.interrupted ? {interrupted:true} : {}), ...(reset ? {reset} : {}), ...(waitMs > 0 ? {longPoll:true} : {})};
     }
     if (input.action !== "write") throw code(400, "Invalid terminal action.");
     if (session.closed) throw code(410, "The terminal has closed.");
@@ -362,14 +398,14 @@ export function createPlaygroundTerminal({ sandboxFactory, template, apiKey, cap
     if ((!resized && !bytes.length) || bytes.length > terminalLimits.inputBytes || bytes.toString("base64") !== encoded) {
       throw code(400, "Invalid terminal input.");
     }
-    const now = Date.now();
-    if (now - session.inputWindow >= 1_000) {
-      session.inputWindow = now;
+    const current = now();
+    if (current - session.inputWindow >= 1_000) {
+      session.inputWindow = current;
       session.inputCount = 0;
     }
     if (session.writing || ++session.inputCount > 35) throw code(429, "Terminal input is temporarily busy.");
     session.writing = true;
-    session.lastSeen = now;
+    if (bytes.length) session.lastSeen = current;
     try {
       if (resized) await session.sandbox.pty.resize(session.handle.pid, resized, {requestTimeoutMs: 5_000});
       if (bytes.length) await session.sandbox.pty.sendInput(session.handle.pid, bytes, {requestTimeoutMs: 5_000});

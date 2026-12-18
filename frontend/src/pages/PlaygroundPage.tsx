@@ -38,7 +38,6 @@ export function PlaygroundPage() {
   const [position, setPosition] = useState({ line: 1, column: 1 });
   const [terminalTabs, setTerminalTabs] = useState([1]);
   const [activeTerminal, setActiveTerminal] = useState(1);
-  const [syncedWorkspace, setSyncedWorkspace] = useState<Record<number, string>>({});
   const [batch, setBatch] = useState(false);
   const [batchBusy, setBatchBusy] = useState(false);
   const [stdin, setStdin] = useState("");
@@ -47,14 +46,12 @@ export function PlaygroundPage() {
   const onceDialog = useRef<HTMLDialogElement>(null);
   const terminals = useRef(new Map<number, LiveTerminalHandle>());
   const terminalSequence = useRef(1);
-  const autoConnected = useRef(new Set<number>());
   const maxTerminalTabs = 2;
   const seenGuideKey = String(user?.id || "");
   const file = workspace.files.find(f => f.id === workspace.active);
   const runtime = file ? studioLanguage(file.path) : "plaintext";
   const facade = languageOption(runtime);
   const entryCommand = file && runCommand(file.path, workspace.files);
-  const sourceSignature = JSON.stringify([workspace.files, workspace.dirs]);
 
   useEffect(() => {
     if (shareId) return;
@@ -154,34 +151,21 @@ export function PlaygroundPage() {
   for (const path of [...workspace.dirs, ...workspace.files.map(f => f.path)]) for (let p = parentPath(path); p; p = parentPath(p)) allFolders.add(p);
   function profileSignIn() { setAuth(true); }
   const startLive = useCallback((command?: string, background = false, tab = activeTerminal) => {
-    if (!isSignedIn) { setAuth(true); return; }
-    if (batchInFlight.current) { setWorkspaceMessage("Wait for the one-off run to finish before opening a live terminal."); return; }
+    if (!isSignedIn) { setAuth(true); return false; }
+    if (batchInFlight.current) { setWorkspaceMessage("Wait for the one-off run to finish before opening a live terminal."); return false; }
     try {
       const snapshot = snapshotWorkspace(workspace.files, workspace.dirs);
       setWorkspaceMessage("");
       if (!background) setView("terminal");
       const handle = terminals.current.get(tab);
-      if (!handle) return;
-      setSyncedWorkspace(current => ({ ...current, [tab]: sourceSignature }));
-      autoConnected.current.add(tab);
+      if (!handle) return false;
       handle.start({ ...snapshot, command, background });
-    } catch (error) { setWorkspaceMessage(error instanceof Error ? error.message : "Couldn’t start a terminal."); }
-  }, [isSignedIn, workspace.files, workspace.dirs, sourceSignature, activeTerminal]);
-
-  useEffect(() => {
-    if (!isSignedIn || (shareId && file?.id !== "shared")) return;
-    const desktop = matchMedia("(min-width: 701px)");
-    const connect = () => {
-      if (!autoConnected.current.has(activeTerminal) && (desktop.matches || view === "terminal")) startLive(undefined, true);
-    };
-    // Wait until the terminal's mount/cleanup cycle has settled in development.
-    const timer = window.setTimeout(connect, 0);
-    desktop.addEventListener("change", connect);
-    return () => {
-      window.clearTimeout(timer);
-      desktop.removeEventListener("change", connect);
-    };
-  }, [isSignedIn, shareId, file?.id, startLive, view, activeTerminal]);
+      return true;
+    } catch (error) {
+      setWorkspaceMessage(error instanceof Error ? error.message : "Couldn’t start a terminal.");
+      return false;
+    }
+  }, [isSignedIn, workspace.files, workspace.dirs, activeTerminal]);
 
   function addTerminal() {
     if (!isSignedIn) { profileSignIn(); return; }
@@ -197,11 +181,6 @@ export function PlaygroundPage() {
     const next = terminalTabs.filter(tab => tab !== id);
     if (activeTerminal === id) setActiveTerminal(next.at(-1)!);
     setTerminalTabs(next);
-    autoConnected.current.delete(id);
-    setSyncedWorkspace(prev => {
-      const { [id]: _removed, ...keep } = prev;
-      return keep;
-    });
   }
 
   function terminalTabKey(event: React.KeyboardEvent<HTMLButtonElement>, id: number) {
@@ -340,7 +319,7 @@ export function PlaygroundPage() {
         </div>
         {terminalTabs.map(id => <div key={id} id={`gxide-terminal-panel-${id}`} className="gxide-terminal-panel" role="tabpanel" aria-labelledby={`gxide-terminal-tab-${id}`} hidden={id !== activeTerminal}>
           <LiveTerminal ref={handle => { if (handle) terminals.current.set(id, handle); else terminals.current.delete(id); }} signedIn={Boolean(isSignedIn)}
-            onReconnect={() => startLive(undefined, false, id)} stale={!!syncedWorkspace[id] && syncedWorkspace[id] !== sourceSignature}/>
+            onInputStart={() => startLive(undefined, true, id)}/>
         </div>)}
       </div>
     </main>

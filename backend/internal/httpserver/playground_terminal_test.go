@@ -61,6 +61,12 @@ func TestPlaygroundTerminalAuthenticatedProxy(t *testing.T) {
 	if stub.request["owner"] != hex.EncodeToString(owner[:]) || stub.request["action"] != "open" {
 		t.Fatalf("unexpected proxy envelope: %+v", stub.request)
 	}
+	stub.body = json.RawMessage(`{"id":"` + id + `","ran":true}`)
+	w = call(http.MethodPost, "", "", `{"cols":80,"rows":20,"files":{"a.py":"print(1)"},"command":"python3 a.py"}`)
+	if w.Code != http.StatusCreated || !strings.Contains(w.Body.String(), `"ran":true`) ||
+		stub.request["action"] != "open" || stub.request["command"] != "python3 a.py" {
+		t.Fatalf("open with quiet run: %d %s %+v", w.Code, w.Body, stub.request)
+	}
 	stub.body = json.RawMessage(`{"cursor":24,"data":"aGVsbG8=","closed":false}`)
 	w = call(http.MethodGet, id, "?cursor=12&waitMs=900", "")
 	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "aGVsbG8=") || stub.request["cursor"] != uint64(12) || stub.request["waitMs"] != uint64(900) || stub.request["id"] != id {

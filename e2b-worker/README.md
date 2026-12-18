@@ -68,16 +68,24 @@ needed for environments already running the `gauntlex-runtime` template.
 Browser API under `/api/playground/terminal`:
 
 - `POST /`: `{files: {"src/main.py": "..."}, dirs: ["src"], cols: 80, rows: 24}`
-  returns `201 {"id":"..."}`. `dirs` may be omitted.
+  returns `201 {"id":"..."}`. `dirs` may be omitted. When a single-line
+  `command` is included, the shell starts it before showing its prompt and
+  the response also includes `"ran":true`.
 - `GET /{id}?cursor=0`: returns base64 output, next byte cursor, and
   `closed`; `reset:true` indicates the cursor missed some retained output.
   Pass `&waitMs=900` to wait for output or closure at the current cursor instead
   of getting an immediate empty reply. The maximum is 1200 ms, with at most two
   waiting reads per session. Responses for nonzero waits include `longPoll:true`.
+  Closed sessions may also return a `reason`: `idle`, `expired`, `exit`,
+  `output`, or `error`. `running` tracks runs started with `command`; a
+  closed session may include `interrupted:true` when a Run was cut short.
+  Neither closure reasons nor private lifecycle markers are printed into the
+  shell output.
 - `PUT /{id}`: same snapshot and dimensions as start, plus a single-line
   `command` (at most 2048 bytes). Stages a fresh working directory in the
-  existing VM, prepares the new PTY and submits the command before retiring the old one. A
-  failed restart leaves the existing PTY open. The session ID and
+  existing VM, starts the command quietly in the new PTY, and retires the old
+  PTY only after the replacement confirms readiness. A failed restart leaves
+  the existing PTY open. The session ID and
   output cursor are unchanged; the browser may clear its display independently.
 - `POST /{id}`: send base64 `data`, a `cols`/`rows` pair, or both.
 - `DELETE /{id}`: terminate the sandbox and return `204`.
@@ -86,8 +94,10 @@ The initial snapshot becomes the PTY working directory. Terminal filesystem
 changes do not write back into the editor. Run stages a fresh snapshot so updated
 editor files and removed files are reflected without recreating the VM. Up to 30
 runs can use one terminal. Each session is limited
-to five minutes maximum and closes after 90 seconds without submitted input or
-a resize. Shell exit, explicit close, and the output limit also release it.
+to five minutes maximum. An idle shell closes after 90 seconds without input
+or terminal output, but a Run (including a program waiting for input) is protected
+from this idle cutoff until it finishes. Passive polling and resizing do not
+keep sessions alive. Shell exit, explicit close, and the output limit also release it.
 Sessions do not survive a worker restart. A learner can open two independent terminals at a
 time, and the worker allows at most four concurrent playground terminals.
 The existing curriculum check and one-shot execution routes are separate.
