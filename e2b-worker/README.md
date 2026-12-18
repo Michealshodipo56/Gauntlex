@@ -71,12 +71,20 @@ Browser API under `/api/playground/terminal`:
   returns `201 {"id":"..."}`. `dirs` may be omitted.
 - `GET /{id}?cursor=0`: returns base64 output, next byte cursor, and
   `closed`; `reset:true` indicates the cursor missed some retained output.
+  Pass `&waitMs=900` to wait for output or closure at the current cursor instead
+  of getting an immediate empty reply. The maximum is 1200 ms, with at most two
+  waiting reads per session. Responses for nonzero waits include `longPoll:true`.
+- `PUT /{id}`: same snapshot and dimensions as start, plus a single-line
+  `command` (at most 2048 bytes). Stages a fresh working directory in the
+  existing VM, replaces the PTY, and submits the command. The session ID and
+  output cursor are unchanged; the browser may clear its display independently.
 - `POST /{id}`: send base64 `data`, a `cols`/`rows` pair, or both.
 - `DELETE /{id}`: terminate the sandbox and return `204`.
 
 The initial snapshot becomes the PTY working directory. Terminal filesystem
-changes do not write back into the editor, and newer editor changes require
-starting a fresh terminal snapshot to be visible there. Each session is limited
+changes do not write back into the editor. Run stages a fresh snapshot so updated
+editor files and removed files are reflected without recreating the VM. Up to 30
+runs can use one terminal. Each session is limited
 to five minutes maximum and closes after 90 seconds without submitted input or
 a resize. Shell exit, explicit close, and the output limit also release it.
 Sessions do not survive a worker restart. A learner can open one terminal at a

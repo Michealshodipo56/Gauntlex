@@ -9,7 +9,9 @@ import (
 	"net/http"
 	"regexp"
 	"strconv"
+	"strings"
 	"time"
+	"unicode"
 
 	"github.com/Michealshodipo56/gauntlex/backend/internal/sandbox"
 	"github.com/go-chi/chi/v5"
@@ -49,12 +51,13 @@ func (s *Server) handlePlaygroundTerminal(w http.ResponseWriter, r *http.Request
 		return decoder.Decode(input) == nil && decoder.Decode(new(any)) == io.EOF
 	}
 	switch {
-	case id == "" && r.Method == http.MethodPost:
+	case (id == "" && r.Method == http.MethodPost) || (id != "" && r.Method == http.MethodPut):
 		input := struct {
-			Files map[string]string `json:"files"`
-			Dirs  []string          `json:"dirs"`
-			Cols  int               `json:"cols"`
-			Rows  int               `json:"rows"`
+			Files   map[string]string `json:"files"`
+			Dirs    []string          `json:"dirs"`
+			Cols    int               `json:"cols"`
+			Rows    int               `json:"rows"`
+			Command *string           `json:"command"`
 		}{}
 		if !decode(540_000, &input) || input.Files == nil || len(input.Files) > 64 || len(input.Dirs) > 100 ||
 			input.Cols < 2 || input.Cols > 400 || input.Rows < 2 || input.Rows > 200 {
@@ -76,7 +79,20 @@ func (s *Server) handlePlaygroundTerminal(w http.ResponseWriter, r *http.Request
 		if input.Dirs == nil {
 			input.Dirs = []string{}
 		}
-		payload["action"], payload["files"], payload["dirs"] = "open", input.Files, input.Dirs
+		action := "open"
+		if id != "" {
+			if input.Command == nil || strings.TrimSpace(*input.Command) == "" || len(*input.Command) > 2048 ||
+				strings.ContainsAny(*input.Command, "\u2028\u2029") || strings.ContainsFunc(*input.Command, unicode.IsControl) {
+				http.Error(w, "Provide a single terminal command under 2 KB.", http.StatusBadRequest)
+				return
+			}
+			action = "restart"
+			payload["command"] = *input.Command
+		} else if input.Command != nil {
+			http.Error(w, "Use an existing terminal for a run command.", http.StatusBadRequest)
+			return
+		}
+		payload["action"], payload["files"], payload["dirs"] = action, input.Files, input.Dirs
 		payload["cols"], payload["rows"] = input.Cols, input.Rows
 	case id != "" && r.Method == http.MethodGet:
 		cursor := r.URL.Query().Get("cursor")
@@ -90,6 +106,14 @@ func (s *Server) handlePlaygroundTerminal(w http.ResponseWriter, r *http.Request
 			}
 		}
 		payload["action"], payload["cursor"] = "read", value
+		if wait := r.URL.Query().Get("waitMs"); wait != "" {
+			ms, err := strconv.ParseUint(wait, 10, 16)
+			if err != nil || ms > 1200 {
+				http.Error(w, "Invalid terminal wait time.", http.StatusBadRequest)
+				return
+			}
+			payload["waitMs"] = ms
+		}
 	case id != "" && r.Method == http.MethodPost:
 		input := struct {
 			Data string `json:"data"`
@@ -111,7 +135,11 @@ func (s *Server) handlePlaygroundTerminal(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	ctx, cancel := context.WithTimeout(r.Context(), 28*time.Second)
+	deadline := 28 * time.Second
+	if r.Method == http.MethodGet {
+		deadline = 5 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), deadline)
 	defer cancel()
 	status, body, err := worker.PlaygroundTerminal(ctx, payload)
 	if err != nil {

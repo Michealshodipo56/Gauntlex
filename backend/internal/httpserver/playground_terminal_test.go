@@ -62,13 +62,17 @@ func TestPlaygroundTerminalAuthenticatedProxy(t *testing.T) {
 		t.Fatalf("unexpected proxy envelope: %+v", stub.request)
 	}
 	stub.body = json.RawMessage(`{"cursor":24,"data":"aGVsbG8=","closed":false}`)
-	w = call(http.MethodGet, id, "?cursor=12", "")
-	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "aGVsbG8=") || stub.request["cursor"] != uint64(12) || stub.request["id"] != id {
+	w = call(http.MethodGet, id, "?cursor=12&waitMs=900", "")
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "aGVsbG8=") || stub.request["cursor"] != uint64(12) || stub.request["waitMs"] != uint64(900) || stub.request["id"] != id {
 		t.Fatalf("read: %d %s %+v", w.Code, w.Body, stub.request)
 	}
 	w = call(http.MethodPost, id, "", `{"data":"Aw=="}`)
 	if w.Code != http.StatusOK || stub.request["data"] != "Aw==" || stub.request["action"] != "write" {
 		t.Fatalf("write: %d %+v", w.Code, stub.request)
+	}
+	w = call(http.MethodPut, id, "", `{"cols":80,"rows":20,"files":{"a.py":"print(2)"},"dirs":["src"],"command":"python3 a.py"}`)
+	if w.Code != http.StatusOK || stub.request["command"] != "python3 a.py" || stub.request["action"] != "restart" || stub.request["id"] != id {
+		t.Fatalf("restart: %d %+v", w.Code, stub.request)
 	}
 	w = call(http.MethodDelete, id, "", "")
 	if w.Code != http.StatusNoContent || w.Body.Len() != 0 || stub.request["action"] != "close" {
@@ -92,6 +96,14 @@ func TestPlaygroundTerminalRejectsUnknownIdentityAndInvalidCursor(t *testing.T) 
 	w = terminalRequestFor(t, s, http.MethodPost, "", "", `{"cols":80,"rows":20,"files":{},"owner":"alternate"}`, "learner")
 	if w.Code != http.StatusBadRequest {
 		t.Fatalf("unknown identity field: %d", w.Code)
+	}
+	w = terminalRequestFor(t, s, http.MethodGet, id, "?waitMs=1201", "", "learner")
+	if w.Code != http.StatusBadRequest {
+		t.Fatalf("wait time: %d", w.Code)
+	}
+	w = terminalRequestFor(t, s, http.MethodPut, id, "", `{"cols":80,"rows":20,"files":{},"command":"echo a\nls"}`, "learner")
+	if w.Code != http.StatusBadRequest {
+		t.Fatalf("multiline run command: %d", w.Code)
 	}
 	if stub.request != nil {
 		t.Fatal("invalid request reached worker")

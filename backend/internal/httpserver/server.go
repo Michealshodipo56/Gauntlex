@@ -130,6 +130,7 @@ func (s *Server) routes() {
 		r.Get("/special-events/active", s.handleSpecialEvent)
 		r.With(s.limitExpensive(8)).Post("/playground/terminal", s.handlePlaygroundTerminal)
 		r.Get("/playground/terminal/{terminalID}", s.handlePlaygroundTerminal)
+		r.Put("/playground/terminal/{terminalID}", s.handlePlaygroundTerminal)
 		r.Post("/playground/terminal/{terminalID}", s.handlePlaygroundTerminal)
 		r.Delete("/playground/terminal/{terminalID}", s.handlePlaygroundTerminal)
 		r.With(s.limitExpensive(30)).Post("/execute", s.handleExecute)

@@ -36,7 +36,7 @@ export async function apiFetch<T>(
   const isLongRunningRequest =
     path === "/api/guide" ||
     path === "/api/execute" ||
-    path === "/api/playground/terminal" ||
+    (path === "/api/playground/terminal" || (init.method === "PUT" && path.startsWith("/api/playground/terminal/"))) ||
     path === "/api/submissions" ||
     /^\/api\/courses\/[^/]+\/units\/[^/]+\/(check|terminal)$/.test(path);
   const timeoutMs = isLongRunningRequest ? 60_000 : 15_000;
