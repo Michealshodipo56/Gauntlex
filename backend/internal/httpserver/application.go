@@ -3,13 +3,16 @@ package httpserver
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/Michealshodipo56/gauntlex/backend/internal/sandbox"
 	"github.com/Michealshodipo56/gauntlex/backend/internal/store"
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 func requestUserID(w http.ResponseWriter, r *http.Request) (string, bool) {
@@ -43,7 +46,13 @@ func (s *Server) handleSaveProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p.UserID = id
+	p.Username = strings.ToLower(strings.TrimSpace(p.Username))
 	if err := s.store.SaveProfile(r.Context(), p); err != nil {
+		var duplicate *pgconn.PgError
+		if errors.Is(err, store.ErrUsernameTaken) || (errors.As(err, &duplicate) && duplicate.Code == "23505" && duplicate.ConstraintName == "profiles_username_key") {
+			http.Error(w, "That username is already taken. Please choose another.", http.StatusConflict)
+			return
+		}
 		http.Error(w, "failed to save profile", 500)
 		return
 	}

@@ -91,6 +91,9 @@ func (s *Server) routes() {
 	s.router.Get("/ready", s.handleReady)
 	s.router.Head("/ready", s.handleReady)
 	s.router.Get("/api/shares/{shareID}", s.handleGetShare)
+	s.router.With(limitSignupUsername).Post("/api/signup/username-availability", signupUsernameHandler(func(ctx context.Context, username string) (bool, error) {
+		return s.store.UsernameAvailable(ctx, username, "")
+	}))
 
 	s.router.Route("/api", func(r chi.Router) {
 		r.Use(requireAuth(s.auth))

@@ -13,17 +13,24 @@ import {
 } from "../lib/learningPaths";
 import { useLearningPaths } from "../lib/useLearningPaths";
 import { useUser } from "../lib/auth";
+import { useApi } from "../lib/useApi";
+import { ApiError } from "../lib/api";
+import { saveSignupProfile } from "../lib/saveSignupProfile";
+import { usernameTakenMessage } from "../lib/signupUsername";
 
 export function LearningPathsPage() {
   const learning = useLearningPaths();
   const { user } = useUser();
+  const api = useApi();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [pending, setPending] = useState("");
   const [error, setError] = useState("");
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileError, setProfileError] = useState("");
   const [draft, setDraft] = useState<SignupDraft | null>(() => {
     const saved = readSignupDraft(user?.primaryEmailAddress.emailAddress);
-    return saved &&
+    return user && saved &&
       (!saved.email ||
         saved.email === user?.primaryEmailAddress.emailAddress.toLowerCase())
       ? saved
@@ -34,10 +41,7 @@ export function LearningPathsPage() {
     setPending(path);
     setError("");
     try {
-      await learning.selectPath(path, draft);
-      sessionStorage.removeItem(SIGNUP_DRAFT_KEY);
-      if (draft?.email)
-        localStorage.removeItem(`${SIGNUP_DRAFT_KEY}:${draft.email}`);
+      await learning.selectPath(path);
       navigate(learningPathDestination(path));
     } catch (reason) {
       setError(
@@ -49,6 +53,54 @@ export function LearningPathsPage() {
       setPending("");
     }
   };
+  if (draft) {
+    return (
+      <main className="grid min-h-screen place-items-center bg-[#10121b] px-5 py-10 text-white">
+        <form className="w-full max-w-[460px] rounded-3xl border border-slate-700 bg-[#161923] p-7 sm:p-9"
+          onSubmit={async event => {
+            event.preventDefault();
+            setSavingProfile(true);
+            setProfileError("");
+            try {
+              await saveSignupProfile(api, draft);
+              try {
+                sessionStorage.removeItem(SIGNUP_DRAFT_KEY);
+                if (draft.email) localStorage.removeItem(`${SIGNUP_DRAFT_KEY}:${draft.email}`);
+              } catch { /* The API has already saved the profile. */ }
+              setDraft(null);
+            } catch (reason) {
+              setProfileError(reason instanceof ApiError && reason.status === 409
+                ? usernameTakenMessage
+                : "Couldn’t save your username. Retry or try a different one.");
+            } finally {
+              setSavingProfile(false);
+            }
+          }}>
+          <p className="text-xs font-bold uppercase tracking-widest text-lime">Account setup</p>
+          <h1 className="mt-3 text-3xl font-black">Confirm your username</h1>
+          <p className="mt-3 text-sm leading-6 text-slate-300">Welcome, {draft.firstName}. Save your username once before choosing your first course.</p>
+          <label className="mt-6 block text-sm font-semibold">
+            Username
+            <input autoComplete="username" required minLength={3} maxLength={30}
+              pattern="[a-zA-Z0-9_]{3,30}" title="3–30 letters, numbers, or underscores"
+              aria-describedby="confirm-username-status" aria-invalid={Boolean(profileError)}
+              value={draft.username} disabled={savingProfile}
+              onChange={event => {
+                setDraft({ ...draft, username: event.target.value });
+                setProfileError("");
+              }}
+              className="mt-2 w-full rounded-xl border border-slate-600 bg-[#11131d] px-4 py-3 text-white outline-none focus:border-lime" />
+          </label>
+          <p id="confirm-username-status" aria-live="polite" className={`mt-2 text-xs ${profileError ? "text-red-300" : "text-slate-400"}`}>
+            {profileError || "Use 3–30 letters, numbers, or underscores."}
+          </p>
+          <button type="submit" disabled={savingProfile} className="mt-6 w-full rounded-xl bg-lime px-4 py-3 text-sm font-bold text-[#10121b] disabled:opacity-50">
+            {savingProfile ? "Saving…" : "Save username and continue"}
+          </button>
+        </form>
+      </main>
+    );
+  }
   const visible = learningPaths.filter((path) =>
     `${path.name} ${path.subtitle || ""} ${path.description}`
       .toLowerCase()
@@ -75,28 +127,6 @@ export function LearningPathsPage() {
             Learn at your pace. Keep your progress.
           </div>
         </section>
-        {draft && (
-          <section className="mt-6 rounded-2xl border border-violet-200 bg-violet-50 p-5">
-            <p className="text-sm font-bold text-slate-900">
-              Welcome, {draft.firstName}. Your profile is ready.
-            </p>
-            <label className="mt-3 block text-xs text-slate-600">
-              Username
-              <input
-                aria-label="Your username"
-                value={draft.username}
-                maxLength={30}
-                onChange={(event) =>
-                  setDraft({ ...draft, username: event.target.value })
-                }
-                className="ml-3 rounded-lg border border-violet-200 bg-white px-3 py-2 text-sm text-slate-900"
-              />
-            </label>
-            <p className="mt-2 text-xs text-slate-500">
-              We’ll save your profile when you choose your first path.
-            </p>
-          </section>
-        )}
         <div className="mb-6 mt-9 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <h2 className="text-xl font-black text-slate-900">

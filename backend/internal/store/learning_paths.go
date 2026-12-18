@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -11,6 +12,29 @@ import (
 type LearningPaths struct {
 	ActivePath    string   `json:"activePath"`
 	EnrolledPaths []string `json:"enrolledPaths"`
+}
+
+var ErrUsernameTaken = errors.New("username already taken")
+
+// Public lookups exclude no users; saves exclude only the authenticated owner.
+func (s *Store) UsernameAvailable(ctx context.Context, username, owner string) (bool, error) {
+	var available bool
+	err := s.pool.QueryRow(ctx, `SELECT NOT EXISTS (SELECT 1 FROM profiles WHERE lower(username)=$1 AND ($2='' OR user_id<>$2))`, username, owner).Scan(&available)
+	return available, err
+}
+
+func (s *Store) ensureUsernameAvailable(ctx context.Context, username, owner string) error {
+	if username == "" {
+		return nil
+	}
+	available, err := s.UsernameAvailable(ctx, username, owner)
+	if err != nil {
+		return err
+	}
+	if !available {
+		return ErrUsernameTaken
+	}
+	return nil
 }
 
 func ValidLearningPath(id string) bool {
@@ -45,6 +69,10 @@ func (s *Store) LearningPaths(ctx context.Context, userID string) (*LearningPath
 func (s *Store) SelectLearningPath(ctx context.Context, userID, path, firstName, lastName, username string) error {
 	if !ValidLearningPath(path) {
 		return fmt.Errorf("this curriculum is not available yet")
+	}
+	username = strings.ToLower(strings.TrimSpace(username))
+	if err := s.ensureUsernameAvailable(ctx, username, userID); err != nil {
+		return err
 	}
 	if err := s.EnsureProfile(ctx, userID); err != nil {
 		return err

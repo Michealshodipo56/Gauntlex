@@ -51,7 +51,7 @@ func (s *Server) handleSelectLearningPath(w http.ResponseWriter, r *http.Request
 	}
 	if err := s.store.SelectLearningPath(r.Context(), id, input.Path, input.FirstName, input.LastName, input.Username); err != nil {
 		var dbErr *pgconn.PgError
-		if errors.As(err, &dbErr) && dbErr.Code == "23505" {
+		if errors.Is(err, store.ErrUsernameTaken) || (errors.As(err, &dbErr) && dbErr.Code == "23505") {
 			http.Error(w, "That username is already taken. Please choose another.", 409)
 			return
 		}

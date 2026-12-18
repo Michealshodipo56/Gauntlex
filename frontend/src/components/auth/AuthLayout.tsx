@@ -7,6 +7,8 @@ import { FcGoogle } from "react-icons/fc";
 import { SiGithub } from "react-icons/si";
 import boyImg from "../../assets/boy.webp";
 import { authDestination, readSignupDraft, signupCallbackURL, SIGNUP_DRAFT_KEY } from "../../lib/learningPaths";
+import { checkSignupUsername, usernameTakenMessage } from "../../lib/signupUsername";
+import { useSignupUsername } from "../../lib/useSignupUsername";
 
 interface AuthLayoutProps {
   mode: "sign-in" | "sign-up";
@@ -28,6 +30,14 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
   const [username, setUsername] = useState(draft?.username || "");
   const [step, setStep] = useState(1);
   const isProfileStep = !isSignIn && step === 1;
+  const availability = useSignupUsername(username, isProfileStep);
+  const usernameFeedback = availability === "taken" ? usernameTakenMessage
+    : availability === "available" ? "Username is available."
+    : availability === "checking" ? "Checking username…"
+    : availability === "unavailable" ? "We’ll confirm your username after sign-in, before courses."
+    : availability === "error" ? "Couldn’t check username availability. Press Next to retry."
+    : "Use 3–30 letters, numbers, or underscores.";
+
   const saveDraft = (signupEmail?: string) => {
     const value = JSON.stringify({ firstName: firstName.trim(), lastName: lastName.trim(), username: username.trim().toLowerCase(), email: signupEmail, createdAt: Date.now() });
     sessionStorage.setItem(SIGNUP_DRAFT_KEY, value);
@@ -46,7 +56,20 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
     setInfoMsg("");
     if (isProfileStep) {
       if (!firstName.trim() || !lastName.trim() || !/^[a-zA-Z0-9_]{3,30}$/.test(username.trim())) { setErrorMsg("Enter both names and a username of 3–30 letters, numbers, or underscores."); return; }
-      saveDraft(); setStep(2); return;
+      setIsSubmitting(true);
+      try {
+        if (await checkSignupUsername(username) === "taken") {
+          setErrorMsg(usernameTakenMessage);
+          return;
+        }
+        saveDraft();
+        setStep(2);
+      } catch {
+        setErrorMsg("Couldn’t check username availability. Please try again.");
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
     }
     setIsSubmitting(true);
 
@@ -58,9 +81,14 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
           setErrorMsg("Your account needs to be verified before you can sign in. Check your email for the verification link.");
           return;
         }
-        navigate(destination, { replace: true });
+        navigate(readSignupDraft(session.user.email) ? "/learn" : destination, { replace: true });
         return;
       } else {
+        if (await checkSignupUsername(username) === "taken") {
+          setStep(1);
+          setErrorMsg(usernameTakenMessage);
+          return;
+        }
         saveDraft(email.trim().toLowerCase());
         // Neon Auth needs an absolute, trusted same-site callback when the
         // signup request originates from a separate Auth host.
@@ -103,7 +131,14 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
   const handleOAuth = async (provider: "github" | "google") => {
     setErrorMsg(""); setIsSubmitting(true);
     try {
-      if (!isSignIn) saveDraft();
+      if (!isSignIn) {
+        if (await checkSignupUsername(username) === "taken") {
+          setStep(1);
+          setErrorMsg(usernameTakenMessage);
+          return;
+        }
+        saveDraft();
+      }
       authResultData(await authClient.signIn.social({ provider, callbackURL: new URL(destination, window.location.origin).toString() }));
     } catch (err: unknown) {
       console.error("OAuth note:", err);
@@ -319,7 +354,7 @@ export function AuthLayout({ mode }: AuthLayoutProps) {
                 { label: "First name", value: firstName, change: setFirstName, autoComplete: "given-name" },
                 { label: "Last name", value: lastName, change: setLastName, autoComplete: "family-name" },
                 { label: "Username", value: username, change: setUsername, autoComplete: "username" },
-              ].map(field => <label key={field.label} className="block text-xs font-semibold text-slate-300">{field.label}<span className="mt-2 flex items-center gap-3 rounded-xl border border-slate-700/80 bg-[#151722] px-4 py-3.5 focus-within:border-[#BDFB47]"><User size={17} className="shrink-0 text-slate-400"/><input required autoComplete={field.autoComplete} maxLength={field.label === "Username" ? 30 : 80} minLength={field.label === "Username" ? 3 : 1} pattern={field.label === "Username" ? "[a-zA-Z0-9_]{3,30}" : undefined} title={field.label === "Username" ? "3–30 letters, numbers, or underscores" : undefined} value={field.value} onChange={event => field.change(event.target.value)} className="min-w-0 w-full bg-transparent text-sm text-white outline-none"/></span></label>)}<p className="text-[11px] text-slate-500">Your username can contain letters, numbers, and underscores.</p></div>}
+              ].map(field => <label key={field.label} className="block text-xs font-semibold text-slate-300">{field.label}<span className="mt-2 flex items-center gap-3 rounded-xl border border-slate-700/80 bg-[#151722] px-4 py-3.5 focus-within:border-[#BDFB47]"><User size={17} className="shrink-0 text-slate-400"/><input required autoComplete={field.autoComplete} maxLength={field.label === "Username" ? 30 : 80} minLength={field.label === "Username" ? 3 : 1} pattern={field.label === "Username" ? "[a-zA-Z0-9_]{3,30}" : undefined} title={field.label === "Username" ? "3–30 letters, numbers, or underscores" : undefined} aria-describedby={field.label === "Username" ? "signup-username-status" : undefined} aria-invalid={field.label === "Username" && (availability === "taken" || errorMsg === usernameTakenMessage) || undefined} value={field.value} disabled={isSubmitting} onChange={event => { if (field.label === "Username") setErrorMsg(""); field.change(event.target.value); }} className="min-w-0 w-full bg-transparent text-sm text-white outline-none"/></span></label>)}<p id="signup-username-status" aria-live="polite" className={`text-xs ${availability === "taken" ? "text-red-300" : availability === "available" ? "text-lime" : "text-slate-400"}`}>{usernameFeedback}</p></div>}
 
               {/* Email Input */}
               {!isProfileStep && <>

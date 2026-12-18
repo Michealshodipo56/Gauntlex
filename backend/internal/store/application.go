@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -78,6 +79,10 @@ func (s *Store) Profile(ctx context.Context, userID string) (*Profile, error) {
 }
 
 func (s *Store) SaveProfile(ctx context.Context, p Profile) error {
+	p.Username = strings.ToLower(strings.TrimSpace(p.Username))
+	if err := s.ensureUsernameAvailable(ctx, p.Username, p.UserID); err != nil {
+		return err
+	}
 	_, err := s.pool.Exec(ctx, `INSERT INTO profiles(user_id,username,display_name,email,avatar_url,bio,public_profile,show_progress,updated_at)
 	VALUES($1,NULLIF($2,''),$3,$4,$5,$6,$7,$8,now()) ON CONFLICT(user_id) DO UPDATE SET username=EXCLUDED.username,display_name=EXCLUDED.display_name,email=EXCLUDED.email,avatar_url=EXCLUDED.avatar_url,bio=EXCLUDED.bio,public_profile=EXCLUDED.public_profile,show_progress=EXCLUDED.show_progress,updated_at=now()`, p.UserID, p.Username, p.DisplayName, p.Email, p.AvatarURL, p.Bio, p.PublicProfile, p.ShowProgress)
 	return err
