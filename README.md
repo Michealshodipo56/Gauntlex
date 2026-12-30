@@ -215,3 +215,7 @@ health checks.
 
 The equivalent Render endpoints are fallback checks and must not be used as the
 frontend's primary API origin while Oracle Cloud is healthy.
+
+## Creator
+
+Built by [Micheal Shodipo](https://michealshodipo.dev/) ([@Michealshodipo56](https://github.com/Michealshodipo56)).
