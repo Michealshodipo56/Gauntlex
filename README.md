@@ -219,3 +219,7 @@ frontend's primary API origin while Oracle Cloud is healthy.
 ## Creator
 
 Built by [Micheal Shodipo](https://michealshodipo.dev/) ([@Michealshodipo56](https://github.com/Michealshodipo56)).
+
+## License
+
+Gauntlex's original software and documentation are licensed under the [MIT License](LICENSE). Third-party dependencies, submodules, imported or derived curriculum content, and third-party assets remain subject to their own applicable terms; the MIT license does not grant rights in material owned by others.
