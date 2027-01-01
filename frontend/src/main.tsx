@@ -7,6 +7,7 @@ import { CurriculumProgressProvider } from "./lib/useCurriculumProgress";
 import App from "./App.tsx";
 import { LearningPathsProvider } from "./lib/useLearningPaths";
 import { NEON_AUTH_URL } from "./lib/auth.tsx";
+import { warmBackendOnVisit } from "./lib/backendWarmup";
 import "./index.css";
 
 function StartupFailure() {
@@ -59,6 +60,9 @@ class RootErrorBoundary extends Component<{ children: ReactNode }, { error: Erro
     return this.props.children;
   }
 }
+
+// Start warming before the React tree mounts, without awaiting the request.
+warmBackendOnVisit();
 
 const root = createRoot(document.getElementById("root")!);
 
