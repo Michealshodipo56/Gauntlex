@@ -12,8 +12,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/go-jose/go-jose/v3"
-	"github.com/go-jose/go-jose/v3/jwt"
+	"github.com/go-jose/go-jose/v4"
+	"github.com/go-jose/go-jose/v4/jwt"
 )
 
 type contextKey string
@@ -55,7 +55,7 @@ func newNeonJWTVerifier(authURL string) *neonJWTVerifier {
 }
 
 func (v *neonJWTVerifier) Verify(ctx context.Context, rawToken string) (string, error) {
-	parsed, err := jwt.ParseSigned(rawToken)
+	parsed, err := jwt.ParseSigned(rawToken, []jose.SignatureAlgorithm{jose.RS256, jose.ES256, jose.EdDSA})
 	if err != nil || len(parsed.Headers) != 1 {
 		return "", errors.New("malformed session token")
 	}
@@ -73,10 +73,17 @@ func (v *neonJWTVerifier) Verify(ctx context.Context, rawToken string) (string, 
 		return "", err
 	}
 
+	if key.Use != "" && key.Use != "sig" || key.Algorithm != "" && key.Algorithm != header.Algorithm {
+		return "", errors.New("unsupported session signing key")
+	}
+
 	var claims jwt.Claims
 	var neonClaims neonTokenClaims
 	if err := parsed.Claims(key.Key, &claims, &neonClaims); err != nil {
 		return "", errors.New("invalid session signature")
+	}
+	if claims.Expiry == nil {
+		return "", errors.New("session token has no expiry")
 	}
 	if err := claims.ValidateWithLeeway(jwt.Expected{Issuer: v.issuerURL, Time: time.Now()}, 30*time.Second); err != nil {
 		return "", errors.New("expired or invalid session token")
