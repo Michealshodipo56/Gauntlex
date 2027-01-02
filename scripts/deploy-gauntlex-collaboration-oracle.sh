@@ -2,6 +2,11 @@
 # Updates only the two existing Gauntlex services; no dependencies, schemas, or secrets are changed.
 set -Eeuo pipefail
 umask 077
+# This reviewed worker release may allocate metered E2B compute.
+[[ "${GAUNTLEX_VERIFY_E2B:-}" == "1" ]] || {
+  echo "Confirm the E2B allowance/cost and set GAUNTLEX_VERIFY_E2B=1 before this worker release. No changes made." >&2
+  exit 2
+}
 [[ "$(id -u)" == 0 && "$(uname -m)" == aarch64 ]] || { echo "Run on the existing Gauntlex ARM64 host as root."; exit 2; }
 target="${1:-}"
 prior="${2:-}"
@@ -82,13 +87,13 @@ cp -p "$binary" "$backup/server"
 cp -p "$worker_dir/src/server.mjs" "$backup/server.mjs"
 if [[ -f "$worker_dir/src/playground.mjs" ]]; then cp -p "$worker_dir/src/playground.mjs" "$backup/playground.mjs"; fi
 cp -p "$revision" "$backup/deployed-revision"
-ready() {
+live() {
   local url="$1"
   for attempt in {1..18}; do
     if curl -fs --max-time 5 "$url" >/dev/null; then return 0; fi
     sleep 2
   done
-  echo "Readiness failed: $url" >&2
+  echo "Liveness failed: $url" >&2
   return 1
 }
 swapped=1
@@ -97,7 +102,7 @@ for file in server.mjs playground.mjs; do
   mv -f "$worker_dir/src/$file.next" "$worker_dir/src/$file"
 done
 systemctl restart "$worker"
-ready http://127.0.0.1:8090/ready
+live http://127.0.0.1:8090/health
 
 # The migration is additive and non-destructive. Never drop a room table on rollback.
 if [[ ! -f "$migration" ]]; then
@@ -107,8 +112,8 @@ fi
 install -m 0755 "$work/server" "$binary.next"
 mv -f "$binary.next" "$binary"
 systemctl restart "$backend"
-ready http://127.0.0.1:8080/ready
-ready https://gauntlex-api.145-241-223-113.nip.io/ready
+live http://127.0.0.1:8080/health
+live https://gauntlex-api.145-241-223-113.nip.io/health
 GAUNTLEX_PUBLIC_API="https://gauntlex-api.145-241-223-113.nip.io" node --input-type=module <<'JS'
 import {randomBytes} from "node:crypto";
 const root=process.env.GAUNTLEX_PUBLIC_API+"/api/playground";
@@ -150,3 +155,4 @@ printf '%s\n' "$target" > "$revision.next"
 mv -f "$revision.next" "$revision"
 swapped=0
 echo "Gauntlex collaboration and guest terminals are live. Backend: $target"
+echo "Process liveness and explicitly opted-in E2B release smoke completed."

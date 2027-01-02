@@ -47,9 +47,24 @@ Do not put `E2B_API_KEY` in the frontend or in version control.
 
 ## Health checks
 
-- `/health` is a lightweight process liveness check.
-- `/ready` creates a small disposable sandbox and only reports ready after E2B
-  successfully executes it. Configure Render to monitor `/ready`.
+- `GET/HEAD /health` is lightweight process liveness. Configure Render and
+  deployment scripts to monitor this endpoint. It does not contact E2B.
+- `GET/HEAD /ready` requires the existing service token and observes the last
+  legitimate execution. It returns 503 with `providerState: "unverified"`
+  after boot until a genuine authenticated run or terminal opens successfully.
+  It reports `verified` after that success and `unavailable` after a provider
+  failure. It never provisions a sandbox or retries a probe.
+- The Go API's remote-worker readiness endpoint also requires service-token
+  authorization before contacting the worker. Public visitors and ordinary
+  health checks cannot trigger a provider readiness call.
+
+Do not use readiness as an automatic sandbox test or a deployment health gate.
+Validate actual execution only when the learner requests a run or an operator
+explicitly authorizes a bounded end-to-end execution and its provider usage.
+Historical Oracle worker-release scripts that contain real smoke tests or may
+restart a pre-fix worker require an explicit `GAUNTLEX_VERIFY_E2B=1` opt-in after
+confirming the allowance, and refuse to make changes otherwise. They still
+run their reviewed release gates when opted in.
 
 The API and worker must use the exact same `EXECUTION_SERVICE_TOKEN`. Generate
 it yourself with a cryptographically secure password generator; it is a shared

@@ -3,6 +3,11 @@
 # This script owns only gauntlex-backend and gauntlex-e2b-worker.
 set -Eeuo pipefail
 umask 077
+# This reviewed worker release may allocate metered E2B compute.
+[[ "${GAUNTLEX_VERIFY_E2B:-}" == "1" ]] || {
+  echo "Confirm the E2B allowance/cost and set GAUNTLEX_VERIFY_E2B=1 before this worker release. No changes made." >&2
+  exit 2
+}
 
 revision="${1:-}"
 expected_prior="${2:-}"
@@ -111,18 +116,16 @@ install -m 0644 "$release/src/e2b-worker/src/execution.mjs" "$worker.next"
 mv -f "$worker.next" "$worker"
 systemctl restart gauntlex-e2b-worker.service
 check_url http://127.0.0.1:8090/health
-check_url http://127.0.0.1:8090/ready
 
 install -m 0755 "$release/server" "$binary.next"
 mv -f "$binary.next" "$binary"
 systemctl restart gauntlex-backend.service
 check_url http://127.0.0.1:8080/health
-check_url http://127.0.0.1:8080/ready
 check_url "$api_url/health"
-check_url "$api_url/ready"
 systemctl is-active --quiet gauntlex-backend.service
 systemctl is-active --quiet gauntlex-e2b-worker.service
 printf '%s\n' "$revision" > "$root/deployed-revision"
 completed=1
 echo "DEPLOYED_BACKEND_REVISION=$revision"
 echo "ROLLBACK_DIR=$backup"
+echo "Process liveness verified; deployment did not request a provider readiness probe."
