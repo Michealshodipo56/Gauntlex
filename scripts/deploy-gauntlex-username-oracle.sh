@@ -65,13 +65,14 @@ swapped=1
 mv -f "$binary.next" "$binary"
 systemctl restart "$service"
 for attempt in {1..20}; do
-  if curl --silent --fail --max-time 6 "$api/ready" >/dev/null; then break; fi
+  if curl --silent --fail --max-time 6 "$api/health" >/dev/null; then break; fi
   sleep 2
 done
-curl --silent --show-error --fail --max-time 10 "$api/ready" >/dev/null
+curl --silent --show-error --fail --max-time 10 "$api/health" >/dev/null
 response="$(curl --silent --show-error --fail --max-time 10 -H 'Content-Type: application/json' -d '{"username":"gauntlex_deployment_probe"}' "$api/api/signup/username-availability")"
 [[ "$response" =~ ^\{\"available\":(true|false)\}$ ]]
 printf '%s\n' "$revision" > "$root/deployed-revision.next"
 mv -f "$root/deployed-revision.next" "$root/deployed-revision"
 swapped=0
 printf 'Gauntlex signup username check is live. Backend: %s\n' "$revision"
+echo "Process liveness verified; E2B provider execution is not automatically probed."

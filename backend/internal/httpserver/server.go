@@ -374,6 +374,10 @@ func (s *Server) handleReady(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "service dependencies are not configured", http.StatusServiceUnavailable)
 		return
 	}
+	if remote, ok := s.runner.(interface{ ReadinessAuthorized(string) bool }); ok && !remote.ReadinessAuthorized(r.Header.Get("Authorization")) {
+		http.Error(w, "operator authorization is required", http.StatusUnauthorized)
+		return
+	}
 	ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
 	defer cancel()
 	if err := s.store.Ping(ctx); err != nil {
@@ -384,7 +388,7 @@ func (s *Server) handleReady(w http.ResponseWriter, r *http.Request) {
 	if checker, ok := s.runner.(sandbox.ReadinessChecker); ok {
 		if err := checker.Ready(ctx); err != nil {
 			log.Printf("readiness execution check failed: %v", err)
-			http.Error(w, "execution service unavailable", http.StatusServiceUnavailable)
+			http.Error(w, "execution provider unverified or unavailable", http.StatusServiceUnavailable)
 			return
 		}
 	}

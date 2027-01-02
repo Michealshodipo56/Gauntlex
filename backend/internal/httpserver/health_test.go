@@ -5,6 +5,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/Michealshodipo56/gauntlex/backend/internal/sandbox"
+	"github.com/Michealshodipo56/gauntlex/backend/internal/store"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -59,5 +61,35 @@ func TestSecurityHeadersAndProductionCORS(t *testing.T) {
 	server.ServeHTTP(untrustedResponse, untrusted)
 	if untrustedResponse.Header().Get("Access-Control-Allow-Origin") != "" {
 		t.Fatalf("unconfigured Vercel preview origin was allowed")
+	}
+}
+
+func TestRemoteReadinessRejectsAnonymousBeforeContactingWorker(t *testing.T) {
+	calls := 0
+	worker := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer worker.Close()
+	runner := sandbox.NewRemoteRunner(worker.URL, "operator-readiness-secret")
+	// No actual DB is required: an unauthorized readiness request must be
+	// rejected before the database or execution worker is contacted.
+	server := New(&store.Store{}, nil, runner, nil, "https://app.example.com")
+	for _, method := range []string{http.MethodGet, http.MethodHead} {
+		req := httptest.NewRequest(method, "/ready", nil)
+		for _, token := range []string{"", "Bearer wrong-token"} {
+			req.Header.Set("Authorization", token)
+			recorder := httptest.NewRecorder()
+			server.ServeHTTP(recorder, req)
+			if recorder.Code != http.StatusUnauthorized {
+				t.Fatalf("anonymous readiness %s responded %d", method, recorder.Code)
+			}
+		}
+	}
+	if calls != 0 {
+		t.Fatalf("anonymous readiness contacted worker %d times", calls)
+	}
+	if !runner.ReadinessAuthorized("Bearer operator-readiness-secret") || runner.ReadinessAuthorized("operator-readiness-secret") {
+		t.Fatal("readiness authorization mismatch")
 	}
 }

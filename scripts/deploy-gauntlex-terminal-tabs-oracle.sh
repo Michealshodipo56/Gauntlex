@@ -2,6 +2,11 @@
 # Updates only the two existing Gauntlex services; no dependencies, schemas, or secrets are changed.
 set -Eeuo pipefail
 umask 077
+# This reviewed worker release may allocate metered E2B compute.
+[[ "${GAUNTLEX_VERIFY_E2B:-}" == "1" ]] || {
+  echo "Confirm the E2B allowance/cost and set GAUNTLEX_VERIFY_E2B=1 before this worker release. No changes made." >&2
+  exit 2
+}
 [[ "$(id -u)" == 0 && "$(uname -m)" == aarch64 ]] || { echo "Run on the existing Gauntlex ARM64 host as root."; exit 2; }
 target="${1:-}"
 prior="${2:-}"
@@ -63,20 +68,20 @@ node --check "$work/e2b-worker/src/playground.mjs"
 mkdir -p "$backup"
 if [[ -f "$worker_dir/src/playground.mjs" ]]; then cp -p "$worker_dir/src/playground.mjs" "$backup/playground.mjs"; fi
 cp -p "$revision" "$backup/deployed-revision"
-ready() {
+live() {
   local url="$1"
   for attempt in {1..18}; do
     if curl -fs --max-time 5 "$url" >/dev/null; then return 0; fi
     sleep 2
   done
-  echo "Readiness failed: $url" >&2
+  echo "Liveness failed: $url" >&2
   return 1
 }
 swapped=1
 install -m 0644 "$work/e2b-worker/src/playground.mjs" "$worker_dir/src/playground.mjs.next"
 mv -f "$worker_dir/src/playground.mjs.next" "$worker_dir/src/playground.mjs"
 systemctl restart "$worker"
-ready http://127.0.0.1:8090/ready
+live http://127.0.0.1:8090/health
 
 # Use the worker's existing local token without printing it or persisting it.
 worker_pid="$(systemctl show -P MainPID "$worker")"
@@ -142,11 +147,12 @@ try {
 } finally { if (id) await send({id,action:"close"}).catch(() => {}); }
 JS
 
-ready http://127.0.0.1:8080/ready
-ready https://gauntlex-api.145-241-223-113.nip.io/ready
+live http://127.0.0.1:8080/health
+live https://gauntlex-api.145-241-223-113.nip.io/health
 auth_status="$(curl -sS --max-time 10 -X PUT -o /dev/null -w '%{http_code}' https://gauntlex-api.145-241-223-113.nip.io/api/playground/terminal/00000000-0000-0000-0000-000000000000)"
 [[ "$auth_status" == 401 ]]
 printf '%s\n' "$target" > "$revision.next"
 mv -f "$revision.next" "$revision"
 swapped=0
 echo "Gauntlex terminal tabs and rerun fix are live. Backend: $target"
+echo "Process liveness and explicitly opted-in E2B release smoke completed."
