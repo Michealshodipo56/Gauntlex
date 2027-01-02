@@ -291,3 +291,18 @@ test("hero chapters support Home and End without stealing other keys", () => {
   assert.equal(previewKeyboardChapter("Escape", 0, 3), null);
   assert.equal(previewKeyboardChapter("ArrowRight", 0, 0), null);
 });
+
+const { accountStorageKey, accountKeys } = await load("../src/lib/accountStorage.ts");
+test("curriculum and settings storage cannot be reassigned between accounts",()=>{
+  const a=accountStorageKey("one","task-note","hello");
+  const b=accountStorageKey("two","task-note","hello");
+  const settings=accountStorageKey("one","settings");
+  const legacy="gauntlex-notes-hello";
+  const keys=[a,b,settings,legacy];
+  const storage={length:keys.length,key:index=>keys[index]??null};
+  assert.notEqual(a,b);
+  assert.deepEqual(accountKeys(storage,"one","task-note"),[a]);
+  assert.deepEqual(accountKeys(storage,"one"),[a,settings]);
+  assert.deepEqual(accountKeys(storage,"other"),[]);
+  assert.notEqual(accountStorageKey("a:b","task-file","hello"),accountStorageKey("a","b","task-file","hello"));
+});

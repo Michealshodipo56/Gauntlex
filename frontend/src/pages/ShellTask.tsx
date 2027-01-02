@@ -71,6 +71,7 @@ import {
   type WorkspaceState,
 } from "../lib/shellWorkspace";
 import { useApi } from "../lib/useApi";
+import { accountStorageKey } from "../lib/accountStorage";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
 import { useLearningPaths } from "../lib/useLearningPaths";
 
@@ -193,7 +194,8 @@ function ShellWorkspace({ unit, progress }: { unit: ShellUnit; progress: SavedPr
       </Centered>
     );
   if (!content) return <div className="grid min-h-screen place-items-center bg-[#080a12] text-slate-400">Loading task…</div>;
-  return <WorkspaceBody api={api} userId={userId} unit={unit} content={content} progress={progress} />;
+  if (!userId) return null;
+  return <WorkspaceBody key={`${userId}:${unit.slug}`} api={api} userId={userId} unit={unit} content={content} progress={progress} />;
 }
 
 function WorkspaceBody({
@@ -204,13 +206,13 @@ function WorkspaceBody({
   progress,
 }: {
   api: ReturnType<typeof useApi>;
-  userId: string | null;
+  userId: string;
   unit: ShellUnit;
   content: ShellUnitContent;
   progress: SavedProgress;
 }) {
   const storageKey = `gauntlex:shell:${userId || "anonymous"}:${unit.slug}`;
-  const notesKey = `gauntlex-notes-${unit.slug}`;
+  const notesKey = accountStorageKey(userId, "task-note", unit.slug);
   const sections = useMemo(() => shellBriefSections(content.brief), [content.brief]);
   const starter = useMemo(() => starterWorkspace(content.starter), [content.starter]);
 

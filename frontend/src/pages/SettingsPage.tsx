@@ -9,6 +9,7 @@ import { AppShell } from "../components/platform/AppShell";
 import { calculateStreak } from "../lib/curriculum";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
 import { useApi } from "../lib/useApi";
+import { accountKeys, accountStorageKey } from "../lib/accountStorage";
 import { Dialog } from "../components/platform/Dialog";
 import { getProfileImage } from "../lib/userProfile";
 
@@ -19,11 +20,10 @@ type Preferences = {
   publicProfile: boolean; showProgress: boolean;
 };
 
-const SETTINGS_KEY = "gauntlex-settings-v1";
 const defaults: Preferences = { displayName: "", username: "", bio: "Learning. Building. Getting better.", theme: "light", learning: true, assignments: true, mentions: true, updates: false, publicProfile: true, showProgress: true };
 
-function loadSettings() {
-  try { return { ...defaults, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}") } as Preferences; }
+function loadSettings(userId: string) {
+  try { return { ...defaults, ...JSON.parse(localStorage.getItem(accountStorageKey(userId, "settings")) || "{}") } as Preferences; }
   catch { return defaults; }
 }
 
@@ -50,10 +50,15 @@ function SettingsCard({ icon: Icon, title, detail, children }: { icon: typeof Us
 
 export function SettingsPage() {
   const { user } = useUser();
+  if (!user) return null;
+  return <SettingsBody key={user.id} userId={user.id}/>;
+}
+function SettingsBody({ userId }: { userId: string }) {
+  const { user } = useUser();
   const { signOut } = useAuthActions();
   const progress = useCurriculumProgress();
   const api = useApi();
-  const [prefs, setPrefs] = useState<Preferences>(loadSettings);
+  const [prefs, setPrefs] = useState<Preferences>(()=>loadSettings(userId));
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
@@ -102,7 +107,7 @@ export function SettingsPage() {
       api("/api/me/profile", { method: "PUT", body: JSON.stringify({ displayName: prefs.displayName, username: prefs.username, bio: prefs.bio, email: user?.primaryEmailAddress?.emailAddress || "", avatarUrl: profileImage, publicProfile: prefs.publicProfile, showProgress: prefs.showProgress }) }),
       api("/api/me/preferences", { method: "PUT", body: JSON.stringify({ theme: prefs.theme, learningNotifications: prefs.learning, assignmentNotifications: prefs.assignments, mentionNotifications: prefs.mentions, productNotifications: prefs.updates, learningPreferences: {} }) }),
     ]);
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(prefs)); document.documentElement.dataset.gauntlexTheme = prefs.theme;
+    localStorage.setItem(accountStorageKey(userId, "settings"), JSON.stringify(prefs)); document.documentElement.dataset.gauntlexTheme = prefs.theme;
     if (user && prefs.displayName.trim() && prefs.displayName.trim() !== user.fullName) {
       const parts = prefs.displayName.trim().split(/\s+/);
       await user.update({ firstName: parts[0], lastName: parts.slice(1).join(" ") || undefined }).catch(() => undefined);
@@ -114,7 +119,7 @@ export function SettingsPage() {
     finally { setSaving(false); }
   };
   const exportData = () => {
-    const payload = { exportedAt: new Date().toISOString(), profile: prefs, progress, notes: Object.keys(localStorage).filter(key => key.startsWith("gauntlex-notes-")).map(key => ({ key, content: localStorage.getItem(key) })) };
+    const payload = { exportedAt: new Date().toISOString(), profile: prefs, progress, notes: accountKeys(localStorage,userId,"task-note").map(key => ({ key, content: localStorage.getItem(key) })) };
     const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
     const anchor = document.createElement("a"); anchor.href = url; anchor.download = "gauntlex-data.json"; anchor.click(); URL.revokeObjectURL(url);
   };
@@ -130,9 +135,12 @@ export function SettingsPage() {
     }
   };
   const clearLocalTaskDrafts = () => {
-    const keys = Object.keys(localStorage);
-    for (const key of keys) {
-      if (key.startsWith("gauntlex-files-") || key.startsWith("gauntlex-code-")) localStorage.removeItem(key);
+    for (const kind of ["task-files", "task-code", "focused-code"]) {
+      for (const key of accountKeys(localStorage,userId,kind)) localStorage.removeItem(key);
+    }
+    // Shell workspaces were already user-scoped in the earlier release.
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith(`gauntlex:shell:${userId}:`)) localStorage.removeItem(key);
     }
   };
   const resetProgress = async () => {
