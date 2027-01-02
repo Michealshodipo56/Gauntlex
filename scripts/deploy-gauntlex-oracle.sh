@@ -87,12 +87,12 @@ git -C "$release/src" checkout --quiet --detach "$revision"
 [[ "$(git -C "$release/src" rev-parse HEAD)" == "$revision" ]]
 node --check "$release/src/e2b-worker/src/execution.mjs"
 
-toolchain="$root/releases/go1.26.3-linux-arm64"
+toolchain="$root/releases/go1.26.12-linux-arm64"
 if [[ ! -x "$toolchain/bin/go" ]]; then
-  archive="$release/go1.26.3.linux-arm64.tar.gz"
+  archive="$release/go1.26.12.linux-arm64.tar.gz"
   curl --fail --location --silent --show-error --retry 3 \
-    https://go.dev/dl/go1.26.3.linux-arm64.tar.gz --output "$archive"
-  echo "9d89a3ea57d141c2b22d70083f2c8459ba3890f2d9e818e7e933b75614936565  $archive" | sha256sum --check --status
+    https://go.dev/dl/go1.26.12.linux-arm64.tar.gz --output "$archive"
+  echo "f9d17b1a3568a74cf5ff519f43de64dd6b90460fb0fc875324b3df8aba991428  $archive" | sha256sum --check --status
   mkdir -p "$release/go-extract"
   tar -xzf "$archive" -C "$release/go-extract"
   mv "$release/go-extract/go" "$toolchain"
