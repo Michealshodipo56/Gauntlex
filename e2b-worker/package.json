@@ -9,7 +9,7 @@
     "template:build": "e2b template create gauntlex-runtime --dockerfile e2b.Dockerfile"
   },
   "dependencies": {
-    "e2b": "2.52.0"
+    "e2b": "2.68.0"
   },
   "devDependencies": {
     "@e2b/cli": "^2.21.0"
