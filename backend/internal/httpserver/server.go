@@ -203,7 +203,7 @@ func (s *Server) handleSavePlatformState(w http.ResponseWriter, r *http.Request)
 	var body struct {
 		State json.RawMessage `json:"state"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || !json.Valid(body.State) {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2_000_000)).Decode(&body); err != nil || !json.Valid(body.State) {
 		http.Error(w, "valid state is required", http.StatusBadRequest)
 		return
 	}
@@ -235,7 +235,7 @@ func (s *Server) handleGuide(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var input guideRequest
-	decoder := json.NewDecoder(r.Body)
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256_000))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&input); err != nil {
 		http.Error(w, "message is required", http.StatusBadRequest)

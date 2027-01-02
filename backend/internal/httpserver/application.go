@@ -41,7 +41,7 @@ func (s *Server) handleSaveProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var p store.Profile
-	if json.NewDecoder(r.Body).Decode(&p) != nil {
+	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4_000_000)).Decode(&p) != nil {
 		http.Error(w, "invalid profile", 400)
 		return
 	}
@@ -140,7 +140,7 @@ func (s *Server) handleSaveNote(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var n store.Note
-	if json.NewDecoder(r.Body).Decode(&n) != nil || n.Title == "" {
+	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 1_000_000)).Decode(&n) != nil || strings.TrimSpace(n.Title) == "" || len(n.Title) > 500 || len(n.Content) > 250_000 {
 		http.Error(w, "title is required", 400)
 		return
 	}
@@ -302,7 +302,7 @@ func (s *Server) handleCreateShare(w http.ResponseWriter, r *http.Request) {
 		Language string `json:"language"`
 		Code     string `json:"code"`
 	}
-	if json.NewDecoder(r.Body).Decode(&input) != nil || input.Language == "" || input.Code == "" || len(input.Code) > 100000 {
+	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 700_000)).Decode(&input) != nil || input.Language == "" || len(input.Language) > 40 || input.Code == "" || len(input.Code) > 100000 {
 		http.Error(w, "valid language and code are required", 400)
 		return
 	}
@@ -314,6 +314,7 @@ func (s *Server) handleCreateShare(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 201, share)
 }
 func (s *Server) handleGetShare(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	share, err := s.store.PlaygroundShare(r.Context(), chi.URLParam(r, "shareID"))
 	if err != nil {
 		http.Error(w, "failed to load share", 500)
