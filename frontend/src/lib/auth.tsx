@@ -40,7 +40,6 @@ export type GauntlexUser = {
   primaryEmailAddress: { emailAddress: string };
   update: (input: { firstName: string; lastName?: string }) => Promise<unknown>;
   setProfileImage: (input: { file: File }) => Promise<string>;
-  delete: () => Promise<unknown>;
 };
 
 function fileAsDataURL(file: File) {
@@ -70,7 +69,6 @@ function mapUser(user: SessionUser | undefined): GauntlexUser | null {
       authResultData(await authClient.updateUser({ image }));
       return image;
     },
-    delete: async () => authResultData(await authClient.deleteUser()),
   };
 }
 
