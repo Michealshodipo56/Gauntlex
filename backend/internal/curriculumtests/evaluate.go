@@ -86,7 +86,7 @@ func TestGauntlexHidden(t *testing.T) {
     command.Stdin = strings.NewReader(item.Stdin)
     output, err := command.CombinedOutput()
     if err != nil { t.Fatalf("case %d did not run successfully", index+1) }
-    if normalize(string(output)) != normalize(item.Expected) { t.Fatalf("case %d output did not match", index+1) }
+    if ` + fmt.Sprintf("%t", spec.ExactOutput) + ` && string(output) != item.Expected || !` + fmt.Sprintf("%t", spec.ExactOutput) + ` && normalize(string(output)) != normalize(item.Expected) { t.Fatalf("case %d output did not match", index+1) }
   }
 }
 `, nil
@@ -161,11 +161,11 @@ func runSuite(ctx context.Context, runner sandbox.Runner, lang sandbox.Language,
 			if result.Stderr != "" {
 				fmt.Fprintf(&stderr, "=== case %d ===\n%s\n", i+1, result.Stderr)
 			}
-			if result.TimedOut || result.ExitCode != 0 || normalize(result.Stdout) != normalize(item.Expected) {
+			if result.TimedOut || result.ExitCode != 0 || !outputMatches(spec.ExactOutput, result.Stdout, item.Expected) {
 				summary := fmt.Sprintf("Hidden test %d failed.", i+1)
 				if result.TimedOut {
 					summary = "Hidden tests timed out."
-				} else if normalize(result.Stdout) != normalize(item.Expected) {
+				} else if !outputMatches(spec.ExactOutput, result.Stdout, item.Expected) {
 					summary = fmt.Sprintf("Hidden test %d produced unexpected output.", i+1)
 				}
 				return &Report{
@@ -229,4 +229,13 @@ func copyFiles(files map[string]string) map[string]string {
 		next[name] = content
 	}
 	return next
+}
+
+// Strict authored tasks compare raw bytes. Other legacy suites preserve their
+// existing comparison semantics until each task is reviewed separately.
+func outputMatches(exact bool, actual, expected string) bool {
+	if exact {
+		return actual == expected
+	}
+	return normalize(actual) == normalize(expected)
 }

@@ -13,10 +13,11 @@ type caseSpec struct {
 }
 
 type suite struct {
-	Kind     string // stdout | go_test | js_test | py_test
-	Expected string
-	Cases    []caseSpec
-	TestFile string
+	Kind        string // stdout | go_test | js_test | py_test
+	Expected    string
+	ExactOutput bool
+	Cases       []caseSpec
+	TestFile    string
 }
 
 func suiteFor(slug string) (suite, bool) {
@@ -24,17 +25,28 @@ func suiteFor(slug string) (suite, bool) {
 	return item, ok
 }
 
+// Fixed-output introductory programs must match the authored stdout bytes,
+// including an explicitly required (or explicitly forbidden) line terminator.
+// Extra command-line arguments must not change their fixed output.
+func exactStdout(expected string) suite {
+	return suite{Kind: "stdout", ExactOutput: true, Cases: []caseSpec{
+		{Expected: expected},
+		{Args: []string{"a", "b"}, Expected: expected},
+		{Args: []string{"a", "b", "c"}, Expected: expected},
+	}}
+}
+
 var catalog = map[string]suite{
-	"hello":                {Kind: "stdout", Expected: "Hello World!"},
-	"displayp":             {Kind: "stdout", Expected: "P"},
-	"displays":             {Kind: "stdout", Expected: "S"},
-	"only1":                {Kind: "stdout", Expected: "1"},
-	"onlya":                {Kind: "stdout", Expected: "a"},
-	"onlyb":                {Kind: "stdout", Expected: "B"},
-	"onlyf":                {Kind: "stdout", Expected: "f"},
-	"onlyz":                {Kind: "stdout", Expected: "z"},
-	"printalphabet":        {Kind: "stdout", Expected: "abcdefghijklmnopqrstuvwxyz"},
-	"printreversealphabet": {Kind: "stdout", Expected: "zyxwvutsrqponmlkjihgfedcba"},
+	"hello":                exactStdout("Hello World!\n"),
+	"displayp":             exactStdout("P\n"),
+	"displays":             exactStdout("S\n"),
+	"only1":                exactStdout("1"),
+	"onlya":                exactStdout("a"),
+	"onlyb":                exactStdout("B"),
+	"onlyf":                exactStdout("f"),
+	"onlyz":                exactStdout("z"),
+	"printalphabet":        exactStdout("abcdefghijklmnopqrstuvwxyz\n"),
+	"printreversealphabet": exactStdout("zyxwvutsrqponmlkjihgfedcba\n"),
 	"printnbr": {Kind: "go_test", TestFile: `package ` + "{{pkg}}" + `
 import "bytes"
 import "io"
