@@ -1,5 +1,5 @@
-import { createAuthClient } from "@neondatabase/auth";
-import { BetterAuthReactAdapter } from "@neondatabase/auth/react/adapters";
+import { createAuthClient } from "@neon/auth";
+import { BetterAuthReactAdapter } from "@neon/auth/react/adapters";
 import { useMemo, type ReactNode } from "react";
 
 export const NEON_AUTH_URL = (import.meta.env.VITE_NEON_AUTH_URL || "").replace(/\/$/, "");
