@@ -3,6 +3,7 @@ package sandbox
 import (
 	"bytes"
 	"context"
+	"crypto/subtle"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -21,6 +22,14 @@ type RemoteRunner struct {
 
 func NewRemoteRunner(url, token string) *RemoteRunner {
 	return &RemoteRunner{URL: strings.TrimRight(url, "/"), Token: token, Client: &http.Client{Timeout: 50 * time.Second}}
+}
+
+// ReadinessAuthorized keeps anonymous requests to the public API from waking
+// an isolated worker. The existing server-to-server token is also required by
+// the worker's own read-only readiness endpoint.
+func (r *RemoteRunner) ReadinessAuthorized(header string) bool {
+	supplied, ok := strings.CutPrefix(header, "Bearer ")
+	return ok && r.Token != "" && subtle.ConstantTimeCompare([]byte(supplied), []byte(r.Token)) == 1
 }
 
 func (r *RemoteRunner) Ready(ctx context.Context) error {
