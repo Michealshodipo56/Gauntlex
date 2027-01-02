@@ -13,7 +13,7 @@ const { mergeNotebookNotes, reconcileSavedNote } = await load("../src/lib/notebo
 const { menuPosition } = await load("../src/lib/menuPosition.ts");
 const { previewCanPlay, previewKeyboardChapter } = await load("../src/lib/heroPreview.ts");
 const { experimentGreeting } = await load("../src/lib/landingExperiment.ts");
-const { resolveApiBaseUrl } = await load("../src/lib/api.ts");
+const { resolveApiBaseUrl, requestTimeoutMs } = await load("../src/lib/api.ts");
 const { siteUrl, absoluteAsset, sharePreview } = await load("../src/lib/siteMeta.ts");
 const { markdownToHtml } = await load("../src/lib/markdown.ts");
 const { learningPaths, findLearningPath, learningPathDestination, authDestination, signupCallbackURL, readSignupDraft, SIGNUP_DRAFT_KEY } = await load("../src/lib/learningPaths.ts");
@@ -305,4 +305,14 @@ test("curriculum and settings storage cannot be reassigned between accounts",()=
   assert.deepEqual(accountKeys(storage,"one"),[a,settings]);
   assert.deepEqual(accountKeys(storage,"other"),[]);
   assert.notEqual(accountStorageKey("a:b","task-file","hello"),accountStorageKey("a","b","task-file","hello"));
+});
+
+
+test("Render cold starts and audit requests have bounded appropriate deadlines",()=>{
+ const render="https://gauntlex-np5w.onrender.com", now=700_000;
+ assert.equal(requestTimeoutMs("/api/signup/username-availability","POST",render,now,0),75_000);
+ assert.equal(requestTimeoutMs("/api/me/profile","GET",render,now,now-1000),15_000);
+ assert.equal(requestTimeoutMs("/api/audit-sessions/a/answers","POST",render,now,now-1000),60_000);
+ assert.equal(requestTimeoutMs("/api/courses/typescript/units/one/complete","POST",render,now,0),100_000);
+ assert.equal(requestTimeoutMs("/api/me/profile","GET","https://gauntlex-api.example",now,0),15_000);
 });

@@ -77,11 +77,20 @@ function mapUser(user: SessionUser | undefined): GauntlexUser | null {
 export async function getAuthToken() {
   // Fetch Neon's dedicated short-lived JWT. The session object's token is an
   // opaque Better Auth session credential and cannot be verified with JWKS.
-  const response = await fetch(`${authURL}/token`, {
-    method: "GET",
-    credentials: "include",
-    headers: { Accept: "application/json" },
-  });
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 30_000);
+  let response: Response;
+  try {
+    response = await fetch(`${authURL}/token`, {
+      method: "GET",
+      credentials: "include",
+      headers: { Accept: "application/json" },
+      signal: controller.signal,
+    });
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error("Authentication took too long. Please retry.");
+    throw error;
+  } finally { window.clearTimeout(timer); }
   if (response.status === 401) return null;
   if (!response.ok) throw new Error("Unable to create a Neon access token.");
   const data = await response.json() as { token?: string };

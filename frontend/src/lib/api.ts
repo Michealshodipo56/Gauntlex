@@ -8,6 +8,21 @@ export function resolveApiBaseUrl(raw: string | undefined): string {
 }
 
 const API_BASE_URL = resolveApiBaseUrl(import.meta.env?.VITE_API_BASE_URL);
+let lastBackendResponseAt = 0;
+
+export function requestTimeoutMs(path: string, method = "GET", apiBase = API_BASE_URL, now = Date.now(), lastResponseAt = lastBackendResponseAt) {
+  const long = path === "/api/guide" || path === "/api/execute" || path === "/api/submissions" ||
+    /^\/api\/submissions\/[^/]+\/audit-session$/.test(path) ||
+    /^\/api\/audit-sessions\/[^/]+\/answers$/.test(path) ||
+    /^\/api\/courses\/[^/]+\/units\/[^/]+\/(check|terminal|complete)$/.test(path) ||
+    /^\/api\/playground\/(?:guest\/)?terminal$/.test(path) ||
+    (method === "PUT" && /^\/api\/playground\/(?:guest\/)?terminal\//.test(path));
+  // A sleeping Render process may need about a minute before serving a normal
+  // request. Never retry a mutation automatically; merely allow its first response.
+  const coldRender = /^https:\/\/[^/]+\.onrender\.com(?:\/|$)/i.test(apiBase) &&
+    (!lastResponseAt || now - lastResponseAt > 10 * 60_000);
+  return coldRender ? (long ? 100_000 : 75_000) : (long ? 60_000 : 15_000);
+}
 
 export class ApiError extends Error {
   status: number;
@@ -29,17 +44,7 @@ export async function apiFetch<T>(
   init: RequestInit = {},
 ): Promise<T> {
   const controller = new AbortController();
-  // Model providers can legitimately take longer than normal JSON endpoints,
-  // especially while the Render service is warming up.
-  // Sandboxed runs start a fresh microVM, so checks and terminal commands need
-  // longer than ordinary JSON requests.
-  const isLongRunningRequest =
-    path === "/api/guide" ||
-    path === "/api/execute" ||
-    (/^\/api\/playground\/(?:guest\/)?terminal$/.test(path) || (init.method === "PUT" && /^\/api\/playground\/(?:guest\/)?terminal\//.test(path))) ||
-    path === "/api/submissions" ||
-    /^\/api\/courses\/[^/]+\/units\/[^/]+\/(check|terminal)$/.test(path);
-  const timeoutMs = isLongRunningRequest ? 60_000 : 15_000;
+  const timeoutMs = requestTimeoutMs(path, init.method);
   let timedOut = false;
   const timeout = window.setTimeout(() => {
     timedOut = true;
@@ -62,6 +67,7 @@ export async function apiFetch<T>(
       },
     });
     body = await res.text();
+    if (res.status < 500) lastBackendResponseAt = Date.now();
   } catch (error) {
     if (timedOut) {
       throw new ApiError(408, "The request took too long. Please retry.");
