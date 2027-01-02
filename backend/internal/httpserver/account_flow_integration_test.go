@@ -59,6 +59,37 @@ func TestAccountFlowOwnershipAndSharing(t *testing.T) {
 	if res := call("GET", "/api/notes", a, nil, 200); !strings.Contains(res.Body.String(), "edited") {
 		t.Fatal("edit did not persist")
 	}
+	call("GET", "/api/me/export", "", nil, 401)
+	call("PUT", "/api/me/learning-paths", a, map[string]string{"path": "full-stack"}, 200)
+	call("PUT", "/api/me/learning-paths", a, map[string]string{"path": "shell"}, 200)
+	call("POST", "/api/notes", b, store.Note{Title: "Other account's note", Content: "other-learner-only"}, 200)
+	exported := call("GET", "/api/me/export", a, nil, 200)
+	var data struct {
+		Profile          store.Profile                      `json:"profile"`
+		Preferences      store.Preferences                  `json:"preferences"`
+		LearningPaths    store.LearningPaths                `json:"learningPaths"`
+		Progress         *store.ProgressSnapshot            `json:"progress"`
+		ProgressByCourse map[string]*store.ProgressSnapshot `json:"progressByCourse"`
+		Notes            []store.Note                       `json:"notes"`
+	}
+	if err := json.Unmarshal(exported.Body.Bytes(), &data); err != nil {
+		t.Fatal(err)
+	}
+	if exported.Header().Get("Cache-Control") != "private, no-store" ||
+		data.Profile.Username != "qa_one" || data.Preferences.Theme != "dark" ||
+		data.LearningPaths.ActivePath != "shell" ||
+		data.ProgressByCourse["shell"] == nil || data.ProgressByCourse["full-stack"] == nil ||
+		data.Progress == nil || data.Progress.Current != data.ProgressByCourse["shell"].Current ||
+		len(data.Notes) != 1 || data.Notes[0].ID != note.ID || data.Notes[0].Content != "edited" ||
+		strings.Contains(exported.Body.String(), "other-learner-only") {
+		t.Fatal("export omitted account data or mixed another learner's data")
+	}
+	if res := call("GET", "/api/me/learning-paths", a, nil, 200); !strings.Contains(res.Body.String(), `"activePath":"shell"`) {
+		t.Fatal("export changed active learning path")
+	}
+	if res := call("GET", "/api/me/export", b, nil, 200); strings.Contains(res.Body.String(), note.ID) || strings.Contains(res.Body.String(), "qa_one") {
+		t.Fatal("export returned another learner's profile or notes")
+	}
 	// Existing workspace execution is a real local process with synthetic code,
 	// never a cloud sandbox. The auth middleware still validates local test JWTs.
 	res := call("POST", "/api/execute", a, map[string]any{"language": "javascript", "files": map[string]string{"main.js": "console.log(7*6)"}, "runFile": "main.js"}, 200)

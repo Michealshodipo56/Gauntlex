@@ -131,6 +131,7 @@ func (s *Server) routes() {
 		r.Get("/me/platform-state", s.handleGetPlatformState)
 		r.Put("/me/platform-state", s.handleSavePlatformState)
 		r.Get("/me/profile", s.handleProfile)
+		r.With(s.limitExpensive("account-export", 3)).Get("/me/export", s.handleAccountExport)
 		r.Put("/me/profile", s.handleSaveProfile)
 		r.Delete("/me", s.handleDeleteMe)
 		r.Get("/me/preferences", s.handlePreferences)
