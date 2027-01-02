@@ -47,6 +47,10 @@ func (s *Server) handleSaveProfile(w http.ResponseWriter, r *http.Request) {
 	}
 	p.UserID = id
 	p.Username = strings.ToLower(strings.TrimSpace(p.Username))
+	if p.Username != "" && !learningUsername.MatchString(p.Username) {
+		http.Error(w, "Use 3–30 letters, numbers, or underscores.", http.StatusBadRequest)
+		return
+	}
 	if err := s.store.SaveProfile(r.Context(), p); err != nil {
 		var duplicate *pgconn.PgError
 		if errors.Is(err, store.ErrUsernameTaken) || (errors.As(err, &duplicate) && duplicate.Code == "23505" && duplicate.ConstraintName == "profiles_username_key") {

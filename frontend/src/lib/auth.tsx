@@ -54,12 +54,13 @@ function fileAsDataURL(file: File) {
 
 function mapUser(user: SessionUser | undefined): GauntlexUser | null {
   if (!user) return null;
-  const fullName = user.name || user.email.split("@")[0] || "Learner";
+  const fullName = user.name || "Learner";
   return {
     id: user.id,
     fullName,
     firstName: fullName.split(/\s+/)[0] || fullName,
-    username: user.email.split("@")[0] || "learner",
+    // The real username belongs to the Gauntlex profile, not the email address.
+    username: "",
     imageUrl: user.image || "",
     createdAt: user.createdAt,
     primaryEmailAddress: { emailAddress: user.email },

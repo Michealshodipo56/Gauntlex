@@ -84,11 +84,11 @@ export function SettingsPage() {
       api<{theme:Theme;learningNotifications:boolean;assignmentNotifications:boolean;mentionNotifications:boolean;productNotifications:boolean}>("/api/me/preferences"),
     ]).then(([profile, preferences]) => setPrefs(current => cancelled || hasUnsavedEdits.current || version !== editVersion.current ? current : ({ ...current,
       displayName: profile.displayName || user.fullName || user.firstName || "",
-      username: profile.username || user.username || user.primaryEmailAddress?.emailAddress.split("@")[0] || "",
+      username: profile.username || "",
       bio: profile.bio ?? current.bio, publicProfile: profile.publicProfile, showProgress: profile.showProgress,
       theme: preferences.theme, learning: preferences.learningNotifications, assignments: preferences.assignmentNotifications,
       mentions: preferences.mentionNotifications, updates: preferences.productNotifications,
-    }))).catch(() => { if (!cancelled) setSaveError("Could not load account settings. Your edits will stay here while you reconnect."); setPrefs(current => cancelled || hasUnsavedEdits.current || version !== editVersion.current ? current : ({ ...current, displayName: current.displayName || user.fullName || user.firstName || "", username: current.username || user.username || user.primaryEmailAddress?.emailAddress.split("@")[0] || "" })); });
+    }))).catch(() => { if (!cancelled) setSaveError("Could not load account settings. Your edits will stay here while you reconnect."); setPrefs(current => cancelled || hasUnsavedEdits.current || version !== editVersion.current ? current : ({ ...current, displayName: current.displayName || user.fullName || user.firstName || "", username: current.username || "" })); });
     return () => { cancelled = true; };
   }, [api, user]);
 
@@ -107,6 +107,7 @@ export function SettingsPage() {
       const parts = prefs.displayName.trim().split(/\s+/);
       await user.update({ firstName: parts[0], lastName: parts.slice(1).join(" ") || undefined }).catch(() => undefined);
     }
+    window.dispatchEvent(new Event("gauntlex-profile-changed"));
     setSaved(version === editVersion.current);
     if (version === editVersion.current) hasUnsavedEdits.current = false;
     } catch (error) { setSaveError(error instanceof Error ? error.message : "Changes could not be saved. Please try again."); }
