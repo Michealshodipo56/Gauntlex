@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: npm
           cache-dependency-path: e2b-worker/package-lock.json
       - run: npm ci
@@ -26,3 +26,16 @@ jobs:
       - name: Build production worker image
         working-directory: .
         run: docker build -f e2b-worker/Dockerfile -t gauntlex-e2b-worker:ci e2b-worker
+
+      - name: Verify offline pytest wheels in production image
+        working-directory: .
+        run: |
+          docker run --rm --network none --entrypoint node gauntlex-e2b-worker:ci -e '
+            const fs = require("node:fs");
+            const wheels = fs.readdirSync("/app/wheels");
+            for (const prefix of ["pytest-8.4.2-", "iniconfig-", "packaging-", "pluggy-", "pygments-"]) {
+              const file = wheels.find(name => name.startsWith(prefix) && name.endsWith(".whl"));
+              if (!file || fs.statSync("/app/wheels/" + file).size === 0) throw Error("Missing offline wheel: " + prefix);
+            }
+            console.log("All pinned offline wheels are present in the production worker image");
+          '
