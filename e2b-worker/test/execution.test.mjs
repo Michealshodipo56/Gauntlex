@@ -4,9 +4,10 @@ import { createExecutor, validateSubmission } from "../src/execution.mjs";
 
 test("Python tests install bundled pytest when the runtime lacks it", async () => {
   const commands = [];
+  const uploaded = [];
   let envs;
   const execute = createExecutor({ apiKey: "test-key", sandboxFactory: async () => ({
-    files: { write: async () => {} },
+    files: { write: async files => uploaded.push(...files) },
     commands: { run: async (command, options) => {
       commands.push(command);
       envs = options?.envs || envs;
@@ -17,7 +18,12 @@ test("Python tests install bundled pytest when the runtime lacks it", async () =
   }) });
   const result = await execute({ language: "python", mode: "test", files: { "starter/main.py": "print('Hello, world!')\n", "tests/test_main.py": "def test_ok():\n    assert True\n" } });
   assert.equal(result.passed, true);
-  assert.ok(commands.some((command) => command.includes("pip install")));
+  assert.ok(commands.some((command) => command.includes("pip install") && command.includes("--no-index") && command.includes("--find-links /tmp/gauntlex-wheels")));
+  for (const prefix of ["pytest-8.4.2-", "iniconfig-", "packaging-", "pluggy-", "pygments-"]) {
+    const wheel = uploaded.find(file => file.path.startsWith("/tmp/gauntlex-wheels/" + prefix));
+    assert.ok(wheel?.path.endsWith(".whl"), "missing wheel " + prefix);
+    assert.ok(wheel.data.byteLength > 0);
+  }
   assert.equal(commands.at(-1), "python3 -m pytest tests -q --tb=no -p no:cacheprovider");
   assert.equal(envs.PYTHONPATH, "/tmp/gauntlex-py");
 });
