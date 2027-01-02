@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"strings"
 	"time"
 
@@ -31,6 +30,8 @@ type Preferences struct {
 	ProductNotifications    bool            `json:"productNotifications"`
 	LearningPreferences     json.RawMessage `json:"learningPreferences"`
 }
+
+var ErrNoteNotFound = errors.New("note not found")
 
 type Note struct {
 	ID        string    `json:"id"`
@@ -152,7 +153,7 @@ func (s *Store) SaveNote(ctx context.Context, userID string, n Note) (*Note, err
 	}
 	err := s.pool.QueryRow(ctx, `UPDATE notes SET task_slug=NULLIF($3,''),title=$4,content=$5,folder=$6,starred=$7,updated_at=now() WHERE id=$1 AND user_id=$2 RETURNING created_at,updated_at`, n.ID, userID, n.TaskSlug, n.Title, n.Content, n.Folder, n.Starred).Scan(&n.CreatedAt, &n.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, fmt.Errorf("note not found")
+		return nil, ErrNoteNotFound
 	}
 	return &n, err
 }
@@ -163,7 +164,7 @@ func (s *Store) DeleteNote(ctx context.Context, userID, noteID string) error {
 		return err
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("note not found")
+		return ErrNoteNotFound
 	}
 	return nil
 }

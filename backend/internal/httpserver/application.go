@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -145,6 +146,10 @@ func (s *Server) handleSaveNote(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	saved, err := s.store.SaveNote(r.Context(), id, n)
+	if errors.Is(err, store.ErrNoteNotFound) {
+		http.Error(w, "note not found", http.StatusNotFound)
+		return
+	}
 	if err != nil {
 		http.Error(w, "failed to save note", 500)
 		return
@@ -280,9 +285,13 @@ func (s *Server) handleExecute(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+	if s.runner == nil {
+		http.Error(w, "secure execution service is unavailable", http.StatusServiceUnavailable)
+		return
+	}
 	result, err := s.runner.Run(ctx, request)
 	if err != nil {
-		http.Error(w, "execution service unavailable: "+err.Error(), 502)
+		http.Error(w, "execution service unavailable", 502)
 		return
 	}
 	encoded, _ := json.Marshal(input.Files)
@@ -313,9 +322,17 @@ func (s *Server) handleCreateShare(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, 201, share)
 }
+
+var shareIDPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+
 func (s *Server) handleGetShare(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
-	share, err := s.store.PlaygroundShare(r.Context(), chi.URLParam(r, "shareID"))
+	id := chi.URLParam(r, "shareID")
+	if !shareIDPattern.MatchString(id) {
+		http.Error(w, "share not found or expired", http.StatusNotFound)
+		return
+	}
+	share, err := s.store.PlaygroundShare(r.Context(), id)
 	if err != nil {
 		http.Error(w, "failed to load share", 500)
 		return
