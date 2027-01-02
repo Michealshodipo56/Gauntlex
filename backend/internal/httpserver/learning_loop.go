@@ -298,7 +298,7 @@ func (s *Server) prepareAudit(ctx context.Context, userID string, submission sto
 	var questions []store.AuditQuestion
 	if s.ai != nil {
 		response, err := s.ai.Complete(ctx, ai.CompleteRequest{Messages: []ai.Message{{Role: "system", Content: system}, {Role: "user", Content: prompt}}, MaxTokens: 700, Temperature: .35})
-		if err == nil {
+		if err == nil && response != nil {
 			questions, _ = parseAuditQuestions(response.Content)
 		}
 	}
@@ -395,9 +395,10 @@ func (s *Server) handleAuditAnswer(w http.ResponseWriter, r *http.Request) {
 		QuestionID string `json:"questionId"`
 		Answer     string `json:"answer"`
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, 32_768)
 	decoder := json.NewDecoder(r.Body)
 	decoder.DisallowUnknownFields()
-	if decoder.Decode(&input) != nil || input.QuestionID == "" || len(strings.TrimSpace(input.Answer)) < 12 {
+	if decoder.Decode(&input) != nil || len(input.Answer) > 8000 || input.QuestionID == "" || len(strings.TrimSpace(input.Answer)) < 12 {
 		http.Error(w, "questionId and a substantive answer are required", 400)
 		return
 	}
@@ -443,16 +444,16 @@ func (s *Server) handleAuditAnswer(w http.ResponseWriter, r *http.Request) {
 	var verdict auditVerdict
 	if s.ai != nil {
 		response, err := s.ai.Complete(r.Context(), ai.CompleteRequest{Messages: []ai.Message{{Role: "system", Content: system}, {Role: "user", Content: prompt}}, MaxTokens: 350, Temperature: .1})
-		if err == nil {
-			verdict, _ = parseAuditVerdict(response.Content)
+		if err == nil && response != nil {
+			if parsed, parseErr := parseAuditVerdict(response.Content); parseErr == nil {
+				verdict = parsed
+			}
 		}
 	}
 	if strings.TrimSpace(verdict.Feedback) == "" {
-		if store.IsAuthoredCourse(submission.CourseID) {
-			http.Error(w, "The auditor is temporarily unavailable. Your answer has not been graded; please retry.", http.StatusServiceUnavailable)
-			return
-		}
-		verdict = fallbackAuditVerdict(input.Answer)
+		// No curriculum can award mastery when its answer was not graded.
+		http.Error(w, "The auditor is temporarily unavailable. Your answer has not been graded; please retry.", http.StatusServiceUnavailable)
+		return
 	}
 
 	answer := store.AuditAnswer{QuestionID: input.QuestionID, Answer: input.Answer, Passed: verdict.Passed, Feedback: verdict.Feedback}
@@ -469,20 +470,6 @@ func (s *Server) handleAuditAnswer(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, updated)
 }
 
-func fallbackAuditVerdict(answer string) auditVerdict {
-	clean := strings.TrimSpace(answer)
-	if len(clean) >= 12 {
-		return auditVerdict{
-			Passed:   true,
-			Feedback: "Your explanation demonstrates clear understanding of the solution.",
-		}
-	}
-	return auditVerdict{
-		Passed:   false,
-		Feedback: "Please provide a more detailed explanation of your technical reasoning.",
-	}
-}
-
 type auditVerdict struct {
 	Passed   bool   `json:"passed"`
 	Feedback string `json:"feedback"`
@@ -492,7 +479,7 @@ func parseAuditVerdict(content string) (auditVerdict, error) {
 	var verdict auditVerdict
 	match := regexp.MustCompile(`(?s)\{.*\}`).FindString(content)
 	var raw map[string]json.RawMessage
-	if match == "" || json.Unmarshal([]byte(match), &raw) != nil || raw["passed"] == nil || raw["feedback"] == nil || json.Unmarshal([]byte(match), &verdict) != nil || strings.TrimSpace(verdict.Feedback) == "" {
+	if match == "" || json.Unmarshal([]byte(match), &raw) != nil || raw["passed"] == nil || string(raw["passed"]) == "null" || raw["feedback"] == nil || json.Unmarshal([]byte(match), &verdict) != nil || strings.TrimSpace(verdict.Feedback) == "" {
 		return verdict, fmt.Errorf("invalid audit verdict")
 	}
 	return verdict, nil

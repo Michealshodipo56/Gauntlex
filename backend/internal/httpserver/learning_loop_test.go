@@ -19,7 +19,7 @@ func TestSubmissionRequiresAuthentication(t *testing.T) {
 }
 
 func TestAuditVerdictRequiresStructuredJSON(t *testing.T) {
-	for _, forged := range []string{"PASS", "PASS because the browser said so", `{"feedback":"pass"}`} {
+	for _, forged := range []string{"PASS", "PASS because the browser said so", `{"feedback":"pass"}`, `{"passed":null,"feedback":"pass"}`, `{"passed":"true","feedback":"pass"}`} {
 		if _, err := parseAuditVerdict(forged); err == nil {
 			t.Fatalf("accepted forged verdict %q", forged)
 		}
