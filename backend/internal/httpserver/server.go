@@ -116,18 +116,18 @@ func (s *Server) routes() {
 		r.Use(requireAuth(s.auth))
 		r.Get("/me/current-subject", s.handleCurrentSubject)
 		r.Get("/me/progress", s.handleProgress)
-		r.Post("/courses/{courseID}/units/{unitSlug}/complete", s.handleCompleteCourseUnit)
-		r.With(s.limitExpensive(8)).Post("/courses/python/units/{unitSlug}/check", s.handleCheckPythonUnit)
-		r.With(s.limitExpensive(8)).Post("/courses/{courseID}/units/{unitSlug}/check", s.handleCheckCourseUnit)
-		r.With(s.limitExpensive(30)).Post("/courses/shell/units/{unitSlug}/terminal", s.handleShellTerminal)
+		r.With(s.limitExpensive("course-check", 8)).Post("/courses/{courseID}/units/{unitSlug}/complete", s.handleCompleteCourseUnit)
+		r.With(s.limitExpensive("course-check", 8)).Post("/courses/python/units/{unitSlug}/check", s.handleCheckPythonUnit)
+		r.With(s.limitExpensive("course-check", 8)).Post("/courses/{courseID}/units/{unitSlug}/check", s.handleCheckCourseUnit)
+		r.With(s.limitExpensive("shell-terminal", 30)).Post("/courses/shell/units/{unitSlug}/terminal", s.handleShellTerminal)
 		r.Post("/me/progress/reset", s.handleResetProgress)
-		r.With(s.limitExpensive(20)).Post("/guide", s.handleGuide)
+		r.With(s.limitExpensive("guide", 20)).Post("/guide", s.handleGuide)
 		r.Get("/subjects/{subjectSlug}/access", s.handleSubjectAccess)
-		r.With(s.limitExpensive(8)).Post("/submissions", s.handleSubmit)
+		r.With(s.limitExpensive("submission", 8)).Post("/submissions", s.handleSubmit)
 		r.Get("/submissions/{submissionID}", s.handleSubmission)
-		r.With(s.limitExpensive(8)).Post("/submissions/{submissionID}/audit-session", s.handlePrepareAudit)
+		r.With(s.limitExpensive("audit-session", 8)).Post("/submissions/{submissionID}/audit-session", s.handlePrepareAudit)
 		r.Get("/audit-sessions/{auditID}", s.handleAuditSession)
-		r.With(s.limitExpensive(20)).Post("/audit-sessions/{auditID}/answers", s.handleAuditAnswer)
+		r.With(s.limitExpensive("audit-answer", 20)).Post("/audit-sessions/{auditID}/answers", s.handleAuditAnswer)
 		r.Get("/me/platform-state", s.handleGetPlatformState)
 		r.Put("/me/platform-state", s.handleSavePlatformState)
 		r.Get("/me/profile", s.handleProfile)
@@ -145,12 +145,12 @@ func (s *Server) routes() {
 		r.Put("/notifications/{notificationID}/read", s.handleReadNotification)
 		r.Get("/community/leaderboard", s.handleLeaderboard)
 		r.Get("/special-events/active", s.handleSpecialEvent)
-		r.With(s.limitExpensive(8)).Post("/playground/terminal", s.handlePlaygroundTerminal)
+		r.With(s.limitExpensive("playground-terminal", 8)).Post("/playground/terminal", s.handlePlaygroundTerminal)
 		r.Get("/playground/terminal/{terminalID}", s.handlePlaygroundTerminal)
 		r.Put("/playground/terminal/{terminalID}", s.handlePlaygroundTerminal)
 		r.Post("/playground/terminal/{terminalID}", s.handlePlaygroundTerminal)
 		r.Delete("/playground/terminal/{terminalID}", s.handlePlaygroundTerminal)
-		r.With(s.limitExpensive(30)).Post("/execute", s.handleExecute)
+		r.With(s.limitExpensive("execute", 30)).Post("/execute", s.handleExecute)
 		r.Post("/shares", s.handleCreateShare)
 		r.Post("/playground/rooms", s.handleCreatePlaygroundRoom)
 	})
@@ -203,7 +203,7 @@ func (s *Server) handleSavePlatformState(w http.ResponseWriter, r *http.Request)
 	var body struct {
 		State json.RawMessage `json:"state"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || !json.Valid(body.State) {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2_000_000)).Decode(&body); err != nil || !json.Valid(body.State) {
 		http.Error(w, "valid state is required", http.StatusBadRequest)
 		return
 	}
@@ -235,7 +235,7 @@ func (s *Server) handleGuide(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var input guideRequest
-	decoder := json.NewDecoder(r.Body)
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256_000))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&input); err != nil {
 		http.Error(w, "message is required", http.StatusBadRequest)

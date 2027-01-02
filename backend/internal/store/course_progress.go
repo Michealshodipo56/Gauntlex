@@ -149,14 +149,14 @@ func (s *Store) CompleteCourseUnit(ctx context.Context, userID, courseID, slug s
 	if courseID == "typescript" && !checksPassed {
 		return ErrTypeScriptUnchecked
 	}
-	if _, err = tx.Exec(ctx, `UPDATE user_course_progress SET status='completed',attempts=attempts+1,completed_at=COALESCE(completed_at,now()),updated_at=now() WHERE user_id=$1 AND course_id=$2 AND unit_slug=$3`, userID, courseID, slug); err != nil {
+	if _, err = tx.Exec(ctx, `UPDATE user_course_progress SET status='completed',completed_at=COALESCE(completed_at,now()),updated_at=now() WHERE user_id=$1 AND course_id=$2 AND unit_slug=$3`, userID, courseID, slug); err != nil {
 		return err
 	}
 	if _, err = tx.Exec(ctx, `INSERT INTO xp_events(user_id,source,source_id,amount) VALUES($1,'course-unit',$2,25) ON CONFLICT(user_id,source,source_id) DO NOTHING`, userID, courseID+":"+slug); err != nil {
 		return err
 	}
 	var nextSlug, nextTitle string
-	err = tx.QueryRow(ctx, `SELECT slug,title FROM course_units WHERE course_id=$1 AND order_index>(SELECT order_index FROM course_units WHERE course_id=$1 AND slug=$2) ORDER BY order_index LIMIT 1`, courseID, slug).Scan(&nextSlug, &nextTitle)
+	err = tx.QueryRow(ctx, `SELECT slug,title FROM course_units WHERE course_id=$1 AND NOT gated AND order_index>(SELECT order_index FROM course_units WHERE course_id=$1 AND slug=$2) ORDER BY order_index LIMIT 1`, courseID, slug).Scan(&nextSlug, &nextTitle)
 	if err == nil {
 		if _, err = tx.Exec(ctx, `INSERT INTO user_course_progress(user_id,course_id,unit_slug,status,unlocked_at) VALUES($1,$2,$3,'current',now()) ON CONFLICT(user_id,course_id,unit_slug) DO UPDATE SET status=CASE WHEN user_course_progress.status='completed' THEN 'completed' ELSE 'current' END,unlocked_at=COALESCE(user_course_progress.unlocked_at,now()),updated_at=now()`, userID, courseID, nextSlug); err != nil {
 			return err

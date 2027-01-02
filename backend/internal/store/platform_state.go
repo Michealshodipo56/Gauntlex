@@ -3,7 +3,10 @@ package store
 import (
 	"context"
 	"encoding/json"
+	"errors"
+
 	"fmt"
+	"github.com/jackc/pgx/v5"
 )
 
 func (s *Store) EnsurePlatformStateSchema(ctx context.Context) error {
@@ -23,8 +26,11 @@ func (s *Store) PlatformState(ctx context.Context, userID string) (json.RawMessa
 	const q = `SELECT state FROM user_platform_state WHERE user_id = $1`
 	var state json.RawMessage
 	err := s.pool.QueryRow(ctx, q, userID).Scan(&state)
-	if err != nil {
+	if errors.Is(err, pgx.ErrNoRows) {
 		return json.RawMessage(`{}`), nil
+	}
+	if err != nil {
+		return nil, err
 	}
 	return state, nil
 }

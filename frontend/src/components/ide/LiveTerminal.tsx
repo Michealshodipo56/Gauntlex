@@ -493,6 +493,7 @@ function LiveTerminal({ onInputStart, signedIn, tabId, onToolbarState, sessionKe
   }));
   return <section className="gxide-terminal" aria-label="Terminal output">
     {announcement && <div className="gxide-terminal-note" role="status">{announcement}</div>}
+    {!announcement && status === "idle" && <div className="gxide-terminal-note">Type a command or choose Run to start the terminal.</div>}
     <div className="gxide-terminal-body">
       <div ref={host} className="gxide-xterm"/>
     </div>

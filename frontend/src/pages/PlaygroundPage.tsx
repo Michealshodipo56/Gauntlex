@@ -93,7 +93,6 @@ export function PlaygroundPage({ owner, isVisible = true, shareId = null, roomId
   const onceDialog = useRef<HTMLDialogElement>(null);
   const terminals = useRef(new Map<number, LiveTerminalHandle>());
   const terminalSequence = useRef(Math.max(...initialTerminals.tabs));
-  const preparedTerminals = useRef(new Set<number>());
   const [terminalStates, setTerminalStates] = useState<Record<number, TerminalToolbarState>>({});
   const reportTerminalState = useCallback((tab: number, state: TerminalToolbarState) => {
     setTerminalStates(previous => previous[tab] === state ? previous : {...previous, [tab]: state});
@@ -276,7 +275,7 @@ export function PlaygroundPage({ owner, isVisible = true, shareId = null, roomId
   }
   const startLive = useCallback((command?: string, background = false, tab = activeTerminal) => {
     if (!isLoaded) return false;
-    if (roomId && shared.status === "loading") return false;
+    if ((roomId && shared.status === "loading") || (shareId && settledShare !== shareId)) return false;
     if (batchInFlight.current) { setWorkspaceMessage("Wait for the one-off run to finish before opening a live terminal."); return false; }
     try {
       const snapshot = snapshotWorkspace(workspace.files, workspace.dirs);
@@ -284,31 +283,16 @@ export function PlaygroundPage({ owner, isVisible = true, shareId = null, roomId
       if (!background) { setTerminalHidden(false); setView("terminal"); }
       const handle = terminals.current.get(tab);
       if (!handle) return false;
-      preparedTerminals.current.add(tab);
       handle.start({ ...snapshot, command, background });
       return true;
     } catch (error) {
       setWorkspaceMessage(error instanceof Error ? error.message : "Couldn’t start a terminal.");
       return false;
     }
-  }, [isLoaded, roomId, shared.status, workspace.files, workspace.dirs, activeTerminal]);
+  }, [isLoaded, roomId, shared.status, shareId, settledShare, workspace.files, workspace.dirs, activeTerminal]);
 
-  useEffect(() => {
-    if (!isVisible || !isSignedIn || !terminalOwner || terminalHidden || (shareId && settledShare !== shareId) || (roomId && shared.status === "loading")) return;
-    const desktop = matchMedia("(min-width: 701px)");
-    const openVisibleTab = () => {
-      if ((desktop.matches || view === "terminal") && !preparedTerminals.current.has(activeTerminal)) {
-        startLive(undefined, true, activeTerminal);
-      }
-    };
-    // Start after mounting the xterm surface, without taking editor focus.
-    const scheduled = window.setTimeout(openVisibleTab, 0);
-    desktop.addEventListener("change", openVisibleTab);
-    return () => {
-      window.clearTimeout(scheduled);
-      desktop.removeEventListener("change", openVisibleTab);
-    };
-  }, [isVisible, isSignedIn, terminalOwner, terminalHidden, shareId, settledShare, roomId, shared.status, view, activeTerminal, startLive]);
+  // Opening a workspace or terminal tab must not provision a billable sandbox.
+  // Run, or the first real keystroke in LiveTerminal, starts it on demand.
 
   function addTerminal() {
     if (terminalTabs.length >= maxTerminalTabs) return;
@@ -325,7 +309,6 @@ export function PlaygroundPage({ owner, isVisible = true, shareId = null, roomId
     const next = terminalTabs.filter(tab => tab !== id);
     if (activeTerminal === id) setActiveTerminal(next.at(-1)!);
     setTerminalTabs(next);
-    preparedTerminals.current.delete(id);
     setTerminalStates(previous => {
       const { [id]: _removed, ...keep } = previous;
       return keep;

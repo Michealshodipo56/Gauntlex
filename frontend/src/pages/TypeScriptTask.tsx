@@ -30,6 +30,8 @@ import {
 import { TaskWorkspace } from "./TaskWorkspace";
 import { ShellTask } from "./ShellTask";
 import { useApi } from "../lib/useApi";
+import { useAuth } from "../lib/auth";
+import { accountStorageKey } from "../lib/accountStorage";
 import { type SavedProgress } from "../lib/curriculum";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
 import { useLearningPaths } from "../lib/useLearningPaths";
@@ -68,6 +70,8 @@ export function TypeScriptTask() {
 
 function FocusedTask() {
   const { courseId: routeCourseId, unitSlug } = useParams();
+  const { userId } = useAuth();
+  const owner = userId || "anonymous";
   const courseId = routeCourseId === "python" ? "python" : "typescript";
   const isPython = courseId === "python";
   const courseName = isPython ? "Python" : "TypeScript";
@@ -111,7 +115,7 @@ function FocusedTask() {
     setActiveInfo("Description");
     setGuideMessages([]);
     if (!unit) return;
-    setNotes(localStorage.getItem(`gauntlex-notes-${unit.slug}`) || "");
+    setNotes(localStorage.getItem(accountStorageKey(owner, "task-note", unit.slug)) || "");
     const contentRequest = isPython
       ? loadPythonUnitContent(unit as PythonUnit)
       : loadTypeScriptUnitContent(unit as TypeScriptUnit);
@@ -121,7 +125,7 @@ function FocusedTask() {
         setContent(value);
         setCode(
           localStorage.getItem(
-            `gauntlex:${courseId}:${unit.slug}:${filename}`,
+            accountStorageKey(owner, "focused-code", courseId, unit.slug, filename),
           ) || value.starterCode,
         );
       })
@@ -136,7 +140,7 @@ function FocusedTask() {
     return () => {
       mounted = false;
     };
-  }, [courseId, filename, isPython, unit]);
+  }, [courseId, filename, isPython, unit, owner]);
 
   useEffect(() => {
     if (!mobileNav) return;
@@ -649,7 +653,7 @@ function FocusedTask() {
                 onChange={(event) => {
                   setNotes(event.target.value);
                   localStorage.setItem(
-                    `gauntlex-notes-${unit.slug}`,
+                    accountStorageKey(owner, "task-note", unit.slug),
                     event.target.value,
                   );
                 }}

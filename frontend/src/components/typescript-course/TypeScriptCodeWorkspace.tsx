@@ -2,6 +2,8 @@ import Editor from "@monaco-editor/react";
 import { CheckCircle2, LoaderCircle, Settings, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useApi } from "../../lib/useApi";
+import { useAuth } from "../../lib/auth";
+import { accountStorageKey } from "../../lib/accountStorage";
 import { SelectMenu } from "../platform/SelectMenu";
 import { parsePythonCommand } from "../../lib/challengeBrief";
 
@@ -41,7 +43,8 @@ export function FocusedCodeWorkspace({
   onOutputChange?: (output: string) => void;
 }) {
   const api = useApi();
-  const storageKey = `gauntlex:${courseId}:${unitSlug}:${filename}`;
+  const { userId } = useAuth();
+  const storageKey = accountStorageKey(userId || "anonymous", "focused-code", courseId, unitSlug, filename);
   const [code, setCode] = useState(
     () => localStorage.getItem(storageKey) || starterCode,
   );

@@ -87,11 +87,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           method: "PUT",
           body: JSON.stringify({
             ...profile,
-            username:
-              profile.username ||
-              user.username ||
-              user.primaryEmailAddress?.emailAddress.split("@")[0] ||
-              "",
+            username: profile.username || "",
             displayName:
               profile.displayName ||
               user.fullName ||

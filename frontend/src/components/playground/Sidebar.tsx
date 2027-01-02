@@ -15,7 +15,8 @@ import { Logo } from "../landing/Logo";
 import { CrownDoodle } from "../landing/Doodles";
 import { useAuthActions, useUser } from "../../lib/auth";
 import { motion } from "framer-motion";
-import { useId } from "react";
+import { useEffect, useId, useState } from "react";
+import { useApi } from "../../lib/useApi";
 import { getProfileImage } from "../../lib/userProfile";
 import { findLearningPath } from "../../lib/learningPaths";
 import { useLearningPaths } from "../../lib/useLearningPaths";
@@ -46,10 +47,23 @@ export function Sidebar({ className = "", onNavigate }: SidebarProps) {
     { name: "Settings", path: "/settings", icon: Settings },
   ];
 
-  const userName = user?.fullName || user?.username || "Learner";
-  const userHandle = user?.primaryEmailAddress?.emailAddress
-    ? `@${user.primaryEmailAddress.emailAddress.split("@")[0]}`
-    : "Your workspace";
+  const api = useApi();
+  const owner = user?.id || null;
+  const [profile, setProfile] = useState<{owner: string; username: string; displayName: string} | null>(null);
+  useEffect(() => {
+    if (!owner) return;
+    let active = true;
+    const refresh = () => void api<{username: string; displayName: string}>("/api/me/profile")
+      .then(value => { if (active) setProfile({owner, ...value}); })
+      .catch(() => undefined);
+    refresh();
+    window.addEventListener("gauntlex-profile-changed", refresh);
+    return () => { active = false; window.removeEventListener("gauntlex-profile-changed", refresh); };
+  }, [api, owner]);
+  const ownProfile = profile?.owner === owner ? profile : null;
+  const userName = ownProfile?.displayName || user?.fullName || "Learner";
+  const userHandle = ownProfile?.username && /^[a-zA-Z0-9_]{3,30}$/.test(ownProfile.username)
+    ? `@${ownProfile.username}` : "Your workspace";
   const userAvatar = getProfileImage(user);
 
   return (

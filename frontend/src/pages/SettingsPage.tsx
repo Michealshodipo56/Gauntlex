@@ -9,6 +9,7 @@ import { AppShell } from "../components/platform/AppShell";
 import { calculateStreak } from "../lib/curriculum";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
 import { useApi } from "../lib/useApi";
+import { accountKeys, accountStorageKey } from "../lib/accountStorage";
 import { Dialog } from "../components/platform/Dialog";
 import { getProfileImage } from "../lib/userProfile";
 
@@ -19,11 +20,10 @@ type Preferences = {
   publicProfile: boolean; showProgress: boolean;
 };
 
-const SETTINGS_KEY = "gauntlex-settings-v1";
 const defaults: Preferences = { displayName: "", username: "", bio: "Learning. Building. Getting better.", theme: "light", learning: true, assignments: true, mentions: true, updates: false, publicProfile: true, showProgress: true };
 
-function loadSettings() {
-  try { return { ...defaults, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}") } as Preferences; }
+function loadSettings(userId: string) {
+  try { return { ...defaults, ...JSON.parse(localStorage.getItem(accountStorageKey(userId, "settings")) || "{}") } as Preferences; }
   catch { return defaults; }
 }
 
@@ -50,10 +50,15 @@ function SettingsCard({ icon: Icon, title, detail, children }: { icon: typeof Us
 
 export function SettingsPage() {
   const { user } = useUser();
+  if (!user) return null;
+  return <SettingsBody key={user.id} userId={user.id}/>;
+}
+function SettingsBody({ userId }: { userId: string }) {
+  const { user } = useUser();
   const { signOut } = useAuthActions();
   const progress = useCurriculumProgress();
   const api = useApi();
-  const [prefs, setPrefs] = useState<Preferences>(loadSettings);
+  const [prefs, setPrefs] = useState<Preferences>(()=>loadSettings(userId));
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
@@ -84,11 +89,11 @@ export function SettingsPage() {
       api<{theme:Theme;learningNotifications:boolean;assignmentNotifications:boolean;mentionNotifications:boolean;productNotifications:boolean}>("/api/me/preferences"),
     ]).then(([profile, preferences]) => setPrefs(current => cancelled || hasUnsavedEdits.current || version !== editVersion.current ? current : ({ ...current,
       displayName: profile.displayName || user.fullName || user.firstName || "",
-      username: profile.username || user.username || user.primaryEmailAddress?.emailAddress.split("@")[0] || "",
+      username: profile.username || "",
       bio: profile.bio ?? current.bio, publicProfile: profile.publicProfile, showProgress: profile.showProgress,
       theme: preferences.theme, learning: preferences.learningNotifications, assignments: preferences.assignmentNotifications,
       mentions: preferences.mentionNotifications, updates: preferences.productNotifications,
-    }))).catch(() => { if (!cancelled) setSaveError("Could not load account settings. Your edits will stay here while you reconnect."); setPrefs(current => cancelled || hasUnsavedEdits.current || version !== editVersion.current ? current : ({ ...current, displayName: current.displayName || user.fullName || user.firstName || "", username: current.username || user.username || user.primaryEmailAddress?.emailAddress.split("@")[0] || "" })); });
+    }))).catch(() => { if (!cancelled) setSaveError("Could not load account settings. Your edits will stay here while you reconnect."); setPrefs(current => cancelled || hasUnsavedEdits.current || version !== editVersion.current ? current : ({ ...current, displayName: current.displayName || user.fullName || user.firstName || "", username: current.username || "" })); });
     return () => { cancelled = true; };
   }, [api, user]);
 
@@ -102,18 +107,19 @@ export function SettingsPage() {
       api("/api/me/profile", { method: "PUT", body: JSON.stringify({ displayName: prefs.displayName, username: prefs.username, bio: prefs.bio, email: user?.primaryEmailAddress?.emailAddress || "", avatarUrl: profileImage, publicProfile: prefs.publicProfile, showProgress: prefs.showProgress }) }),
       api("/api/me/preferences", { method: "PUT", body: JSON.stringify({ theme: prefs.theme, learningNotifications: prefs.learning, assignmentNotifications: prefs.assignments, mentionNotifications: prefs.mentions, productNotifications: prefs.updates, learningPreferences: {} }) }),
     ]);
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(prefs)); document.documentElement.dataset.gauntlexTheme = prefs.theme;
+    localStorage.setItem(accountStorageKey(userId, "settings"), JSON.stringify(prefs)); document.documentElement.dataset.gauntlexTheme = prefs.theme;
     if (user && prefs.displayName.trim() && prefs.displayName.trim() !== user.fullName) {
       const parts = prefs.displayName.trim().split(/\s+/);
       await user.update({ firstName: parts[0], lastName: parts.slice(1).join(" ") || undefined }).catch(() => undefined);
     }
+    window.dispatchEvent(new Event("gauntlex-profile-changed"));
     setSaved(version === editVersion.current);
     if (version === editVersion.current) hasUnsavedEdits.current = false;
     } catch (error) { setSaveError(error instanceof Error ? error.message : "Changes could not be saved. Please try again."); }
     finally { setSaving(false); }
   };
   const exportData = () => {
-    const payload = { exportedAt: new Date().toISOString(), profile: prefs, progress, notes: Object.keys(localStorage).filter(key => key.startsWith("gauntlex-notes-")).map(key => ({ key, content: localStorage.getItem(key) })) };
+    const payload = { exportedAt: new Date().toISOString(), profile: prefs, progress, notes: accountKeys(localStorage,userId,"task-note").map(key => ({ key, content: localStorage.getItem(key) })) };
     const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
     const anchor = document.createElement("a"); anchor.href = url; anchor.download = "gauntlex-data.json"; anchor.click(); URL.revokeObjectURL(url);
   };
@@ -129,9 +135,12 @@ export function SettingsPage() {
     }
   };
   const clearLocalTaskDrafts = () => {
-    const keys = Object.keys(localStorage);
-    for (const key of keys) {
-      if (key.startsWith("gauntlex-files-") || key.startsWith("gauntlex-code-")) localStorage.removeItem(key);
+    for (const kind of ["task-files", "task-code", "focused-code"]) {
+      for (const key of accountKeys(localStorage,userId,kind)) localStorage.removeItem(key);
+    }
+    // Shell workspaces were already user-scoped in the earlier release.
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith(`gauntlex:shell:${userId}:`)) localStorage.removeItem(key);
     }
   };
   const resetProgress = async () => {
@@ -275,7 +284,7 @@ export function SettingsPage() {
 
       <aside className="space-y-5"><section className="rounded-3xl bg-gradient-to-br from-lime-soft to-white p-6"><KeyRound className="text-violet-strong" size={32}/><h2 className="mt-4 text-xl font-black">A better you every day.</h2><p className="mt-2 text-sm text-slate-500">Customize your experience and stay in control.</p></section><section className="rounded-3xl border border-slate-200 bg-white p-5"><h2 className="font-black">Account Overview</h2><div className="mt-4 divide-y divide-slate-100 text-xs"><p className="flex justify-between py-3"><span>Member since</span><b>{user?.createdAt ? new Date(user.createdAt).toLocaleDateString(undefined,{month:"short",year:"numeric"}) : "—"}</b></p><p className="flex justify-between py-3"><span>Plan</span><b>Free</b></p><p className="flex justify-between py-3"><span>XP</span><b>{xp} XP</b></p><p className="flex justify-between py-3"><span>Projects completed</span><b>{progress.completed.length}</b></p><p className="flex justify-between py-3"><span>Current streak</span><b>{streak} days</b></p></div></section><section className="rounded-3xl border border-slate-200 bg-white p-5"><h2 className="font-black">Quick Actions</h2><div className="mt-4 space-y-2"><button onClick={() => setPasswordOpen(true)} className="flex w-full items-center rounded-xl border border-slate-200 p-3 text-xs"><Lock className="mr-3" size={16}/>Change Password<ChevronRight className="ml-auto" size={15}/></button><button onClick={exportData} className="flex w-full items-center rounded-xl border border-slate-200 p-3 text-xs"><Download className="mr-3" size={16}/>Download My Data<ChevronRight className="ml-auto" size={15}/></button><button onClick={() => signOut()} className="flex w-full items-center rounded-xl border border-slate-200 p-3 text-xs"><LogOut className="mr-3" size={16}/>Log Out<ChevronRight className="ml-auto" size={15}/></button></div></section></aside>
     </div>
-    {resetOpen && <Dialog label="Reset learning progress" onClose={() => { if (!resetting) { setResetOpen(false); setResetText(""); } }}><div className="w-full max-w-md rounded-3xl bg-white p-7 shadow-2xl"><div className="grid h-12 w-12 place-items-center rounded-2xl bg-violet-soft text-violet-strong"><RotateCcw/></div><h2 className="mt-5 text-xl font-black">Restart your learning path?</h2><p className="mt-2 text-sm leading-6 text-slate-500">This clears completed tasks, XP, streak, submissions, and audits. Notes and your account stay. Type <b>RESET</b> to confirm.</p><input value={resetText} onChange={event => setResetText(event.target.value)} className="mt-5 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-violet-400" placeholder="Type RESET" aria-label="Type RESET to confirm"/><div className="mt-5 flex gap-3"><button type="button" onClick={() => { if (!resetting) { setResetOpen(false); setResetText(""); } }} className="flex-1 rounded-xl border border-slate-200 py-3 text-sm font-bold">Cancel</button><button type="button" disabled={resetText !== "RESET" || resetting} onClick={() => void resetProgress()} className="flex-1 rounded-xl bg-violet-bright py-3 text-sm font-bold text-white disabled:opacity-40">{resetting ? "Resetting…" : "Restart path"}</button></div></div></Dialog>}
+    {resetOpen && <Dialog label="Reset learning progress" onClose={() => { if (!resetting) { setResetOpen(false); setResetText(""); } }}><div className="w-full max-w-md rounded-3xl bg-white p-7 shadow-2xl"><div className="grid h-12 w-12 place-items-center rounded-2xl bg-violet-soft text-violet-strong"><RotateCcw/></div><h2 className="mt-5 text-xl font-black">Restart all enrolled courses?</h2><p className="mt-2 text-sm leading-6 text-slate-500">This clears completed tasks, XP, streak, submissions, and audits across all your courses. Enrollments, notes, and your account stay. Type <b>RESET</b> to confirm.</p><input value={resetText} onChange={event => setResetText(event.target.value)} className="mt-5 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-violet-400" placeholder="Type RESET" aria-label="Type RESET to confirm"/><div className="mt-5 flex gap-3"><button type="button" onClick={() => { if (!resetting) { setResetOpen(false); setResetText(""); } }} className="flex-1 rounded-xl border border-slate-200 py-3 text-sm font-bold">Cancel</button><button type="button" disabled={resetText !== "RESET" || resetting} onClick={() => void resetProgress()} className="flex-1 rounded-xl bg-violet-bright py-3 text-sm font-bold text-white disabled:opacity-40">{resetting ? "Resetting…" : "Restart path"}</button></div></div></Dialog>}
     {deleteOpen && <Dialog label="Delete account" onClose={() => { if (!deleting) setDeleteOpen(false); }}><div className="w-full max-w-md rounded-3xl bg-white p-7 shadow-2xl"><div className="grid h-12 w-12 place-items-center rounded-2xl bg-red-100 text-red-600"><Trash2/></div><h2 className="mt-5 text-xl font-black">Delete your account?</h2><p className="mt-2 text-sm leading-6 text-slate-500">This permanently removes your Gauntlex account. Type <b>DELETE</b> to confirm.</p><input value={deleteText} onChange={event => setDeleteText(event.target.value)} className="mt-5 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-red-400" placeholder="Type DELETE"/><div className="mt-5 flex gap-3"><button onClick={() => {setDeleteOpen(false);setDeleteText("");}} className="flex-1 rounded-xl border border-slate-200 py-3 text-sm font-bold">Cancel</button><button disabled={deleteText !== "DELETE" || deleting} onClick={() => void deleteAccount()} className="flex-1 rounded-xl bg-red-500 py-3 text-sm font-bold text-white disabled:opacity-40">{deleting ? "Deleting…" : "Delete account"}</button></div></div></Dialog>}
     {passwordOpen && <Dialog label="Change password" onClose={() => { if (!changingPassword) setPasswordOpen(false); }}><div className="w-full max-w-md rounded-3xl bg-white p-7 shadow-2xl"><div className="grid h-12 w-12 place-items-center rounded-2xl bg-violet-soft text-violet-strong"><Lock/></div><h2 className="mt-5 text-xl font-black">Change your password</h2><p className="mt-2 text-sm leading-6 text-slate-500">This applies to email-and-password sign-in. Social sign-in accounts continue through their provider.</p><div className="mt-5 space-y-3"><input type="password" autoComplete="current-password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-violet-400" aria-label="Current password" placeholder="Current password"/><input type="password" autoComplete="new-password" value={newPassword} onChange={event => setNewPassword(event.target.value)} className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-violet-400" aria-label="New password" placeholder="New password"/>{passwordError && <p className="text-xs text-red-500">{passwordError}</p>}</div><div className="mt-5 flex gap-3"><button onClick={() => {setPasswordOpen(false);setCurrentPassword("");setNewPassword("");setPasswordError("");}} className="flex-1 rounded-xl border border-slate-200 py-3 text-sm font-bold">Cancel</button><button disabled={!currentPassword || !newPassword || changingPassword} onClick={() => void changePassword()} className="flex-1 rounded-xl bg-violet-bright py-3 text-sm font-bold text-white disabled:opacity-40">{changingPassword ? "Updating…" : "Update password"}</button></div></div></Dialog>}
   </main></AppShell>;

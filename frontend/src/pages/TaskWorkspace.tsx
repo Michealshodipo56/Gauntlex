@@ -13,6 +13,8 @@ import { getPythonUnit } from "../lib/pythonCourse";
 import { loadPythonUnitContent } from "../lib/pythonCourseContent";
 import { challengeBriefSections, parsePythonCommand, type ChallengeTab } from "../lib/challengeBrief";
 import { useApi } from "../lib/useApi";
+import { useAuth } from "../lib/auth";
+import { accountStorageKey } from "../lib/accountStorage";
 import Editor from "@monaco-editor/react";
 import { useCurriculumProgress } from "../lib/useCurriculumProgress";
 import { AccountMenu } from "../components/platform/AccountMenu";
@@ -84,15 +86,15 @@ function normalizeTerminalCommand(command: string) {
   return command.trim().replace(/\s+/g, " ");
 }
 
-function initialWorkspace(subject: ReturnType<typeof getSubject>) {
+function initialWorkspace(subject: ReturnType<typeof getSubject>, userId: string) {
   const language = taskLanguage(subject);
   try {
-    const saved = JSON.parse(localStorage.getItem(`gauntlex-files-${subject.slug}`) || "null") as { language?: ProgrammingLanguage; taskLanguage?: ProgrammingLanguage; files?: WorkspaceFile[]; activeFileId?: string } | null;
+    const saved = JSON.parse(localStorage.getItem(accountStorageKey(userId, "task-files", subject.slug)) || "null") as { language?: ProgrammingLanguage; taskLanguage?: ProgrammingLanguage; files?: WorkspaceFile[]; activeFileId?: string } | null;
     if (saved?.files?.length && saved.taskLanguage === language && LANGUAGE_OPTIONS.some(option => option.value === saved.language)) {
       return { language: saved.language!, files: saved.files.map(file => ({ ...file, content: file.content === starterFor(saved.language!) ? "" : file.content })), activeFileId: saved.files.some(file => file.id === saved.activeFileId) ? saved.activeFileId! : saved.files[0].id };
     }
   } catch { /* fall back to the legacy single-file workspace */ }
-  const savedCode = localStorage.getItem(`gauntlex-code-${subject.slug}`) || "";
+  const savedCode = localStorage.getItem(accountStorageKey(userId, "task-code", subject.slug)) || "";
   const file = { id: "main", name: getPythonUnit(subject.slug)?.filename || mainFileName(language), content: savedCode === starterFor(language) ? "" : savedCode };
   return { language, files: [file], activeFileId: file.id };
 }
@@ -128,6 +130,12 @@ function Confetti() {
 }
 
 export function TaskWorkspace() {
+  const { userId } = useAuth();
+  if (!userId) return null;
+  return <TaskWorkspaceBody key={userId} userId={userId}/>;
+}
+
+function TaskWorkspaceBody({ userId }: { userId: string }) {
   const api = useApi();
   const authoritativeProgress = useCurriculumProgress();
   const { taskSlug, unitSlug } = useParams();
@@ -164,7 +172,7 @@ export function TaskWorkspace() {
   }, [mobileNav]);
   const [activeInfo, setActiveInfo] = useState<ChallengeTab>("Description");
   const [rightTab, setRightTab] = useState<"guide" | "notes">("guide");
-  const initialEditor = useMemo(() => initialWorkspace(subject), [subject]);
+  const initialEditor = useMemo(() => initialWorkspace(subject, userId), [subject, userId]);
   const [workspaceLanguage, setWorkspaceLanguage] = useState<ProgrammingLanguage>(initialEditor.language);
   const [files, setFiles] = useState<WorkspaceFile[]>(initialEditor.files);
   const [activeFileId, setActiveFileId] = useState(initialEditor.activeFileId);
@@ -183,7 +191,7 @@ export function TaskWorkspace() {
   const [guideInput, setGuideInput] = useState("");
   const [guideMessages, setGuideMessages] = useState<string[]>([]);
   const [guideSending, setGuideSending] = useState(false);
-  const [notes, setNotes] = useState(() => localStorage.getItem(`gauntlex-notes-${subject.slug}`) || "");
+  const [notes, setNotes] = useState(() => localStorage.getItem(accountStorageKey(userId, "task-note", subject.slug)) || "");
   const [showSuccess, setShowSuccess] = useState(false);
   const [successfulSubmissionId, setSuccessfulSubmissionId] = useState("");
   const [failureFeedback, setFailureFeedback] = useState("");
@@ -203,9 +211,9 @@ export function TaskWorkspace() {
   const code = activeFile?.content || "";
 
   const persistWorkspace = (nextFiles: WorkspaceFile[], language = workspaceLanguage, nextActiveFileId = activeFileId) => {
-    localStorage.setItem(`gauntlex-files-${subject.slug}`, JSON.stringify({ language, taskLanguage: taskLanguage(subject), files: nextFiles, activeFileId: nextActiveFileId }));
+    localStorage.setItem(accountStorageKey(userId, "task-files", subject.slug), JSON.stringify({ language, taskLanguage: taskLanguage(subject), files: nextFiles, activeFileId: nextActiveFileId }));
     const primary = nextFiles.find(file => file.id === "main") || nextFiles[0];
-    if (primary) localStorage.setItem(`gauntlex-code-${subject.slug}`, primary.content);
+    if (primary) localStorage.setItem(accountStorageKey(userId, "task-code", subject.slug), primary.content);
   };
 
   const updateActiveFile = (content: string) => {
@@ -273,17 +281,17 @@ export function TaskWorkspace() {
       void loadPythonUnitContent(pythonUnit).then(value => {
         if (!active) return;
         setDetails({ content: value.instructions });
-        if (!localStorage.getItem(`gauntlex-files-${subject.slug}`)) {
-          const saved = localStorage.getItem(`gauntlex:python:${subject.slug}:${pythonUnit.filename}`);
+        if (!localStorage.getItem(accountStorageKey(userId, "task-files", subject.slug))) {
+          const saved = localStorage.getItem(accountStorageKey(userId, "focused-code", "python", subject.slug, pythonUnit.filename));
           setFiles([{ id: "main", name: pythonUnit.filename, content: saved ?? value.starterCode }]);
         }
       }).catch(error => { if (active) setSubmitError(String(error)); });
     } else void loadSubjectDetails(subject).then(value => { if (active) setDetails(value); });
-    const workspace = initialWorkspace(subject);
+    const workspace = initialWorkspace(subject, userId);
     setWorkspaceLanguage(workspace.language);
     setFiles(workspace.files);
     setActiveFileId(workspace.activeFileId);
-    setNotes(localStorage.getItem(`gauntlex-notes-${subject.slug}`) || "");
+    setNotes(localStorage.getItem(accountStorageKey(userId, "task-note", subject.slug)) || "");
     setSubmitted(false);
     setAuditSession(null);
     setAuditPassed(false);
@@ -302,7 +310,7 @@ export function TaskWorkspace() {
     setAuditFeedback("");
     setSubmitError("");
     return () => { active = false; };
-  }, [subject, pythonUnit]);
+  }, [subject, pythonUnit, userId]);
 
   useEffect(() => {
     let active=true;setAccessState("checking");
@@ -557,7 +565,7 @@ export function TaskWorkspace() {
 
       <aside className="lg:col-start-2 xl:col-start-auto border-t xl:border-t-0 xl:border-l border-white/10 bg-[#0b0d16] p-4">
         <div className="grid grid-cols-2 rounded-xl border border-white/10 bg-white/[.02] p-1"><button onClick={() => setRightTab("guide")} className={`rounded-lg py-2.5 text-sm ${rightTab === "guide" ? "border border-violet-500 bg-violet-500/10 text-white" : "text-slate-400"}`}>AI Guide</button><button onClick={() => setRightTab("notes")} className={`rounded-lg py-2.5 text-sm ${rightTab === "notes" ? "border border-violet-500 bg-violet-500/10 text-white" : "text-slate-400"}`}>My Notes</button></div>
-        {rightTab === "guide" ? <section className="mt-4 rounded-xl border border-white/10 bg-white/[.025] p-4"><div className="flex items-center gap-3"><Sparkles className="text-lime"/><div><h2 className="font-bold text-white">Gauntlex Guide</h2><p className="text-xs text-slate-500">Always here to guide, not give answers.</p></div></div><div className="mt-5 rounded-xl bg-white/[.04] p-3 text-xs leading-6 text-slate-300">Think, explore, and build. I’ll help you with hints, concepts, and questions about {subject.title} — but I won’t give you the solution directly.</div><div className="mt-4 max-h-80 min-w-0 space-y-2 overflow-y-auto overflow-x-hidden">{guideMessages.map((m, i) => <p key={i} className={`whitespace-pre-wrap break-words rounded-lg p-2 text-xs leading-5 ${m.startsWith("You:") ? "ml-5 bg-violet-500/20" : "mr-5 bg-white/5"}`}>{m}</p>)}{guideSending && <p className="mr-5 rounded-lg bg-white/5 p-2 text-xs text-slate-500">Guide is thinking…</p>}</div><div hidden={guideMessages.length > 0} className="mt-4 space-y-2">{["What should I do first?", "Explain the logic, not the code.", "Why isn’t my output correct?", "Give me a hint"].map(q => <button key={q} onClick={() => void askGuide(q)} className="w-full rounded-xl border border-white/10 bg-violet-500/[.06] px-3 py-2.5 text-left text-xs text-slate-300 hover:border-violet-500/60">✧ &nbsp; {q}</button>)}</div><form onSubmit={e => {e.preventDefault(); void askGuide();}} className="mt-5 flex rounded-xl border border-white/10 bg-white/[.03] p-2"><input aria-label="Ask the AI Guide" value={guideInput} onChange={e => setGuideInput(e.target.value)} className="min-w-0 flex-1 bg-transparent px-2 text-xs outline-none" placeholder="Ask a question..."/><button aria-label="Send question" disabled={guideSending} className="text-violet-400 disabled:opacity-40"><Send size={19}/></button></form></section> : <section className="mt-4"><textarea aria-label="Task notes" value={notes} onChange={e => { setNotes(e.target.value); localStorage.setItem(`gauntlex-notes-${subject.slug}`, e.target.value); }} className="h-80 w-full resize-none rounded-xl border border-white/10 bg-white/[.03] p-4 text-sm outline-none focus:border-violet-500" placeholder="Write your notes for this task..."/><p className="mt-2 text-xs text-slate-500">Notes save automatically on this device.</p></section>}
+        {rightTab === "guide" ? <section className="mt-4 rounded-xl border border-white/10 bg-white/[.025] p-4"><div className="flex items-center gap-3"><Sparkles className="text-lime"/><div><h2 className="font-bold text-white">Gauntlex Guide</h2><p className="text-xs text-slate-500">Always here to guide, not give answers.</p></div></div><div className="mt-5 rounded-xl bg-white/[.04] p-3 text-xs leading-6 text-slate-300">Think, explore, and build. I’ll help you with hints, concepts, and questions about {subject.title} — but I won’t give you the solution directly.</div><div className="mt-4 max-h-80 min-w-0 space-y-2 overflow-y-auto overflow-x-hidden">{guideMessages.map((m, i) => <p key={i} className={`whitespace-pre-wrap break-words rounded-lg p-2 text-xs leading-5 ${m.startsWith("You:") ? "ml-5 bg-violet-500/20" : "mr-5 bg-white/5"}`}>{m}</p>)}{guideSending && <p className="mr-5 rounded-lg bg-white/5 p-2 text-xs text-slate-500">Guide is thinking…</p>}</div><div hidden={guideMessages.length > 0} className="mt-4 space-y-2">{["What should I do first?", "Explain the logic, not the code.", "Why isn’t my output correct?", "Give me a hint"].map(q => <button key={q} onClick={() => void askGuide(q)} className="w-full rounded-xl border border-white/10 bg-violet-500/[.06] px-3 py-2.5 text-left text-xs text-slate-300 hover:border-violet-500/60">✧ &nbsp; {q}</button>)}</div><form onSubmit={e => {e.preventDefault(); void askGuide();}} className="mt-5 flex rounded-xl border border-white/10 bg-white/[.03] p-2"><input aria-label="Ask the AI Guide" value={guideInput} onChange={e => setGuideInput(e.target.value)} className="min-w-0 flex-1 bg-transparent px-2 text-xs outline-none" placeholder="Ask a question..."/><button aria-label="Send question" disabled={guideSending} className="text-violet-400 disabled:opacity-40"><Send size={19}/></button></form></section> : <section className="mt-4"><textarea aria-label="Task notes" value={notes} onChange={e => { setNotes(e.target.value); localStorage.setItem(accountStorageKey(userId, "task-note", subject.slug), e.target.value); }} className="h-80 w-full resize-none rounded-xl border border-white/10 bg-white/[.03] p-4 text-sm outline-none focus:border-violet-500" placeholder="Write your notes for this task..."/><p className="mt-2 text-xs text-slate-500">Notes save automatically on this device.</p></section>}
         <section className="mt-4 rounded-xl border border-white/15 bg-[radial-gradient(circle_at_top_right,#2c1764,#0f101a_55%)] p-5"><h2 className="font-bold text-white">Submit Solution</h2><p className="mt-3 text-xs leading-5 text-slate-400">Ready? Submit your solution to check if it passes the tests.</p><button onClick={submit} disabled={running} className="mt-5 w-full rounded-lg bg-violet-bright py-3 text-sm font-bold text-white disabled:opacity-50"><Check className="mr-2 inline" size={16}/>{running?"Evaluating…":"Submit for Evaluation"}</button>{submitted && !auditPassed && <button onClick={() => void openAudit()} className="mt-3 w-full rounded-lg border border-violet-400 py-3 text-sm font-bold text-violet-200">Proceed with pending Audit <ArrowRight className="ml-2 inline" size={15}/></button>}{submitError && <p className="mt-3 text-xs leading-5 text-red-300">{submitError}</p>}{auditPassed && <div className="mt-4"><p className="text-xs font-bold text-lime">✓ Audit passed. {nextSubject ? "The next task is unlocked." : "You completed the final task in this sequence."}</p><Link to={nextSubject ? taskHref(nextSubject.slug) : "/curriculum"} className="mt-4 flex w-full items-center justify-center rounded-lg bg-lime py-3 text-sm font-black text-[#10130a] transition hover:bg-[#caff68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-[#12121d]">{nextSubject ? "Next task" : "Back to curriculum"}<ArrowRight className="ml-2" size={16}/></Link></div>}<p className="mt-3 text-[11px] text-slate-500">Each submission creates a new formal attempt.</p></section>
       </aside>
     </div>

@@ -264,6 +264,8 @@ func (s *Store) ResetUserProgress(ctx context.Context, userID string) error {
 		`DELETE FROM user_activity WHERE user_id=$1`,
 		`DELETE FROM user_platform_state WHERE user_id=$1`,
 		`DELETE FROM user_progress WHERE user_id=$1`,
+		`DELETE FROM user_course_progress WHERE user_id=$1`,
+		`DELETE FROM notifications WHERE user_id=$1 AND category='progress'`,
 	} {
 		if _, err = tx.Exec(ctx, query, userID); err != nil {
 			return fmt.Errorf("reset progress: %w", err)
@@ -288,6 +290,18 @@ func (s *Store) ResetUserProgress(ctx context.Context, userID string) error {
 		ON CONFLICT (user_id,subject_id) DO UPDATE SET status='current', attempts=0, failed_audits=0, passed_at=NULL, unlocked_at=now(), updated_at=now()
 	`, userID, firstSubjectID); err != nil {
 		return fmt.Errorf("unlock first subject: %w", err)
+	}
+	// Keep enrollments and reset every enrolled focused course to its first
+	// available unit, just as Core was reset above. Do not delete notes or preferences.
+	if _, err = tx.Exec(ctx, `
+		INSERT INTO user_course_progress(user_id,course_id,unit_slug,status,attempts,unlocked_at)
+		SELECT e.user_id,e.path_id,first_unit.slug,'current',0,now()
+		FROM user_enrolled_paths e
+		CROSS JOIN LATERAL (
+			SELECT slug FROM course_units WHERE course_id=e.path_id AND NOT gated ORDER BY order_index LIMIT 1
+		) first_unit WHERE e.user_id=$1
+	`, userID); err != nil {
+		return fmt.Errorf("unlock first focused course units: %w", err)
 	}
 	if _, err = tx.Exec(ctx, `
 		INSERT INTO notifications(user_id,category,title,message,href,event_key)

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -41,12 +42,16 @@ func (s *Server) handleSaveProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var p store.Profile
-	if json.NewDecoder(r.Body).Decode(&p) != nil {
+	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4_000_000)).Decode(&p) != nil {
 		http.Error(w, "invalid profile", 400)
 		return
 	}
 	p.UserID = id
 	p.Username = strings.ToLower(strings.TrimSpace(p.Username))
+	if p.Username != "" && !learningUsername.MatchString(p.Username) {
+		http.Error(w, "Use 3–30 letters, numbers, or underscores.", http.StatusBadRequest)
+		return
+	}
 	if err := s.store.SaveProfile(r.Context(), p); err != nil {
 		var duplicate *pgconn.PgError
 		if errors.Is(err, store.ErrUsernameTaken) || (errors.As(err, &duplicate) && duplicate.Code == "23505" && duplicate.ConstraintName == "profiles_username_key") {
@@ -80,12 +85,9 @@ func (s *Server) handleResetProgress(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "failed to reset progress", http.StatusInternalServerError)
 		return
 	}
-	progress, err := s.store.ProgressForUser(r.Context(), id)
-	if err != nil {
-		http.Error(w, "progress was reset, but the new snapshot could not be loaded", http.StatusInternalServerError)
-		return
-	}
-	writeJSON(w, http.StatusOK, progress)
+	// Return the active course snapshot, rather than misreporting Core progress
+	// to a learner who restarted while studying a focused course.
+	s.handleProgress(w, r)
 }
 
 func (s *Server) handlePreferences(w http.ResponseWriter, r *http.Request) {
@@ -139,11 +141,15 @@ func (s *Server) handleSaveNote(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var n store.Note
-	if json.NewDecoder(r.Body).Decode(&n) != nil || n.Title == "" {
+	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 1_000_000)).Decode(&n) != nil || strings.TrimSpace(n.Title) == "" || len(n.Title) > 500 || len(n.Content) > 250_000 {
 		http.Error(w, "title is required", 400)
 		return
 	}
 	saved, err := s.store.SaveNote(r.Context(), id, n)
+	if errors.Is(err, store.ErrNoteNotFound) {
+		http.Error(w, "note not found", http.StatusNotFound)
+		return
+	}
 	if err != nil {
 		http.Error(w, "failed to save note", 500)
 		return
@@ -279,9 +285,13 @@ func (s *Server) handleExecute(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+	if s.runner == nil {
+		http.Error(w, "secure execution service is unavailable", http.StatusServiceUnavailable)
+		return
+	}
 	result, err := s.runner.Run(ctx, request)
 	if err != nil {
-		http.Error(w, "execution service unavailable: "+err.Error(), 502)
+		http.Error(w, "execution service unavailable", 502)
 		return
 	}
 	encoded, _ := json.Marshal(input.Files)
@@ -301,7 +311,7 @@ func (s *Server) handleCreateShare(w http.ResponseWriter, r *http.Request) {
 		Language string `json:"language"`
 		Code     string `json:"code"`
 	}
-	if json.NewDecoder(r.Body).Decode(&input) != nil || input.Language == "" || input.Code == "" || len(input.Code) > 100000 {
+	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 700_000)).Decode(&input) != nil || input.Language == "" || len(input.Language) > 40 || input.Code == "" || len(input.Code) > 100000 {
 		http.Error(w, "valid language and code are required", 400)
 		return
 	}
@@ -312,8 +322,17 @@ func (s *Server) handleCreateShare(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, 201, share)
 }
+
+var shareIDPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+
 func (s *Server) handleGetShare(w http.ResponseWriter, r *http.Request) {
-	share, err := s.store.PlaygroundShare(r.Context(), chi.URLParam(r, "shareID"))
+	w.Header().Set("Cache-Control", "no-store")
+	id := chi.URLParam(r, "shareID")
+	if !shareIDPattern.MatchString(id) {
+		http.Error(w, "share not found or expired", http.StatusNotFound)
+		return
+	}
+	share, err := s.store.PlaygroundShare(r.Context(), id)
 	if err != nil {
 		http.Error(w, "failed to load share", 500)
 		return
