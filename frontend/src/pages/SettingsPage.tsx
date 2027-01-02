@@ -12,6 +12,7 @@ import { useApi } from "../lib/useApi";
 import { accountKeys, accountStorageKey } from "../lib/accountStorage";
 import { Dialog } from "../components/platform/Dialog";
 import { getProfileImage } from "../lib/userProfile";
+import { mergeNotebookNotes, type NotebookNote } from "../lib/notebookDrafts";
 
 type Theme = "light" | "dark" | "system";
 type Preferences = {
@@ -61,6 +62,8 @@ function SettingsBody({ userId }: { userId: string }) {
   const [prefs, setPrefs] = useState<Preferences>(()=>loadSettings(userId));
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
   const [saveError, setSaveError] = useState("");
   const editVersion = useRef(0);
   const hasUnsavedEdits = useRef(false);
@@ -118,10 +121,25 @@ function SettingsBody({ userId }: { userId: string }) {
     } catch (error) { setSaveError(error instanceof Error ? error.message : "Changes could not be saved. Please try again."); }
     finally { setSaving(false); }
   };
-  const exportData = () => {
-    const payload = { exportedAt: new Date().toISOString(), profile: prefs, progress, notes: accountKeys(localStorage,userId,"task-note").map(key => ({ key, content: localStorage.getItem(key) })) };
-    const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
-    const anchor = document.createElement("a"); anchor.href = url; anchor.download = "gauntlex-data.json"; anchor.click(); URL.revokeObjectURL(url);
+  const exportData = async () => {
+    if (exporting) return;
+    setExporting(true); setExportError("");
+    try {
+      const serverData = await api<{notes: NotebookNote[]; [key:string]: unknown}>("/api/me/export");
+      let localNotes: NotebookNote[] = [];
+      let taskNotes: {key:string; content:string|null}[] = [];
+      try {
+        const cached = JSON.parse(localStorage.getItem(`gauntlex.notebook.${userId}`) || "[]");
+        if (Array.isArray(cached)) localNotes = cached.filter(note => typeof note?.id === "string" && typeof note?.content === "string");
+        taskNotes = accountKeys(localStorage,userId,"task-note").map(key => ({key, content:localStorage.getItem(key)}));
+      } catch { /* Storage may be disabled; the server export is still complete. */ }
+      const payload = { ...serverData, notes: mergeNotebookNotes(localNotes, serverData.notes), taskNotes };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
+      const anchor = document.createElement("a"); anchor.href = url; anchor.download = "gauntlex-data.json"; anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      setExportError(error instanceof Error ? error.message : "Data could not be exported. Please retry.");
+    } finally { setExporting(false); }
   };
   const changePhoto = async (file?: File) => {
     if (!user || !file) return;
@@ -229,9 +247,10 @@ function SettingsBody({ userId }: { userId: string }) {
                 <div className="flex-1"><b className="text-sm">Change password</b><p className="text-xs text-slate-400">Update the password used for email sign-in.</p></div>
                 <ChevronRight size={16} className="text-slate-400"/>
               </button>
-              <button onClick={exportData} className="flex w-full items-center rounded-2xl border border-slate-200 p-4 text-left">
+              {exportError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">{exportError}</p>}
+              <button disabled={exporting} onClick={() => void exportData()} className="flex w-full items-center rounded-2xl border border-slate-200 p-4 text-left disabled:opacity-60">
                 <Download className="mr-3 text-violet-strong" size={18}/>
-                <div className="flex-1"><b className="text-sm">Download my data</b><p className="text-xs text-slate-400">Export your profile, progress, and notes as JSON.</p></div>
+                <div className="flex-1"><b className="text-sm">{exporting ? "Exporting data…" : "Download my data"}</b><p className="text-xs text-slate-400">Export your saved profile, all enrolled courses, and notes as JSON.</p></div>
                 <ChevronRight size={16} className="text-slate-400"/>
               </button>
               <button onClick={() => signOut()} className="flex w-full items-center rounded-2xl border border-slate-200 p-4 text-left">
@@ -282,7 +301,7 @@ function SettingsBody({ userId }: { userId: string }) {
         </div>
       </section>
 
-      <aside className="space-y-5"><section className="rounded-3xl bg-gradient-to-br from-lime-soft to-white p-6"><KeyRound className="text-violet-strong" size={32}/><h2 className="mt-4 text-xl font-black">A better you every day.</h2><p className="mt-2 text-sm text-slate-500">Customize your experience and stay in control.</p></section><section className="rounded-3xl border border-slate-200 bg-white p-5"><h2 className="font-black">Account Overview</h2><div className="mt-4 divide-y divide-slate-100 text-xs"><p className="flex justify-between py-3"><span>Member since</span><b>{user?.createdAt ? new Date(user.createdAt).toLocaleDateString(undefined,{month:"short",year:"numeric"}) : "—"}</b></p><p className="flex justify-between py-3"><span>Plan</span><b>Free</b></p><p className="flex justify-between py-3"><span>XP</span><b>{xp} XP</b></p><p className="flex justify-between py-3"><span>Projects completed</span><b>{progress.completed.length}</b></p><p className="flex justify-between py-3"><span>Current streak</span><b>{streak} days</b></p></div></section><section className="rounded-3xl border border-slate-200 bg-white p-5"><h2 className="font-black">Quick Actions</h2><div className="mt-4 space-y-2"><button onClick={() => setPasswordOpen(true)} className="flex w-full items-center rounded-xl border border-slate-200 p-3 text-xs"><Lock className="mr-3" size={16}/>Change Password<ChevronRight className="ml-auto" size={15}/></button><button onClick={exportData} className="flex w-full items-center rounded-xl border border-slate-200 p-3 text-xs"><Download className="mr-3" size={16}/>Download My Data<ChevronRight className="ml-auto" size={15}/></button><button onClick={() => signOut()} className="flex w-full items-center rounded-xl border border-slate-200 p-3 text-xs"><LogOut className="mr-3" size={16}/>Log Out<ChevronRight className="ml-auto" size={15}/></button></div></section></aside>
+      <aside className="space-y-5"><section className="rounded-3xl bg-gradient-to-br from-lime-soft to-white p-6"><KeyRound className="text-violet-strong" size={32}/><h2 className="mt-4 text-xl font-black">A better you every day.</h2><p className="mt-2 text-sm text-slate-500">Customize your experience and stay in control.</p></section><section className="rounded-3xl border border-slate-200 bg-white p-5"><h2 className="font-black">Account Overview</h2><div className="mt-4 divide-y divide-slate-100 text-xs"><p className="flex justify-between py-3"><span>Member since</span><b>{user?.createdAt ? new Date(user.createdAt).toLocaleDateString(undefined,{month:"short",year:"numeric"}) : "—"}</b></p><p className="flex justify-between py-3"><span>Plan</span><b>Free</b></p><p className="flex justify-between py-3"><span>XP</span><b>{xp} XP</b></p><p className="flex justify-between py-3"><span>Projects completed</span><b>{progress.completed.length}</b></p><p className="flex justify-between py-3"><span>Current streak</span><b>{streak} days</b></p></div></section><section className="rounded-3xl border border-slate-200 bg-white p-5"><h2 className="font-black">Quick Actions</h2><div className="mt-4 space-y-2"><button onClick={() => setPasswordOpen(true)} className="flex w-full items-center rounded-xl border border-slate-200 p-3 text-xs"><Lock className="mr-3" size={16}/>Change Password<ChevronRight className="ml-auto" size={15}/></button><button disabled={exporting} onClick={() => void exportData()} className="flex w-full items-center rounded-xl border border-slate-200 p-3 text-xs disabled:opacity-60"><Download className="mr-3" size={16}/>{exporting ? "Exporting data…" : "Download My Data"}<ChevronRight className="ml-auto" size={15}/></button><button onClick={() => signOut()} className="flex w-full items-center rounded-xl border border-slate-200 p-3 text-xs"><LogOut className="mr-3" size={16}/>Log Out<ChevronRight className="ml-auto" size={15}/></button></div></section></aside>
     </div>
     {resetOpen && <Dialog label="Reset learning progress" onClose={() => { if (!resetting) { setResetOpen(false); setResetText(""); } }}><div className="w-full max-w-md rounded-3xl bg-white p-7 shadow-2xl"><div className="grid h-12 w-12 place-items-center rounded-2xl bg-violet-soft text-violet-strong"><RotateCcw/></div><h2 className="mt-5 text-xl font-black">Restart all enrolled courses?</h2><p className="mt-2 text-sm leading-6 text-slate-500">This clears completed tasks, XP, streak, submissions, and audits across all your courses. Enrollments, notes, and your account stay. Type <b>RESET</b> to confirm.</p><input value={resetText} onChange={event => setResetText(event.target.value)} className="mt-5 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-violet-400" placeholder="Type RESET" aria-label="Type RESET to confirm"/><div className="mt-5 flex gap-3"><button type="button" onClick={() => { if (!resetting) { setResetOpen(false); setResetText(""); } }} className="flex-1 rounded-xl border border-slate-200 py-3 text-sm font-bold">Cancel</button><button type="button" disabled={resetText !== "RESET" || resetting} onClick={() => void resetProgress()} className="flex-1 rounded-xl bg-violet-bright py-3 text-sm font-bold text-white disabled:opacity-40">{resetting ? "Resetting…" : "Restart path"}</button></div></div></Dialog>}
     {deleteOpen && <Dialog label="Delete account" onClose={() => { if (!deleting) setDeleteOpen(false); }}><div className="w-full max-w-md rounded-3xl bg-white p-7 shadow-2xl"><div className="grid h-12 w-12 place-items-center rounded-2xl bg-red-100 text-red-600"><Trash2/></div><h2 className="mt-5 text-xl font-black">Delete your account?</h2><p className="mt-2 text-sm leading-6 text-slate-500">This permanently removes your Gauntlex account. Type <b>DELETE</b> to confirm.</p><input value={deleteText} onChange={event => setDeleteText(event.target.value)} className="mt-5 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-red-400" placeholder="Type DELETE"/><div className="mt-5 flex gap-3"><button onClick={() => {setDeleteOpen(false);setDeleteText("");}} className="flex-1 rounded-xl border border-slate-200 py-3 text-sm font-bold">Cancel</button><button disabled={deleteText !== "DELETE" || deleting} onClick={() => void deleteAccount()} className="flex-1 rounded-xl bg-red-500 py-3 text-sm font-bold text-white disabled:opacity-40">{deleting ? "Deleting…" : "Delete account"}</button></div></div></Dialog>}
