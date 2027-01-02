@@ -69,7 +69,7 @@ func TestLearningPathSelectionAndProfile(t *testing.T) {
 		t.Fatalf("completion must be idempotent: %v", err)
 	}
 	progress, err = st.CourseProgressForUser(ctx, userID, "typescript")
-	if err != nil || len(progress.Completed) != 1 || progress.Current != "typescript-b1-2" || progress.XP != 25 {
+	if err != nil || len(progress.Completed) != 1 || progress.Current != "typescript-b1-2" || progress.XP != 25 || progress.Attempts["typescript-b1-1"] != 1 {
 		t.Fatalf("completed TypeScript unit: %+v, %v", progress, err)
 	}
 	profile, err := st.Profile(ctx, userID)
