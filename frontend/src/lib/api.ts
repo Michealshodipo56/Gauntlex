@@ -11,7 +11,7 @@ const API_BASE_URL = resolveApiBaseUrl(import.meta.env?.VITE_API_BASE_URL);
 let lastBackendResponseAt = 0;
 
 export function requestTimeoutMs(path: string, method = "GET", apiBase = API_BASE_URL, now = Date.now(), lastResponseAt = lastBackendResponseAt) {
-  const long = path === "/api/guide" || path === "/api/execute" || path === "/api/submissions" ||
+  const long = path === "/api/me/export" || path === "/api/guide" || path === "/api/execute" || path === "/api/submissions" ||
     /^\/api\/submissions\/[^/]+\/audit-session$/.test(path) ||
     /^\/api\/audit-sessions\/[^/]+\/answers$/.test(path) ||
     /^\/api\/courses\/[^/]+\/units\/[^/]+\/(check|terminal|complete)$/.test(path) ||
