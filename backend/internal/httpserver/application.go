@@ -80,12 +80,9 @@ func (s *Server) handleResetProgress(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "failed to reset progress", http.StatusInternalServerError)
 		return
 	}
-	progress, err := s.store.ProgressForUser(r.Context(), id)
-	if err != nil {
-		http.Error(w, "progress was reset, but the new snapshot could not be loaded", http.StatusInternalServerError)
-		return
-	}
-	writeJSON(w, http.StatusOK, progress)
+	// Return the active course snapshot, rather than misreporting Core progress
+	// to a learner who restarted while studying a focused course.
+	s.handleProgress(w, r)
 }
 
 func (s *Server) handlePreferences(w http.ResponseWriter, r *http.Request) {
