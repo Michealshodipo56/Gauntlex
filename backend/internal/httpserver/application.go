@@ -65,15 +65,14 @@ func (s *Server) handleSaveProfile(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleDeleteMe(w http.ResponseWriter, r *http.Request) {
-	id, ok := requestUserID(w, r)
-	if !ok {
+	if _, ok := requestUserID(w, r); !ok {
 		return
 	}
-	if err := s.store.DeleteUserData(r.Context(), id); err != nil {
-		http.Error(w, "failed to delete account data", 500)
-		return
-	}
-	w.WriteHeader(204)
+	// Managed Auth currently rejects self-deletion. Never erase application
+	// data and leave a live sign-in identity. This server-side guard also
+	// protects learners using a cached older frontend.
+	w.Header().Set("Cache-Control", "private, no-store")
+	http.Error(w, "Self-service account deletion is temporarily unavailable. Your account and data are unchanged. Contact the Gauntlex administrator for complete removal.", http.StatusServiceUnavailable)
 }
 
 func (s *Server) handleResetProgress(w http.ResponseWriter, r *http.Request) {

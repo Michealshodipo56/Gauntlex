@@ -127,7 +127,25 @@ func TestAccountFlowOwnershipAndSharing(t *testing.T) {
 	if got := call("GET", "/api/notifications", a, nil, 200); !strings.Contains(got.Body.String(), `"unread":0`) {
 		t.Fatal("notifications not marked read")
 	}
-	call("DELETE", "/api/me", a, nil, 204)
+	// Self-service deletion fails safely until identity removal can be
+	// coordinated. A cached frontend must not wipe this learner's app data.
+	deletionNote := call("POST", "/api/notes", a, store.Note{Title: "Preserve me", Content: "not deleted", Folder: "General"}, 200)
+	if res := call("DELETE", "/api/me", a, nil, 503); !strings.Contains(res.Body.String(), "unchanged") {
+		t.Fatal("deletion gate did not explain that data is unchanged")
+	}
+	if res := call("GET", "/api/me/profile", a, nil, 200); !strings.Contains(res.Body.String(), "qa_one") {
+		t.Fatal("disabled deletion removed profile")
+	}
+	if res := call("GET", "/api/notes", a, nil, 200); !strings.Contains(res.Body.String(), "Preserve me") || !strings.Contains(deletionNote.Body.String(), "Preserve me") {
+		t.Fatal("disabled deletion removed note")
+	}
+	call("GET", "/api/shares/"+share.ID, "", nil, 200)
+	call("GET", path, "", nil, 200)
+	// The internal primitive still cleans account-scoped app rows once an
+	// authorized coordinated identity deletion is implemented.
+	if err := f.store.DeleteUserData(f.ctx, "account-a"); err != nil {
+		t.Fatal(err)
+	}
 	call("GET", "/api/shares/"+share.ID, "", nil, 404)
 	call("GET", path, "", nil, 404)
 	// Other user remains accessible after one account is removed.

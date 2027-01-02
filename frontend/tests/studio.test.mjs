@@ -317,3 +317,15 @@ test("Render cold starts and audit requests have bounded appropriate deadlines",
  assert.equal(requestTimeoutMs("/api/courses/typescript/units/one/complete","POST",render,now,0),100_000);
  assert.equal(requestTimeoutMs("/api/me/profile","GET","https://gauntlex-api.example",now,0),15_000);
 });
+
+
+test("unavailable self-service account deletion does not issue a destructive request", async () => {
+  const settings = await readFile(new URL("../src/pages/SettingsPage.tsx", import.meta.url), "utf8");
+  const auth = await readFile(new URL("../src/lib/auth.tsx", import.meta.url), "utf8");
+  assert.match(settings, /Self-service account deletion is temporarily unavailable/);
+  assert.match(settings, /Contact the Gauntlex administrator for complete removal/);
+  assert.doesNotMatch(settings, /api\("\/api\/me",\s*\{\s*method:\s*"DELETE"/);
+  assert.doesNotMatch(auth, /authClient\.deleteUser\(/);
+  assert.match(settings, /api\("\/api\/me\/progress\/reset"/);
+  assert.match(settings, /"\/api\/me\/export"/);
+});
