@@ -269,7 +269,18 @@ func (s *Store) PlaygroundShare(ctx context.Context, id string) (*PlaygroundShar
 }
 
 func (s *Store) Leaderboard(ctx context.Context, userID string) ([]LeaderboardEntry, int, error) {
-	rows, err := s.pool.Query(ctx, `SELECT p.user_id,COALESCE(p.username,''),p.display_name,p.avatar_url,COALESCE(x.xp,0)::int,COALESCE(c.completed,0)::int FROM profiles p LEFT JOIN (SELECT user_id,sum(amount) xp FROM xp_events GROUP BY user_id)x USING(user_id) LEFT JOIN (SELECT user_id,count(*) completed FROM user_progress WHERE status='passed' GROUP BY user_id)c USING(user_id) WHERE p.public_profile=true ORDER BY COALESCE(x.xp,0) DESC,p.created_at ASC LIMIT 100`)
+	rows, err := s.pool.Query(ctx, `SELECT p.user_id,COALESCE(p.username,''),p.display_name,p.avatar_url,COALESCE(x.xp,0)::int,COALESCE(c.completed,0)::int
+		FROM profiles p
+		LEFT JOIN (SELECT user_id,sum(amount) xp FROM xp_events GROUP BY user_id)x USING(user_id)
+		LEFT JOIN (
+			SELECT user_id,count(*) completed FROM (
+				SELECT user_id FROM user_progress WHERE status='passed'
+				UNION ALL
+				SELECT user_id FROM user_course_progress WHERE status='completed'
+			) all_completed GROUP BY user_id
+		)c USING(user_id)
+		WHERE p.public_profile=true AND p.show_progress=true
+		ORDER BY COALESCE(x.xp,0) DESC,p.created_at ASC,p.user_id ASC LIMIT 100`)
 	if err != nil {
 		return nil, 0, err
 	}
